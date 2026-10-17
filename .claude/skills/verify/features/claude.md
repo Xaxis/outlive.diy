@@ -1,6 +1,6 @@
 # Claude
 
-Ask Claude about the plan with an Anthropic key the reader supplies; the one network request the app can make.
+Ask Claude about the plan with an Anthropic key the reader supplies; the one request the app can make that carries the plan.
 
 <!-- covers: integration:Ask Claude, integration:WebMCP tools -->
 

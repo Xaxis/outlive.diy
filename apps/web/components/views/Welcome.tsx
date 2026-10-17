@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { ArrowRight, FileUp, PenLine, ShieldCheck, WifiOff } from 'lucide-react'
+import { ArrowRight, FileUp, Lock, PenLine, ShieldCheck } from 'lucide-react'
 import {
   baseWorld,
   buildGraph,
@@ -186,12 +186,12 @@ export function Welcome() {
           </span>
         </li>
         <li className="flex items-center gap-2">
-          <WifiOff className="size-4 flex-none text-ok" aria-hidden />
+          <Lock className="size-4 flex-none text-ok" aria-hidden />
           <span>
-            <span className="font-medium text-strong">It makes no network calls</span> unless you
-            ask Claude with your own key.{' '}
+            <span className="font-medium text-strong">It sends your plan nowhere</span> unless you
+            ask Claude with your own key, and counts visits without cookies.{' '}
             <a href={href('file')} className="link">
-              What is stored
+              What leaves this browser
             </a>
           </span>
         </li>

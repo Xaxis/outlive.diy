@@ -1,6 +1,6 @@
 # Shell
 
-Three documents joined by page loads: the landing page, the app, the terms; plus the palette, the offline copy and the network check.
+Three documents joined by page loads: the landing page, the app, the terms; plus the palette, the offline copy, the visit counter and the network check.
 
 <!-- covers: command:make no-network, command:make offline, page:/, page:/app, page:/terms, shortcut:Cmd-K palette -->
 
@@ -16,7 +16,8 @@ Three documents joined by page loads: the landing page, the app, the terms; plus
 - toasts: a change that is one undo step shows Undo in its toast; a toast clears when the view changes; the phone drawer closes on Escape and on any route change.
 - no-overwrite: any store action that writes reads storage first, so the landing page cannot replace saved plans.
 - offline: `make offline` output opens from disk and works end to end.
-- no-network: `make no-network` allows the SDK in one file and one host in the policy.
+- visit counter: every hosted document loads Overlook's `https://overlook.technology/s.js` (`data-site="ws_y77tp7lzb4"`, `data-outbound="false"`, no `data-hash`) from `app/layout.tsx` after hydration; it reports the path and never the fragment, so `/app/` and never a view. Quiet under automation and on localhost, so a driver sees only `GET overlook.technology/s.js`. Left out of `make offline`.
+- no-network: `make no-network` allows the SDK in one file, the counter's one tag in `app/layout.tsx` with its attributes pinned, no `data-ov-*` or `window.ov` anywhere, and in the policy only `api.anthropic.com` and the counter's `s.js`, `v.js` and `/e`.
 
 ## How to reach it
 
@@ -34,13 +35,19 @@ PW=/tmp/outlive-pw node .claude/skills/verify/scripts/drive.mjs --base http://lo
 PW=/tmp/outlive-pw node .claude/skills/verify/scripts/drive.mjs --base http://localhost:$PORT --path "/#/map" --print "p.url()"
 PW=/tmp/outlive-pw node .claude/skills/verify/scripts/drive.mjs --base http://localhost:$PORT --example "One signer, one backup" --path "/app/#/overview" --do "await p.keyboard.press('Control+k'); await p.keyboard.type('site a opened'); await p.keyboard.press('Enter')" --print "p.url()"
 curl -sI https://outlive.diy/ | grep -io "connect-src[^;]*"
+curl -s https://outlive.diy/ | grep -o 'ws_y77tp7lzb4' | head -1
+make offline && grep -rl 'overlook.technology/s.js' apps/web/out | wc -l
 make offline && PW=/tmp/outlive-pw node -e "const {chromium}=require('/tmp/outlive-pw/node_modules/playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage();const bad=[];p.on('requestfailed',r=>bad.push(r.url()));await p.goto('file://'+process.cwd()+'/apps/web/out/index.html');await p.locator('main ul button').nth(1).click();await p.waitForTimeout(2000);console.log(p.url().split('/out/')[1],bad);await b.close()})()"
 ```
 
-Proves it when: the first prints `1 1`; the second prints a URL ending `/app/#/map`; the third ends `/app/#/map/location-compromised%3Aloc_home`; the curl prints `connect-src https://api.anthropic.com`; the offline run prints `app/index.html#/findings []`. Every driver line shows `outside requests: []`.
+Proves it when: the first prints `1 1`; the second prints a URL ending `/app/#/map`; the third ends `/app/#/map/location-compromised%3Aloc_home`; the first curl prints `connect-src https://api.anthropic.com https://overlook.technology/e` and the second `ws_y77tp7lzb4`; the offline grep prints `0`; the offline run prints `app/index.html#/findings []`. Every driver line shows `outside requests: []`, and against a built or deployed site `counter:` lists `GET overlook.technology/s.js` once per document load and nothing else.
+
+The counter's reports themselves, against production without sending one (each is answered in the browser, so Overlook's numbers stay clean), and with the plan nowhere in them: drive `https://outlive.diy/app/` with `--disable-blink-features=AutomationControlled`, `page.route('https://overlook.technology/e', r => r.fulfill({status: 202}))`, open an example, move between views and save to a file, then check every posted body's `u` is `https://outlive.diy/` or `https://outlive.diy/app/` and that none carries `#`, a plan id or a label. To see a real report land, run Overlook's own `site-check.mjs outlive` from the Overlook checkout.
 
 ## Gotchas
 
+- The counter is not in the dev server's way: on localhost it loads and sends nothing.
+- Headless Chromium can be served Vercel's bot challenge for `s.js`, which the browser then refuses (`net::ERR_BLOCKED_BY_ORB`) and the counter never runs. To see its reports, run the browser headed under `xvfb-run -a`.
 - Navigation between documents is a real page load; the framework's client-side navigation would fetch and the policy forbids it. Use `lib/site.ts` and plain anchors.
 - Hosted links are absolute and offline ones relative; `tools/relative-assets.mjs` rewrites them and copies `_next` into `app/` and `terms/`.
 - In jsdom tests the page lives at `/app/` (see `test/setup.ts`); cross-document navigation is asserted by `href` or a stubbed `location.assign`, because jsdom cannot load pages.

@@ -28,7 +28,7 @@ jobs:
       - name: The checked-in BIP-39 wordlist is the canonical one
         run: node tools/gen-bip39-wordlist.mjs --check
 
-      - name: The application has no way to reach the network
+      - name: The application has no way out but Claude and the visit counter
         run: node tools/check-no-network.mjs
 
       - name: The checked-in fonts match the packages they came from

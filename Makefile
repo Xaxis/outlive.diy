@@ -77,7 +77,7 @@ fonts: ## Copy the checked-in fonts from their packages
 fonts-check: ## The checked-in fonts match the packages they came from
 	@node tools/sync-fonts.mjs --check
 
-no-network: ## No source in the app can reach the network
+no-network: ## No way out of the app but asking Claude and the visit counter
 	@node tools/check-no-network.mjs
 
 prose: ## The house style holds: no em dashes, no emoji

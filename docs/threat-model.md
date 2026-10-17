@@ -9,17 +9,54 @@ It runs entirely in the browser tab. It reads and writes one origin's local
 storage, reads files the user picks, and writes files the user saves. That is
 the complete list of its capabilities.
 
-It can make one kind of network request, and only to one host. The deployed
-`Content-Security-Policy` sets `connect-src https://api.anthropic.com`, so every
+It can make one kind of request that carries any of a plan, and only to one
+host, and the site loads one script that counts visits. The deployed
+`Content-Security-Policy` sets
+`connect-src https://api.anthropic.com https://overlook.technology/e`, so every
 request to anywhere else is refused by the browser regardless of what the code
-asks for. The one request the code makes is asking Claude, which happens only
-after the reader has entered their own Anthropic key and pressed a button that
-says Claude; it carries the plan's structure and findings with every `notes`
-field removed, and the whole payload goes through the key-material guard first,
-so a refused string means nothing is sent. `tools/check-no-network.mjs` runs in
-CI and fails the build if the Anthropic SDK is imported anywhere but
+asks for.
+
+The request that carries a plan is asking Claude, which happens only after the
+reader has entered their own Anthropic key and pressed a button that says
+Claude; it carries the plan's structure and findings with every `notes` field
+removed, and the whole payload goes through the key-material guard first, so a
+refused string means nothing is sent.
+
+The visit counter is Overlook, the site owner's own analytics, loaded from
+`https://overlook.technology/s.js` by one tag in `apps/web/app/layout.tsx`. It
+posts to `https://overlook.technology/e` and may load
+`https://overlook.technology/v.js` to report Web Vitals. What it sends:
+
+- the page's origin and path. Its query is cut to `utm_*`, `ref` and `source`,
+  which the app never uses, and its fragment is dropped. Every view of the app
+  and everything a view names lives in the fragment, so the path is `/`,
+  `/app/` or `/terms/`, or whatever somebody typed into the address bar, and
+  never any part of a plan;
+- the referring page, which this site's own `Referrer-Policy: no-referrer`
+  keeps from naming one of its own pages;
+- whether the device has a touch screen, how long the page was in view and how
+  far it was scrolled, and the Web Vitals of the load.
+
+From the request itself, Overlook's server makes a daily anonymous visitor
+hash out of a salt, the IP address and the user agent, and stores the hash but
+never the address or the user agent; it reads the country, region and city
+from its host's edge headers, and the browser, system and kind of device from
+the user agent. The counter sets no cookie and stores nothing on the device except
+an `ov_ignore` flag in local storage when somebody opts out with
+`?ov_ignore=1`, which the file view lists and "Erase everything" removes. It
+stays quiet under automation and on `localhost`.
+
+It is told not to report links or downloads (`data-outbound="false"`), it is
+not told that the app routes by hash, so the fragment never leaves, and the app
+sends it no custom events. `tools/check-no-network.mjs` runs in CI and fails
+the build if the Anthropic SDK is imported anywhere but
 `apps/web/lib/ai/client.ts`, if any other source acquires a way to make a
-request, or if the deployed policy allows any `connect-src` but that host.
+request, if the counter's tag gains a way to be told more or a second one
+appears, or if the deployed policy allows anything beyond `api.anthropic.com`
+and the counter's three URLs.
+
+The copy `make offline` builds has no counter. Opened from a disk, it makes no
+request at all.
 
 The key is held in memory, or in this origin's local storage if the reader ticks
 "remember", and never in the plan store, the plan file or undo history. Erasing
@@ -28,7 +65,7 @@ local data erases it.
 The page is a static export with no server component, no API route and no
 runtime environment variables. There is no back end to send anything to.
 
-Two honest caveats about the policy, because a claim nobody can check is not
+Three honest caveats about the policy, because a claim nobody can check is not
 worth making:
 
 - `script-src` includes `'unsafe-inline'`. It has to: the framework inlines its
@@ -38,9 +75,21 @@ worth making:
   regardless of what script runs, but `connect-src` now allows
   `api.anthropic.com`, and a script that got into the page could use that host
   to carry a plan out under an attacker's own key, for instance by uploading it
-  to their account. Nothing in the application loads or evaluates outside
-  script, and the check above keeps it that way, but under the old policy even
-  an injected script had no way out and now it would have one.
+  to their account. Under the old policy even an injected script had no way
+  out, and now it would have one. `connect-src` also allows
+  `overlook.technology/e`, but what lands there is readable only by this site's
+  owner, so an injected script could leak a plan to the owner that way and not
+  to itself.
+- The counter's script is code from a second origin running with this page's
+  privileges, so it can read what the page can, local storage and the plan in
+  it included. It does not: what it reads and sends is listed above, and its
+  source is the owner's own. But it is served from `overlook.technology`, not
+  from this repository, and a change there reaches this page without a change
+  here. Trusting this site already means trusting its owner's code; the counter
+  means trusting a second deployment of it. The policy names its two scripts by
+  path, so nothing else from that host can run. If you would rather extend no
+  trust beyond this repository, use the copy `make offline` builds, or block
+  `overlook.technology` in your browser: the app works the same without it.
 - Content-Security-Policy does not restrict ordinary navigation. It stops a
   request, a form post and a beacon; it does not stop a link. The protection
   here is that there is no code that would follow one, and the repository check
@@ -115,8 +164,10 @@ reader says so.
 
 ## Third parties
 
-None at runtime. Two typefaces are checked into the repository and served from
-this origin. At build time the project depends on npm packages, listed in
+One at runtime, and it is the site owner's own: the visit counter at
+`overlook.technology`, described above, which never sees a plan. Anthropic is
+reached only when the reader asks Claude with their own key. Two typefaces are
+checked into the repository and served from this origin. At build time the project depends on npm packages, listed in
 `yarn.lock` and pinned by `--frozen-lockfile`, and the BIP-39 wordlist is
 generated from `@scure/bip39` and verified against the canonical hash before it
 is written.

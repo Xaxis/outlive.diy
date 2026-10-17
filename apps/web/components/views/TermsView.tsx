@@ -8,7 +8,8 @@ import { href } from '@/lib/router.ts'
  * A tool about custody of money has to say plainly who is responsible for the
  * money, and the answer is the person using it. This says that, and the few
  * other things that follow from how the program is built: it holds nothing,
- * sends nothing unless asked to, and knows only what it is told.
+ * sends a plan nowhere unless asked to, counts visits and nothing more, and
+ * knows only what it is told.
  */
 export function TermsView() {
   return (
@@ -40,15 +41,23 @@ export function TermsView() {
           kind, express or implied, including fitness for a particular purpose. It may contain
           mistakes. Check what it tells you before you act on it.
         </Term>
-        <Term title="It holds nothing, and sends only what you ask it to">
+        <Term title="It holds nothing, and sends your plan only where you ask it to">
           It has no field for key material and refuses it where it recognises it. Never enter a
-          seed, key, descriptor, address or passphrase anyway. It makes no network calls of its own.
-          If you enter your own Anthropic API key and ask Claude, the plan&apos;s structure and
-          findings, without notes, go to Anthropic under your account and Anthropic&apos;s terms;
-          Claude&apos;s answers are not this program&apos;s conclusions and may be wrong. If your
-          browser has an AI agent, this page offers it tools that read and change your plan; what
-          that agent sends elsewhere is up to it and you, not this program. Otherwise your plan
-          stays in this browser or in files you save, and keeping those safe is up to you.
+          seed, key, descriptor, address or passphrase anyway. It sends nothing about your plan of
+          its own accord. If you enter your own Anthropic API key and ask Claude, the plan&apos;s
+          structure and findings, without notes, go to Anthropic under your account and
+          Anthropic&apos;s terms; Claude&apos;s answers are not this program&apos;s conclusions and
+          may be wrong. If your browser has an AI agent, this page offers it tools that read and
+          change your plan; what that agent sends elsewhere is up to it and you, not this program.
+          Otherwise your plan stays in this browser or in files you save, and keeping those safe is
+          up to you.
+        </Term>
+        <Term title="Counting visits">
+          We count visits with our own privacy-friendly analytics, from overlook.technology. It sets
+          no cookies and stores nothing on your device; your IP address is used only to make a daily
+          anonymous count and is never stored. It sees which page of this site was opened, never
+          your plan, and does not report links you follow or files you save. To opt out on this
+          site, open any page with ?ov_ignore=1.
         </Term>
         <Term title="Names of products">
           Device and service names are used only so you can say what you own. No affiliation with,

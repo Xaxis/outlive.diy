@@ -8,7 +8,8 @@ const nextConfig: NextConfig = {
    * and nothing to render on demand. That is not a deployment convenience: it
    * is what makes "this app sends your plan nowhere you did not ask" a
    * checkable claim rather than a promise: there is no server of its own to
-   * send it to, and the only other host the policy allows is Anthropic.
+   * send it to, and the only other places the policy allows are Anthropic and
+   * the visit counter's endpoint, which hears the page's path and no more.
    */
   output: 'export',
   // Each document is a folder with an index, so `/app/` and `/terms/` are

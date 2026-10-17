@@ -24,14 +24,28 @@ Every free-text field runs through an input guard that refuses seed words,
 extended keys, WIF keys, addresses, descriptors and long hex strings, and tells
 you exactly what it recognised and why. The guard is a feature, not a nuisance.
 
-It makes no network calls of its own. No fonts from a CDN, no analytics, no
-telemetry, no update check, no error reporting. The one exception is optional
-and yours: enter your own Anthropic API key and you can ask Claude about your
-plan. Then, and only when you press a button that says Claude, the plan's
-structure and findings, with every note removed and checked by the input guard,
-go from your browser to `api.anthropic.com`. The Content-Security-Policy allows
-that one host and no other, and `make no-network` fails the build if the
-policy widens or any other file gains a way out.
+It sends your plan nowhere of its own accord. No fonts from a CDN, no
+telemetry, no update check, no error reporting. The one way your plan can leave
+is optional and yours: enter your own Anthropic API key and you can ask Claude
+about your plan. Then, and only when you press a button that says Claude, the
+plan's structure and findings, with every note removed and checked by the input
+guard, go from your browser to `api.anthropic.com`.
+
+The site does count visits, with its owner's own privacy-friendly analytics,
+[Overlook](https://overlook.technology). Each page loads one script from
+`overlook.technology`, which reports the page's address without the part after
+the `#`, where the app keeps every view, so it sees which page you opened,
+such as `/app/`, and never your plan. It also reports the site you came from, how long the page
+was open, how far it was scrolled and how fast it loaded. It sets no cookies
+and stores nothing on your device; your IP address is used only to make a daily
+anonymous count and is never stored. It is told not to report links you follow
+or files you save. To opt out on this site, open any page with `?ov_ignore=1`.
+The copy `make offline` builds has no counter at all.
+
+The Content-Security-Policy allows `api.anthropic.com`, the counter's two
+scripts and its one endpoint, and nothing else, and `make no-network` fails
+the build if the policy widens, the counter is told anything more, or any other
+file gains a way out.
 
 If your browser has an AI agent that speaks WebMCP, the app offers it tools:
 read the plan, list what is wrong, take things away on the map while you
@@ -147,9 +161,9 @@ Node 24 or newer, Yarn 1.
 no server of any kind. There is no back end to miss: the whole application is
 one document, some JavaScript, and two font files.
 
-It is the same app, not a degraded one. Opened from a disk it loads with no
-failed requests and no console errors, which is checked the same way everything
-else here is: by opening it and watching.
+It is the same app, not a degraded one, less the visit counter. Opened from a
+disk it makes no request of any kind and loads with no console errors, which is
+checked the same way everything else here is: by opening it and watching.
 
 ## Deploying
 

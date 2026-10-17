@@ -19,7 +19,9 @@
  * always reports console errors, page errors and any request that left the
  * origin. Exit code 1 if a page error or an unexpected outside request
  * happened; a request to api.anthropic.com is expected only when --do asks
- * Claude, so it is reported, not failed.
+ * Claude, so it is reported, not failed. The visit counter's script load is
+ * expected on a built or deployed site and listed apart; under automation the
+ * counter stays quiet, so anything else it sends is a failure.
  */
 import { createRequire } from 'node:module'
 
@@ -44,11 +46,14 @@ const page = await browser.newPage({
 })
 const p = page
 const outside = []
+const counter = []
 const errors = []
 page.on('request', (request) => {
   const url = new URL(request.url())
-  if (url.origin !== origin && url.protocol.startsWith('http'))
-    outside.push(`${request.method()} ${url.host}${url.pathname}`)
+  if (url.origin === origin || !url.protocol.startsWith('http')) return
+  const entry = `${request.method()} ${url.host}${url.pathname}`
+  if (entry === 'GET overlook.technology/s.js') counter.push(entry)
+  else outside.push(entry)
 })
 page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`))
 page.on('console', (message) => {
@@ -78,6 +83,7 @@ if (args.print)
 if (args.shot) await page.screenshot({ path: args.shot, fullPage: true })
 console.log('url:', page.url())
 console.log('outside requests:', JSON.stringify(outside))
+console.log('counter:', JSON.stringify(counter))
 console.log('errors:', JSON.stringify(errors))
 await browser.close()
 const unexpected = outside.filter((entry) => !entry.includes('api.anthropic.com'))

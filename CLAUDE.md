@@ -15,18 +15,44 @@ balance or transaction, and there must never be one. Locations and people are
 roles, never names. Every free-text field goes through `packages/core/src/guard`,
 and so does every plan file at the moment it is opened.
 
-**2. It makes no network calls of its own.** No fonts from a content network,
-no analytics, no telemetry, no error reporting, no update check. The one
-exception is one the reader turns on: asking Claude with their own Anthropic
-key, which sends the plan's structure and findings, notes removed and guarded,
-from their browser to `api.anthropic.com` and nowhere else, only when they press
-a button that says Claude. That request lives in `apps/web/lib/ai/client.ts` and
-nowhere else; `make no-network` fails the build if the SDK is imported by any
-other file, if any other source gains a way to reach the network, or if the
-deployed `Content-Security-Policy` allows any `connect-src` but that one host.
-The key is never part of the plan store, the plan file or undo history. This is
-also why each document is one route with fragment routing: navigation between
-prerendered pages would need `connect-src 'self'`.
+**2. It sends a plan nowhere the reader did not ask, and nothing else leaves but
+an anonymous visit count.** No fonts from a content network, no telemetry, no
+error reporting, no update check, and no analytics but that count. There are
+exactly two ways out and each is fenced:
+
+- Asking Claude, which the reader turns on with their own Anthropic key. It
+  sends the plan's structure and findings, notes removed and guarded, from their
+  browser to `api.anthropic.com` and nowhere else, only when they press a button
+  that says Claude. That request lives in `apps/web/lib/ai/client.ts` and
+  nowhere else. The key is never part of the plan store, the plan file or undo
+  history.
+- The visit counter: Overlook, the owner's own analytics, at
+  `overlook.technology`. The owner chose to count visits and to say so
+  everywhere the site used to promise no analytics. It is one `<Script>` in
+  `apps/web/app/layout.tsx` loading `https://overlook.technology/s.js`, which
+  may load `/v.js` for Web Vitals and posts to `/e`, and that is all it may ever
+  be. It sends the page's origin and path, the referrer, engaged time, scroll
+  depth and Web Vitals; it sets no cookie and stores nothing but an `ov_ignore`
+  flag when a visitor opts out with `?ov_ignore=1`. It must never be told
+  anything about a plan, so: keep `data-outbound="false"` (a link or download it
+  reported could carry plan content), never add `data-hash` (it would send the
+  fragment, where every view and what it names lives) or `data-api`, never add a
+  `data-ov-event` attribute or a `window.ov` call (an event is a way to hand it
+  content), and never put any part of a plan in a path, which it sends as it is,
+  or in a `utm_*`, `ref` or `source` query parameter, the ones it keeps. Its
+  script runs with the page's privileges, so it could read local storage if it
+  were ever changed to; `docs/threat-model.md` says so, and it is one reason the
+  `make offline` copy leaves it out and makes no request at all. The privacy
+  wording on the landing page, the file view, the terms, the README and the
+  threat model says exactly this, and changes with it.
+
+`make no-network` fails the build if the SDK is imported by any other file, if
+any other source gains a way to reach the network, if the counter's tag changes
+any of the above or a second one appears, or if the deployed
+`Content-Security-Policy` allows anything beyond `api.anthropic.com` and the
+counter's three URLs. This is also why each document is one route with fragment
+routing: navigation between prerendered pages would need `connect-src 'self'`,
+and a view in the path would be a view the counter hears.
 
 If a change would weaken either of these, it is wrong even if the feature is
 good.

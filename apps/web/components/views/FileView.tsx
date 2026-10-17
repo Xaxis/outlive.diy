@@ -100,20 +100,33 @@ export function FileView() {
         <Panel className="p-4">
           <SectionHeading
             title="What leaves this browser"
-            hint="The short answer is nothing, unless you ask Claude with your own key, and here is what that means specifically."
+            hint="The short answer is that your plan does not, unless you ask Claude with your own key. Visits are counted anonymously. Here is what each means specifically."
           />
           <ul className="space-y-2 text-[0.875rem] leading-relaxed text-muted">
             <li>
               <strong className="font-medium text-strong">
-                One destination, and only if you ask.
+                Your plan goes to one place, and only if you ask.
               </strong>{' '}
-              The page loads once and then asks for nothing. The one request it can make is asking
-              Claude, with a key you enter below, to Anthropic. Its Content-Security-Policy sets{' '}
-              <code className="mono whitespace-nowrap text-xs text-body">
-                connect-src https://api.anthropic.com
+              The one request that carries any of it is asking Claude, with a key you enter below,
+              to Anthropic. Its Content-Security-Policy sets{' '}
+              <code className="mono text-xs text-body">
+                connect-src https://api.anthropic.com https://overlook.technology/e
               </code>
-              , so a request anywhere else is refused by the browser even if the code tried, and the
-              build fails if any other source gains a way to make one.
+              , the second being the visit count below, so a request anywhere else is refused by the
+              browser even if the code tried, and the build fails if any other source gains a way to
+              make one.
+            </li>
+            <li>
+              <strong className="font-medium text-strong">An anonymous visit count.</strong> We
+              count visits with our own privacy-friendly analytics, a script from
+              overlook.technology. It sets no cookies and stores nothing on your device; your IP
+              address is used only to make a daily anonymous count and is never stored. It reports
+              the page&apos;s address without the part after the #, which is where this app keeps
+              every view, so it sees which page you opened, such as /app/, and never your plan; the
+              site you came from; how long the page was open and how far it was scrolled; and how
+              fast it loaded. It does not report links you follow or files you save. To opt out on
+              this site, open any page with ?ov_ignore=1, which stores one flag, ov_ignore, in the
+              list below. The copy that opens from a disk has no counter.
             </li>
             <li>
               <strong className="font-medium text-strong">
@@ -124,7 +137,7 @@ export function FileView() {
               to whoever runs it.
             </li>
             <li>
-              <strong className="font-medium text-strong">No third parties.</strong> No analytics,
+              <strong className="font-medium text-strong">Nothing else.</strong> No other analytics,
               no telemetry, no error reporting, no update check, no fonts from a content network.
               The two typefaces are files in this app.
             </li>
@@ -135,8 +148,9 @@ export function FileView() {
             </li>
             <li>
               <strong className="font-medium text-strong">Open the developer tools</strong> and
-              watch the network tab while you use it. That is the check worth doing, and it takes
-              ten seconds.
+              watch the network tab while you use it. After the page loads you will see the
+              counter&apos;s script and its short reports to overlook.technology/e, and nothing else
+              unless you ask Claude. That is the check worth doing, and it takes ten seconds.
             </li>
           </ul>
         </Panel>

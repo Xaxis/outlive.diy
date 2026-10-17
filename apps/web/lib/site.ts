@@ -7,8 +7,8 @@
  * before. `/app/` is the application, whose views are fragments of that one
  * document. `/terms/` is the terms. Moving between documents is an ordinary
  * page load, never a client-side fetch: the security policy allows fetching
- * from Anthropic and nothing else, and a router that prefetched pages would
- * need `'self'` in it.
+ * from Anthropic and the visit counter's endpoint and nothing else, and a
+ * router that prefetched pages would need `'self'` in it.
  *
  * Hosted, links are absolute. Opened from a disk, where `/` is the root of
  * the filesystem, they are relative and name `index.html`, because there a

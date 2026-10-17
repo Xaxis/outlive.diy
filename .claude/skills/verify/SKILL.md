@@ -18,19 +18,19 @@ description: Verify outlive.diy (Next.js static export: a landing page at /, the
 
 ## Static checks
 
-| Check              | Command             | Proves                                                                                                                            | Baseline            |
-| ------------------ | ------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
-| everything CI runs | `make check`        | all of the rows below plus the build                                                                                              | passes, about 3 min |
-| typecheck          | `make type-check`   | types in both workspaces                                                                                                          | passes, 16s         |
-| lint               | `make lint`         | eslint on the app                                                                                                                 | passes, 12s         |
-| format             | `make format-check` | prettier over the repo                                                                                                            | passes, 9s          |
-| no network         | `make no-network`   | only `apps/web/lib/ai/client.ts` may import the Anthropic SDK; `vercel.json` `connect-src` is exactly `https://api.anthropic.com` | passes, under 1s    |
-| prose              | `make prose`        | no em dashes or emoji                                                                                                             | passes, under 1s    |
-| guard data         | `make guard-check`  | checked-in BIP-39 wordlist is current                                                                                             | passes, under 1s    |
-| fonts              | `make fonts-check`  | self-hosted fonts match the packages                                                                                              | passes, under 1s    |
-| engine tests       | `make test-core`    | 310 tests: rules, fixes, presets, shapes, guard                                                                                   | passes, 12s         |
-| app tests          | `make test-web`     | 183 tests driving the whole app in jsdom                                                                                          | passes, about 50s   |
-| build              | `make build`        | static export of `/`, `/app/`, `/terms/`                                                                                          | passes, 9s          |
+| Check              | Command             | Proves                                                                                                                                                                                                                            | Baseline            |
+| ------------------ | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| everything CI runs | `make check`        | all of the rows below plus the build                                                                                                                                                                                              | passes, about 3 min |
+| typecheck          | `make type-check`   | types in both workspaces                                                                                                                                                                                                          | passes, 16s         |
+| lint               | `make lint`         | eslint on the app                                                                                                                                                                                                                 | passes, 12s         |
+| format             | `make format-check` | prettier over the repo                                                                                                                                                                                                            | passes, 9s          |
+| no network         | `make no-network`   | only `apps/web/lib/ai/client.ts` may import the Anthropic SDK; the visit counter is one pinned tag in `apps/web/app/layout.tsx`; `vercel.json` `connect-src` is exactly `https://api.anthropic.com https://overlook.technology/e` | passes, under 1s    |
+| prose              | `make prose`        | no em dashes or emoji                                                                                                                                                                                                             | passes, under 1s    |
+| guard data         | `make guard-check`  | checked-in BIP-39 wordlist is current                                                                                                                                                                                             | passes, under 1s    |
+| fonts              | `make fonts-check`  | self-hosted fonts match the packages                                                                                                                                                                                              | passes, under 1s    |
+| engine tests       | `make test-core`    | 310 tests: rules, fixes, presets, shapes, guard                                                                                                                                                                                   | passes, 12s         |
+| app tests          | `make test-web`     | 183 tests driving the whole app in jsdom                                                                                                                                                                                          | passes, about 50s   |
+| build              | `make build`        | static export of `/`, `/app/`, `/terms/`                                                                                                                                                                                          | passes, 9s          |
 
 `yarn type-check`, `yarn lint`, `yarn test` and `yarn build` in `features.json` are the
 same checks by another name; use the `make` targets, which CI runs.
@@ -73,7 +73,9 @@ PW=/tmp/outlive-pw; mkdir -p $PW && (cd $PW && npm i playwright >/dev/null && np
 Then `scripts/drive.mjs` does one run: clear storage, optionally open a worked example
 from the landing page, go to a path, run a step, print a value, screenshot. It always
 reports page errors, console errors and every request that left the origin, and
-exits 1 on a page error or an outside request that is not Anthropic:
+exits 1 on a page error or an outside request that is not Anthropic. The visit
+counter's script load is listed apart as `counter:`; under automation the counter
+stays quiet, so a report from it to `/e` fails the run too:
 
 ```sh
 PW=/tmp/outlive-pw node .claude/skills/verify/scripts/drive.mjs --base http://localhost:$PORT \
@@ -93,7 +95,9 @@ the real security header.
 ## Evidence
 
 - Record the command and its decisive output: the printed text, the outside-requests
-  line (it must be `[]` unless the step asked Claude), the errors line, the screenshot.
+  line (it must be `[]` unless the step asked Claude), the counter line (empty on the
+  dev server, `GET overlook.technology/s.js` once per document on a build), the errors line, the
+  screenshot.
 - Capture both the action and the resulting state; check side effects through a
   second, read-only view (another view, or `localStorage` read back).
 - If a path is unreachable, name the missing precondition and prove the nearest

@@ -16,14 +16,16 @@ async function load(): Promise<Sdk> {
 }
 
 /**
- * The one place this application talks to anything.
+ * The one place this application sends a plan anywhere.
  *
- * outlive.diy makes no network calls, with one exception the reader turns on
- * themselves: asking Claude, with their own Anthropic key. Every request in the
- * program goes through this file and only to Anthropic, the deployed security
- * policy allows that one host and no other, and `tools/check-no-network.mjs`
- * fails the build if the SDK is imported anywhere else. Nothing is sent unless
- * the reader has entered a key and pressed a button that says it asks Claude.
+ * outlive.diy sends a plan nowhere, with one exception the reader turns on
+ * themselves: asking Claude, with their own Anthropic key. Every request the
+ * program's own code makes goes through this file and only to Anthropic; the
+ * deployed security policy allows Anthropic and, besides it, only the visit
+ * counter in `app/layout.tsx`, which is told nothing about a plan; and
+ * `tools/check-no-network.mjs` fails the build if the SDK is imported anywhere
+ * else. Nothing is sent unless the reader has entered a key and pressed a
+ * button that says it asks Claude.
  *
  * What is sent is built by `context.ts`, which strips free text and puts the
  * whole payload through the key-material guard before it gets here.

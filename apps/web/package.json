@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
-  "description": "The browser front end. One static page, no network calls of its own.",
+  "description": "The browser front end. One static page that sends a plan nowhere unless asked, and counts visits.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

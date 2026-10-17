@@ -45,7 +45,7 @@ describe('the application', () => {
     ).toBeInTheDocument()
     // The promise the whole product rests on is stated before anything is typed.
     expect(screen.getByText(/it refuses key material/i)).toBeInTheDocument()
-    expect(screen.getByText(/it makes no network calls/i)).toBeInTheDocument()
+    expect(screen.getByText(/it sends your plan nowhere/i)).toBeInTheDocument()
   })
 
   it('lets the landing picture be asked a question before anything is stored', async () => {

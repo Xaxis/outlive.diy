@@ -6,10 +6,13 @@
  * The whole application is one document, and it stays one document on purpose.
  * Client-side navigation between prerendered routes would make the app request
  * things, which would mean adding `'self'` to `connect-src` in the security
- * policy, which allows Anthropic and nothing else and is the line that makes
- * "this app sends your plan nowhere you did not ask" enforceable rather than
- * promised. The fragment costs nothing, keeps
- * the back button working, and makes every view linkable.
+ * policy, which allows Anthropic and the visit counter's endpoint and nothing
+ * else and is the line that makes "this app sends your plan nowhere you did
+ * not ask" enforceable rather than promised. The fragment costs nothing, keeps
+ * the back button working, and makes every view linkable. It is also why the
+ * visit counter, which sends the path and never the fragment, hears `/app/`
+ * and never a view or anything a view names: keep it that way, and never put
+ * part of a plan in a path.
  */
 
 import { useCallback, useSyncExternalStore } from 'react'

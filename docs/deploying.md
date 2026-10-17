@@ -60,15 +60,18 @@ Set in `vercel.json`, and the reason the central claim is enforceable rather
 than promised:
 
 ```
-Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline';
+Content-Security-Policy: default-src 'self';
+  script-src 'self' 'unsafe-inline' https://overlook.technology/s.js https://overlook.technology/v.js;
   style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self';
-  connect-src https://api.anthropic.com; form-action 'none'; frame-ancestors 'none';
-  base-uri 'none'; object-src 'none'; manifest-src 'self'
+  connect-src https://api.anthropic.com https://overlook.technology/e; form-action 'none';
+  frame-ancestors 'none'; base-uri 'none'; object-src 'none'; manifest-src 'self'
 ```
 
-`connect-src https://api.anthropic.com` is the line that matters: the browser
-refuses every request the page could make to anywhere else, whatever the code
-asks for, and the one it allows is the reader asking Claude with their own key. The caveats are in
+`connect-src` is the line that matters: the browser refuses every request the
+page could make to anywhere else, whatever the code asks for. It allows two:
+the reader asking Claude with their own key, and the visit counter's endpoint.
+`script-src` names the counter's two scripts by path, so nothing else from
+that host can run. What the counter sends, and the caveats, are in
 `threat-model.md`, stated rather than glossed.
 
 The generated share card and touch icon are emitted without a file extension by
@@ -78,8 +81,10 @@ the framework, so both are given `Content-Type: image/png` explicitly.
 
 ```bash
 curl -sI https://outlive.diy/ | grep -i content-security-policy
+curl -s https://outlive.diy/ | grep -o 'ws_y77tp7lzb4' | head -1
 ```
 
-Then open the page with the network tab visible and use it. Nothing should
-appear after the initial load. That check takes ten seconds and is worth more
-than this document.
+Then open the page with the network tab visible and use it. After the initial
+load nothing should appear but the counter's `s.js`, its `v.js`, and its short
+reports to `overlook.technology/e`, all without the part of the address after
+the `#`. That check takes ten seconds and is worth more than this document.

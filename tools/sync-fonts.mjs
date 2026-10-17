@@ -2,7 +2,7 @@
 /**
  * Copy the two font files the app uses into apps/web/public/fonts.
  *
- * The fonts are self-hosted because the app must not reach the network, and
+ * The fonts are self-hosted because the app must not reach a third party, and
  * they are checked in rather than fetched at build time because a build that
  * needs the internet is a build that cannot be reproduced offline. Only the
  * latin subsets are taken: the rest of what the packages ship would be

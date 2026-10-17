@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next'
+import Script from 'next/script'
 import '../styles/globals.css'
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://outlive.diy'
@@ -7,7 +8,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: 'outlive.diy: design and stress-test a Bitcoin custody plan',
   description:
-    'A local-only tool for designing a Bitcoin self-custody and recovery plan and finding where it breaks. It never accepts seed words, keys or addresses, and makes no network calls unless you ask Claude with your own key.',
+    'A local-only tool for designing a Bitcoin self-custody and recovery plan and finding where it breaks. It never accepts seed words, keys or addresses, and sends your plan nowhere unless you ask Claude with your own key.',
   applicationName: 'outlive.diy',
   keywords: [
     'bitcoin self custody planning',
@@ -50,6 +51,25 @@ if(t==='system'){t=window.matchMedia('(prefers-color-scheme: light)').matches?'l
 document.documentElement.setAttribute('data-theme',t);
 }catch(e){document.documentElement.setAttribute('data-theme','dark')}})()`
 
+/**
+ * The visit counter, and the only script this site loads from anywhere else.
+ *
+ * Overlook is the site owner's own analytics. Its script sends the page's
+ * origin and path, the referrer, engaged time, scroll depth and Web Vitals:
+ * no cookie, nothing stored on the device. On this site the path is `/`,
+ * `/app/` or `/terms/` and nothing more, because every view and everything it
+ * names lives in the fragment, which the counter drops unless told the site
+ * routes by hash. So it is not told that, it is told not to report links or
+ * downloads, and nothing in the app hands it a custom event. Each of those
+ * would be a way for a plan to reach it. `tools/check-no-network.mjs` fails
+ * the build if this tag changes shape or a second one appears, and the
+ * policy names its two scripts and its one endpoint and nothing else there.
+ *
+ * The copy `make offline` builds has none of it: opened from a disk, the page
+ * makes no request at all.
+ */
+const COUNTED = process.env.OUTLIVE_RELATIVE_ASSETS !== '1'
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" data-theme="dark" suppressHydrationWarning>
@@ -64,6 +84,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to content
         </a>
         {children}
+        {COUNTED ? (
+          <Script
+            src="https://overlook.technology/s.js"
+            data-site="ws_y77tp7lzb4"
+            data-outbound="false"
+            strategy="afterInteractive"
+          />
+        ) : null}
       </body>
     </html>
   )

@@ -2,11 +2,13 @@
 /**
  * The headline claim, enforced.
  *
- * outlive.diy makes no network calls. That is the whole basis on which somebody
- * would type their custody structure into it, and a claim like that is worth
- * nothing unless something checks it. This walks the application source and
- * fails if it finds any way to reach the network, or any reference to a host
- * that is not this one.
+ * outlive.diy sends a plan nowhere unless the reader asks Claude. That is the
+ * whole basis on which somebody would type their custody structure into it,
+ * and a claim like that is worth nothing unless something checks it. This
+ * walks the application source and fails if it finds any way to reach the
+ * network, or any reference to a host that is not this one, beyond the two
+ * ways out below: asking Claude, and the visit counter, which is told nothing
+ * about a plan.
  *
  * It is a lint, not a proof. The Content-Security-Policy in the app's own
  * document is the enforcement; this exists so that a change that would need the
@@ -52,9 +54,15 @@ const FORBIDDEN = [
     why: 'fonts and images are bundled, never fetched',
   },
   {
-    pattern: /<(?:script|link|img|iframe)[^>]+(?:src|href)\s*=\s*['"]https?:\/\//g,
+    // Either case, so the framework's `<Script>` is held to it as well.
+    pattern: /<(?:script|link|img|iframe)[^>]+(?:src|href)\s*=\s*['"]https?:\/\//gi,
     what: 'a remote asset tag',
-    why: 'nothing is loaded from another origin',
+    why: 'nothing is loaded from another origin but the visit counter, in its one file',
+  },
+  {
+    pattern: /\bdata-ov-|\bwindow\.ov\b|\.ov\s*\(/g,
+    what: 'a custom event for the visit counter',
+    why: 'an event is a way to hand the counter something, and it is told nothing',
   },
 ]
 
@@ -78,20 +86,40 @@ const ALLOWED_HOSTS = new Set([
 const problems = []
 
 /**
- * The one way out, and the only place it may be.
+ * The one way out that carries a plan, and the only place it may be.
  *
  * Asking Claude sends a request to Anthropic, from the reader's browser, with
  * the reader's own key, when they press a button that says so. That goes
  * through the Anthropic SDK, whose request is inside node_modules where the
  * patterns above cannot see it. So the SDK itself is the thing checked: it may
  * be imported by exactly one file, and the deployed policy may allow exactly
- * one host. Anything wider fails here rather than in review.
+ * one host for it. Anything wider fails here rather than in review.
  */
 const THE_WAY_OUT = 'apps/web/lib/ai/client.ts'
-const ONLY_HOST = 'https://api.anthropic.com'
+const CLAUDE_HOST = 'https://api.anthropic.com'
 const SDK_IMPORT =
   /from\s+['"]@anthropic-ai\/sdk(?:\/[^'"]*)?['"]|import\(\s*['"]@anthropic-ai\/sdk/g
 const BROWSER_OPT_IN = /dangerouslyAllowBrowser/g
+
+/**
+ * The other way out: Overlook, the site owner's own visit counter.
+ *
+ * One tag in one file loads one script, which may load a second for Web
+ * Vitals and posts to one endpoint. What it sends is the page's origin and
+ * path, which here is `/`, `/app/` or `/terms/`, because every view lives in
+ * the fragment and the counter drops the fragment unless told the site routes
+ * by hash. So the tag must not say so (`data-hash`), must not move where the
+ * reports go (`data-api`), and must turn off link and download reporting
+ * (`data-outbound="false"`), and the custom-event rule above keeps the app
+ * from handing it anything. These three URLs are the only ones on that host
+ * the source may name and the policy may allow.
+ */
+const THE_COUNTER = 'apps/web/app/layout.tsx'
+const COUNTER_HOST = 'overlook.technology'
+const COUNTER_SCRIPTS = ['https://overlook.technology/s.js', 'https://overlook.technology/v.js']
+const COUNTER_ENDPOINT = 'https://overlook.technology/e'
+const COUNTER_URLS = new Set([...COUNTER_SCRIPTS, COUNTER_ENDPOINT])
+const COUNTER_TAG = /<Script\b[^>]*?\bsrc="https:\/\/overlook\.technology\/s\.js"[^>]*?\/>/g
 
 function walk(dir) {
   for (const entry of readdirSync(dir)) {
@@ -106,15 +134,40 @@ function inspect(file) {
   const source = readFileSync(file, 'utf8')
   const where = relative(ROOT, file)
 
+  // Where the counter's tag starts, if this is its file and it has one. That
+  // tag alone may load a remote script, and it is inspected in full below.
+  const counterTags = where === THE_COUNTER ? [...source.matchAll(COUNTER_TAG)] : []
+  const isCounterTag = (index) => counterTags.some((tag) => tag.index === index)
+
   for (const rule of FORBIDDEN) {
     rule.pattern.lastIndex = 0
     let match
     while ((match = rule.pattern.exec(source)) !== null) {
+      if (isCounterTag(match.index)) continue
       // An allow comment must say why, on the line above.
       const before = source.slice(0, match.index)
       const line = before.split('\n').length
       if (/no-network-allow:/.test(source.split('\n')[line - 2] ?? '')) continue
       problems.push(`${where}:${line}  ${rule.what}: ${rule.why}`)
+    }
+  }
+
+  if (where === THE_COUNTER) {
+    if (counterTags.length !== 1)
+      problems.push(
+        `${where}  has ${counterTags.length} visit counter tags; it must have exactly one`
+      )
+    for (const [tag] of counterTags) {
+      if (!/\sdata-outbound="false"/.test(tag))
+        problems.push(
+          `${where}  the visit counter must carry data-outbound="false": a link or download it reported could name something from the plan`
+        )
+      for (const [attribute, why] of [
+        ['data-hash', 'it would send the fragment, where every view lives'],
+        ['data-api', 'it would send the reports somewhere the policy does not name'],
+      ])
+        if (new RegExp(`\\s${attribute}\\b`).test(tag))
+          problems.push(`${where}  the visit counter must not carry ${attribute}: ${why}`)
     }
   }
 
@@ -144,6 +197,13 @@ function inspect(file) {
     }
     if (ALLOWED_HOSTS.has(host)) continue
     const line = source.slice(0, source.indexOf(url)).split('\n').length
+    if (host === COUNTER_HOST) {
+      if (!COUNTER_URLS.has(url))
+        problems.push(
+          `${where}:${line}  ${url} is not one of the visit counter's ${[...COUNTER_URLS].join(', ')}`
+        )
+      continue
+    }
     problems.push(`${where}:${line}  reference to ${host}, which is not an allowed host`)
   }
 }
@@ -157,14 +217,36 @@ for (const dir of SCANNED) {
 }
 
 // The policy that enforces all of this, read from the file that deploys it.
+// Every source it names that is not a keyword in quotes is listed here against
+// its directive, and anything else, a host, a scheme or a wildcard, fails.
+const ALLOWED_SOURCES = {
+  'connect-src': [CLAUDE_HOST, COUNTER_ENDPOINT],
+  'script-src': COUNTER_SCRIPTS,
+  'img-src': ['data:'],
+}
 const deployed = JSON.parse(readFileSync(join(ROOT, 'vercel.json'), 'utf8'))
 const policy = deployed.headers
   .flatMap((rule) => rule.headers)
   .find((header) => header.key === 'Content-Security-Policy')?.value
-const connect = /connect-src\s+([^;]+)/.exec(policy ?? '')?.[1].trim()
-if (connect !== ONLY_HOST)
+const directives = new Map(
+  (policy ?? '')
+    .split(';')
+    .map((part) => part.trim().split(/\s+/))
+    .filter(([name]) => name)
+    .map(([name, ...values]) => [name, values])
+)
+for (const [name, values] of directives) {
+  for (const source of values) {
+    if (source.startsWith("'")) continue
+    if (!(ALLOWED_SOURCES[name] ?? []).includes(source))
+      problems.push(`vercel.json  ${name} allows ${source}, which nothing in this app needs`)
+  }
+}
+const connect = (directives.get('connect-src') ?? []).toSorted().join(' ')
+const expected = ALLOWED_SOURCES['connect-src'].toSorted().join(' ')
+if (connect !== expected)
   problems.push(
-    `vercel.json  connect-src is "${connect ?? 'missing'}"; it must be exactly ${ONLY_HOST}, the one host asking Claude needs`
+    `vercel.json  connect-src is "${connect || 'missing'}"; it must be exactly ${expected}: asking Claude, and the visit counter's endpoint`
   )
 
 if (problems.length > 0) {
@@ -177,5 +259,5 @@ if (problems.length > 0) {
 }
 
 console.log(
-  `no-network: one way out, ${THE_WAY_OUT} to ${ONLY_HOST}, and no other in apps/web or packages/core/src`
+  `no-network: two ways out and no other in apps/web or packages/core/src: ${THE_WAY_OUT} to ${CLAUDE_HOST}, and the visit counter in ${THE_COUNTER} to ${COUNTER_ENDPOINT}`
 )

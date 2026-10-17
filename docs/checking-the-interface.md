@@ -51,14 +51,18 @@ for (const label of links) {
 goes wrong, and it only goes wrong where two of them meet.
 
 **The network tab.** Load the app, use it, and confirm nothing is requested
-after the initial load. That check takes ten seconds and is worth more than any
-of the above. A Playwright run can assert it by listening on `request` and
-failing on any URL that is not same-origin.
+after the initial load but the visit counter: `overlook.technology/s.js`, its
+`v.js`, and reports to `overlook.technology/e` that carry the path and never
+the fragment. That check takes ten seconds and is worth more than any of the
+above. A Playwright run can assert it by listening on `request` and failing on
+any URL that is not same-origin but `GET overlook.technology/s.js`: under
+automation the counter loads and stays quiet, so a report from it there is a
+failure too.
 
 **The copy that needs no server.** `make offline` then open
 `apps/web/out/index.html` as a file, open an example, and go home again; the
-app is `app/index.html` beside it. It should behave identically and report no
-failed requests. If a font or the icon 404s, something is asking for an absolute
+app is `app/index.html` beside it. It should behave identically, with no visit
+counter, and report no failed requests and none to the network. If a font or the icon 404s, something is asking for an absolute
 path that only a web server can answer.
 
 ## Reading the sentences
