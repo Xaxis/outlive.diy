@@ -229,7 +229,12 @@ export function Welcome() {
                 )
               })}
             </div>
-            <PlanDiagram graph={preview} />
+            {/* Wider than the text it sits in, up to 72rem: the drawing is
+                the demonstration, and in a reading column it was drawn at
+                two thirds size with labels too small to read. */}
+            <div className="mx-[calc(50%_-_min(50vw_-_1.25rem,_36rem))]">
+              <PlanDiagram graph={preview} />
+            </div>
             <figcaption className="mt-2 text-xs leading-relaxed text-faint" aria-live="polite">
               {current ? (
                 <>
