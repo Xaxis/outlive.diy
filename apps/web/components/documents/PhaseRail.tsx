@@ -4,8 +4,7 @@ import { useEffect, useState } from 'react'
 import { ArrowDown } from 'lucide-react'
 import { PHASE_TITLE, type Runbook, type RunbookPhase, type RunbookStep } from '@outlive/core'
 import { cn } from '@/lib/cn.ts'
-import { Faces, blockStyle } from '@/components/scene/Faces.tsx'
-import { useDepth } from '@/components/scene/SceneControls.tsx'
+import { StepCubes } from '@/components/scene/StepCubes.tsx'
 
 export const phaseAnchor = (phase: RunbookPhase) => `phase-${phase}`
 export const stepAnchor = (step: RunbookStep) => `step-${step.id}`
@@ -31,8 +30,6 @@ export function PhaseRail({
   done: (step: RunbookStep) => boolean
 }) {
   const [reading, setReading] = useState<RunbookPhase | null>(null)
-  const [depth] = useDepth()
-  const deep = depth === '3d'
 
   // The phase whose heading most recently crossed the top of the window.
   useEffect(() => {
@@ -79,46 +76,12 @@ export function PhaseRail({
                 title={`${PHASE_TITLE[group.phase]}: ${finished} of ${group.steps.length} done`}
                 className="group block w-full text-left"
               >
-                {/* A strip of floor per phase, a cube per step: a step that is
-                    done stands, one that is not lies flat, as everything with
-                    depth here stands when it holds. */}
-                <span
-                  className="scene block"
-                  data-depth={depth}
-                  style={{ perspective: deep ? '420px' : undefined }}
-                >
-                  <span
-                    className={cn('floor flex gap-[2px]', deep ? 'h-3' : 'h-2')}
-                    style={{ transform: deep ? 'rotateX(52deg)' : undefined }}
-                  >
-                    {group.steps.map((step) => (
-                      <span
-                        key={step.id}
-                        className="cube"
-                        style={blockStyle({
-                          stand: done(step) ? 7 : 1,
-                          colour: done(step) ? 'var(--c-ok)' : 'var(--c-line-strong)',
-                          position: 'relative',
-                          flex: '1 1 0',
-                          minWidth: 3,
-                          height: '100%',
-                        })}
-                      >
-                        <Faces
-                          shadow={false}
-                          className={cn(
-                            'rounded-[2px] transition-colors duration-300',
-                            done(step)
-                              ? 'bg-ok'
-                              : step.gate
-                                ? 'bg-[color-mix(in_oklab,var(--c-accent)_15%,var(--c-surface))] ring-1 ring-inset ring-accent/60'
-                                : 'bg-[color-mix(in_oklab,var(--c-line-strong)_70%,var(--c-surface))] group-hover:bg-line-strong'
-                          )}
-                        />
-                      </span>
-                    ))}
-                  </span>
-                </span>
+                <StepCubes
+                  steps={group.steps.map((step) => ({
+                    key: step.id,
+                    state: done(step) ? 'done' : step.gate ? 'gate' : 'open',
+                  }))}
+                />
                 <span
                   className={cn(
                     'mt-1.5 block truncate text-[0.6875rem] leading-tight transition-colors',

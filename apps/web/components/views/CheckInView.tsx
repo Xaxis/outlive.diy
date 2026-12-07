@@ -15,6 +15,7 @@ import { MEASURE, Panel, ViewHeader } from '@/components/ui/Surface.tsx'
 import { useActivePlan, useStore } from '@/lib/store.ts'
 import { navigateTo } from '@/lib/router.ts'
 import { VERIFICATION_HOW, VERIFICATION_KIND } from '@/lib/describe.ts'
+import { StepCubes } from '@/components/scene/StepCubes.tsx'
 
 /**
  * Doing the checks, one at a time.
@@ -186,24 +187,22 @@ export function CheckInView() {
   return (
     <div className={MEASURE.read}>
       {header}
-      <div className="mb-3 flex gap-1" aria-hidden>
-        {items.map((entry, position) => (
-          <span
-            key={entry.id}
-            className={
-              position < at
-                ? answers[position] === 'done'
-                  ? 'h-1.5 flex-1 rounded-full bg-ok'
-                  : answers[position] === 'couldnt'
-                    ? 'h-1.5 flex-1 rounded-full bg-critical'
-                    : 'h-1.5 flex-1 rounded-full bg-line-strong'
-                : position === at
-                  ? 'h-1.5 flex-1 rounded-full bg-accent'
-                  : 'h-1.5 flex-1 rounded-full bg-line'
-            }
-          />
-        ))}
-      </div>
+      <StepCubes
+        className="mb-3"
+        steps={items.map((entry, position) => ({
+          key: entry.id,
+          state:
+            position < at
+              ? answers[position] === 'done'
+                ? 'done'
+                : answers[position] === 'couldnt'
+                  ? 'failed'
+                  : 'open'
+              : position === at
+                ? 'current'
+                : 'open',
+        }))}
+      />
       <Panel className="p-5">
         <p className="eyebrow">
           {at + 1} of {items.length} · {current.eyebrow}
