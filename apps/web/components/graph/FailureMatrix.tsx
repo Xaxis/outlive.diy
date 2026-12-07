@@ -4,22 +4,39 @@ import { useMemo, useState } from 'react'
 import type { ScenarioResult, Verdict, Wallet } from '@outlive/core'
 import { Segmented } from '@/components/ui/Field.tsx'
 import { WORLD_GROUPS } from '@/components/graph/Lens.tsx'
-import { VERDICT, VERDICT_ORDER } from '@/lib/verdict.ts'
+import { Scene } from '@/components/scene/Scene.tsx'
+import { Faces, blockStyle } from '@/components/scene/Faces.tsx'
+import { VERDICT, VERDICT_LIFT, VERDICT_ORDER } from '@/lib/verdict.ts'
 import { cn } from '@/lib/cn.ts'
+import { SQUARE_CAMERA } from '@/lib/scene.ts'
+
+/** The floor's grid, in floor pixels. */
+const LABEL_WIDTH = 300
+const CELL_WIDTH = 64
+const CELL_DEPTH = 26
+const GAP = 6
+const HEADER = 24
+const GROUP = 26
 
 /**
- * Every world against every wallet, on one screen.
+ * Every world against every wallet, on one floor.
  *
  * The map answers one world at a time, which is the right resolution for
  * understanding a failure and the wrong one for seeing the shape of all of
- * them. A column of red down one wallet, or one row that takes everything,
- * is a fact about the plan that no single drawing shows. So this is the index
- * into the map rather than a second answer: every cell is a verdict the rail
- * beside the drawing also gives, and clicking one draws that world.
+ * them. A trench down one wallet, or one row that flattens everything, is a
+ * fact about the plan that no single drawing shows. So this is the index into
+ * the map rather than a second answer: every block is a verdict the rail beside
+ * the drawing also gives, and clicking one draws that world.
  *
- * It is a real table, so a screen reader walks it by row and column and hears
- * the wallet, the world and the verdict for each cell. Each verdict is a glyph
- * and a word as well as a colour.
+ * Each block stands as tall as the map's boxes do and for the same reason,
+ * taken from the one verdict table: a wallet that can be spent stands, one
+ * that cannot lies flat, and one somebody else can spend stands tallest and
+ * red. Each also carries its glyph and, for a screen reader, its word.
+ *
+ * It is a table in everything but its tags. Rows, row headers and cells are
+ * named as such, so a screen reader walks it by row and column and hears the
+ * wallet, the world and the verdict for each cell; the tags are divs only
+ * because a table's own boxes cannot stand up off a floor.
  */
 export function FailureMatrix({
   results,
@@ -54,6 +71,29 @@ export function FailureMatrix({
       for (const row of group.rows) for (const outcome of row.wallets) seen.add(outcome.verdict)
     return VERDICT_ORDER.filter((verdict) => seen.has(verdict))
   }, [groups])
+
+  // Where everything goes on the floor, worked out once: a header of wallet
+  // names, then each group's heading and its rows.
+  const placed = useMemo(() => {
+    const out: { label: string; top: number; rows: { result: ScenarioResult; y: number }[] }[] = []
+    let y = HEADER
+    for (const group of groups) {
+      const placedGroup = {
+        label: group.label,
+        top: y,
+        rows: [] as { result: ScenarioResult; y: number }[],
+      }
+      y += GROUP
+      for (const result of group.rows) {
+        placedGroup.rows.push({ result, y })
+        y += CELL_DEPTH + GAP
+      }
+      out.push(placedGroup)
+    }
+    return { groups: out, height: y }
+  }, [groups])
+  const width = LABEL_WIDTH + wallets.length * (CELL_WIDTH + GAP)
+  const cellX = (index: number) => LABEL_WIDTH + index * (CELL_WIDTH + GAP)
 
   const alarming = results.filter((result) => result.alarming).length
   const walletLabel = (id: string) => wallets.find((wallet) => wallet.id === id)?.label ?? id
@@ -106,115 +146,144 @@ export function FailureMatrix({
           That is a smaller claim than it sounds: show all {results.length} to see the working.
         </p>
       ) : (
-        <div className="-mx-1 overflow-x-auto px-1" onMouseLeave={() => setHover(null)}>
-          <table className="w-full border-collapse text-left">
-            <caption className="sr-only">
-              What each world does to each wallet. Click a cell to draw that world on the map.
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col" className="sr-only">
-                  World
-                </th>
-                {wallets.map((wallet) => (
-                  <th
-                    key={wallet.id}
-                    scope="col"
-                    className={cn(
-                      'max-w-[7rem] truncate px-1 pb-1 text-center text-[0.6875rem] font-medium transition-colors',
-                      hover?.col === wallet.id ? 'text-strong' : 'text-muted'
-                    )}
-                    title={wallet.label}
+        <div onMouseLeave={() => setHover(null)}>
+          <Scene
+            width={width}
+            height={placed.height}
+            lift={VERDICT_LIFT}
+            label="Every world against every wallet. A block stands when the wallet can be spent by whoever that world asks about, and lies flat when it cannot."
+            // Square on: a turned floor tilts every row, and across the width
+            // between a label and its blocks the tilt is a whole row.
+            camera={SQUARE_CAMERA}
+            maxScale={1.15}
+          >
+            <div
+              role="table"
+              aria-label="What each world does to each wallet. Click a cell to draw that world on the map."
+              className="pass-3d absolute inset-0"
+            >
+              <div role="rowgroup" className="pass-3d">
+                <div role="row" className="pass-3d">
+                  <span role="columnheader" className="sr-only">
+                    World
+                  </span>
+                  {wallets.map((wallet, index) => (
+                    <span
+                      key={wallet.id}
+                      role="columnheader"
+                      title={wallet.label}
+                      className={cn(
+                        'absolute truncate text-center text-[0.6875rem] font-semibold transition-colors',
+                        hover?.col === wallet.id ? 'text-strong' : 'text-muted'
+                      )}
+                      style={{ left: cellX(index), top: 2, width: CELL_WIDTH }}
+                    >
+                      {wallet.label}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              {placed.groups.map((group) => (
+                <div key={group.label} role="rowgroup" aria-label={group.label} className="pass-3d">
+                  <p
+                    aria-hidden
+                    className="eyebrow absolute"
+                    style={{ left: 4, top: group.top + 8, width: LABEL_WIDTH }}
                   >
-                    {wallet.label}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            {groups.map((group) => (
-              <tbody key={group.label}>
-                <tr>
-                  <th colSpan={wallets.length + 1} scope="colgroup" className="pt-2 text-left">
-                    <span className="eyebrow">{group.label}</span>
-                  </th>
-                </tr>
-                {group.rows.map((result) => {
-                  const rowLit = hover?.row === result.scenario.id
-                  return (
-                    <tr key={result.scenario.id}>
-                      <th
-                        scope="row"
-                        className={cn(
-                          'w-full max-w-0 rounded-l-[6px] py-[2px] pl-1 pr-3 font-normal transition-colors',
-                          rowLit && 'bg-[rgb(var(--tint)/0.045)]'
-                        )}
-                      >
-                        <button
-                          type="button"
-                          onClick={() => onPick?.(result.scenario.id)}
-                          onMouseEnter={() => setHover({ row: result.scenario.id, col: null })}
-                          onFocus={() => setHover({ row: result.scenario.id, col: null })}
+                    {group.label}
+                  </p>
+                  {group.rows.map(({ result, y }) => {
+                    const rowLit = hover?.row === result.scenario.id
+                    return (
+                      <div key={result.scenario.id} role="row" className="pass-3d">
+                        <span
+                          role="rowheader"
                           className={cn(
-                            // Wrapped on a phone rather than cut off at the
-                            // name of the thing that failed.
-                            'block w-full rounded-[4px] px-1 py-1 text-left text-[0.8125rem] leading-snug transition-colors sm:truncate sm:py-0 sm:leading-7',
-                            rowLit ? 'text-strong' : 'text-body'
+                            'absolute rounded-[6px] transition-colors',
+                            rowLit && 'bg-[rgb(var(--tint)/0.06)]'
                           )}
-                          title={result.scenario.label}
+                          style={{
+                            left: 0,
+                            top: y - GAP / 2,
+                            width: width,
+                            height: CELL_DEPTH + GAP,
+                          }}
                         >
-                          {result.scenario.label}
-                        </button>
-                      </th>
-                      {wallets.map((wallet) => {
-                        const outcome = result.wallets.find((entry) => entry.walletId === wallet.id)
-                        if (!outcome) return <td key={wallet.id} />
-                        const verdict = VERDICT[outcome.verdict]
-                        const Icon = verdict.icon
-                        const lit = rowLit || hover?.col === wallet.id
-                        return (
-                          <td
-                            key={wallet.id}
+                          <button
+                            type="button"
+                            onClick={() => onPick?.(result.scenario.id)}
+                            onMouseEnter={() => setHover({ row: result.scenario.id, col: null })}
+                            onFocus={() => setHover({ row: result.scenario.id, col: null })}
                             className={cn(
-                              'px-[2px] py-[2px] text-center transition-colors last:rounded-r-[6px] last:pr-1',
-                              (rowLit || hover?.col === wallet.id) && 'bg-[rgb(var(--tint)/0.045)]'
+                              'block h-full truncate rounded-[6px] px-2 text-left text-[0.8125rem] transition-colors',
+                              rowLit ? 'text-strong' : 'text-body'
                             )}
+                            style={{ width: LABEL_WIDTH - 10, lineHeight: `${CELL_DEPTH + GAP}px` }}
+                            title={result.scenario.label}
                           >
-                            <button
-                              type="button"
-                              onClick={() => onPick?.(result.scenario.id)}
-                              onMouseEnter={() =>
-                                setHover({ row: result.scenario.id, col: wallet.id })
-                              }
-                              onFocus={() => setHover({ row: result.scenario.id, col: wallet.id })}
-                              title={`${result.scenario.label}: ${wallet.label} ${verdict.label}`}
-                              className={cn(
-                                'mx-auto flex h-7 w-full min-w-14 items-center justify-center rounded-[5px] border transition-[transform,box-shadow,opacity]',
-                                verdict.cell,
-                                hover && !lit && 'opacity-55',
-                                hover?.row === result.scenario.id &&
-                                  hover.col === wallet.id &&
-                                  'scale-110 shadow-[0_0_0_2px_var(--c-surface),0_0_0_3px_currentColor]'
-                              )}
-                            >
-                              <Icon className="size-3.5" strokeWidth={2.5} aria-hidden />
-                              <span className="sr-only">
-                                {wallet.label}: {verdict.label}
-                              </span>
-                            </button>
-                          </td>
-                        )
-                      })}
-                    </tr>
-                  )
-                })}
-              </tbody>
-            ))}
-          </table>
+                            {result.scenario.label}
+                          </button>
+                        </span>
+                        {wallets.map((wallet, index) => {
+                          const outcome = result.wallets.find(
+                            (entry) => entry.walletId === wallet.id
+                          )
+                          if (!outcome) return <span key={wallet.id} role="cell" />
+                          const verdict = VERDICT[outcome.verdict]
+                          const Icon = verdict.icon
+                          const lit = rowLit || hover?.col === wallet.id
+                          const pointed = rowLit && hover?.col === wallet.id
+                          return (
+                            <span key={wallet.id} role="cell" className="pass-3d">
+                              <button
+                                type="button"
+                                onClick={() => onPick?.(result.scenario.id)}
+                                onMouseEnter={() =>
+                                  setHover({ row: result.scenario.id, col: wallet.id })
+                                }
+                                onFocus={() =>
+                                  setHover({ row: result.scenario.id, col: wallet.id })
+                                }
+                                title={`${result.scenario.label}: ${wallet.label} ${verdict.label}`}
+                                className="cube"
+                                style={blockStyle({
+                                  stand: verdict.stand + (pointed ? 6 : 0),
+                                  colour: verdict.side,
+                                  dim: hover && !lit ? 0.45 : 1,
+                                  left: cellX(index),
+                                  top: y,
+                                  width: CELL_WIDTH,
+                                  height: CELL_DEPTH,
+                                })}
+                              >
+                                <Faces
+                                  className={cn(
+                                    'flex items-center justify-center rounded-[5px] border',
+                                    verdict.face,
+                                    pointed && 'ring-2 ring-[currentColor]'
+                                  )}
+                                >
+                                  <Icon className="size-3.5" strokeWidth={2.5} aria-hidden />
+                                </Faces>
+                                <span className="sr-only">
+                                  {wallet.label}: {verdict.label}
+                                </span>
+                              </button>
+                            </span>
+                          )
+                        })}
+                      </div>
+                    )
+                  })}
+                </div>
+              ))}
+            </div>
+          </Scene>
         </div>
       )}
 
       <p className="mt-2 min-h-[1.25rem] text-xs text-faint" aria-live="polite">
-        {readout ?? (onPick ? 'Click a cell to draw that world.' : ' ')}
+        {readout ?? (onPick ? 'Click a block to draw that world. Drag to turn the floor.' : ' ')}
       </p>
     </div>
   )

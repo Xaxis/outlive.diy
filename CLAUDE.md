@@ -252,6 +252,26 @@ into the map and not a second answer: every cell is a scenario the engine
 enumerated, and clicking one draws it. A summary that computed its own
 verdicts would be the second evaluator the engine exists to prevent.
 
+**Pictures stand on a floor, and height means one thing.** The map, the
+failure matrix and the recovery chart are laid out flat, in pixels, exactly
+as they would be in two dimensions, then tipped back and turned with CSS
+transforms (`lib/scene.ts` is the arithmetic, `components/scene/` the parts).
+A block stands when whoever the world asks about can spend through it, lies
+flat when they cannot, and stands tallest and red when somebody else can:
+the same inversion as the colours, and on the matrix it comes from the one
+verdict table. Every block is still a named button, so tests, screen readers,
+the browser's agent and print read what the eye does, and nothing is added
+to what the page downloads; that is why this is not WebGL. Flat is the same
+scene seen from above (`--depth: 0`), it is one preference for every picture,
+and it is how paper sees them. Three things will bite: the 3D class is `cube`
+because `block` is Tailwind's display utility, and a class of that name
+restyled every element using it; anything between the floor and a block
+needs `pass-3d`, and nothing on that path may set opacity, filter, overflow or
+a mask, or the blocks fall into the floor, which is why dimming goes through
+`--dim` on the faces; and a floor of rows read across faces square on
+(`SQUARE_CAMERA`), because a turn slopes every row by a whole row across the
+width between a label and its block.
+
 **Motion on the diagram is news, not decoration.** A box pulses once when a
 new world flips its answer, and a traced chain flows towards the wallet only
 along dependencies that hold. Nothing else moves. Reduced motion removes the

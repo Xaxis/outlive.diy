@@ -27,12 +27,20 @@ export interface Preferences {
   persistence: Persistence
   /** Whether the user has seen and dismissed the one-time statement of scope. */
   scopeAcknowledged: boolean
+  /**
+   * Whether pictures stand on a tilted floor or lie flat. A way of looking,
+   * like the theme, and so kept beside it rather than in the plan file.
+   */
+  depth: Depth
 }
+
+export type Depth = '3d' | 'flat'
 
 export const defaultPreferences: Preferences = {
   theme: 'dark',
   persistence: 'local',
   scopeAcknowledged: false,
+  depth: '3d',
 }
 
 function safeRead(key: string): unknown {

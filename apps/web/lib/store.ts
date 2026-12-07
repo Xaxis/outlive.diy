@@ -142,6 +142,7 @@ interface StoreState {
   save: () => Promise<void>
   setPersistence: (mode: Persistence) => void
   setTheme: (theme: Preferences['theme']) => void
+  setDepth: (depth: Preferences['depth']) => void
   acknowledgeScope: () => void
   eraseLocal: () => void
   setVendorData: (data: VendorData | null) => void
@@ -716,6 +717,13 @@ export const useStore = create<StoreState>()(
     setTheme: (theme) => {
       set((state) => {
         state.preferences.theme = theme
+      })
+      writePreferences(get().preferences)
+    },
+
+    setDepth: (depth) => {
+      set((state) => {
+        state.preferences.depth = depth
       })
       writePreferences(get().preferences)
     },

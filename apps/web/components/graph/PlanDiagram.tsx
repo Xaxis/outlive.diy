@@ -11,7 +11,7 @@ import {
   Minus,
   Plus,
   Puzzle,
-  RotateCcw,
+  ListRestart,
   ShieldEllipsis,
   Split,
   User,
@@ -26,11 +26,25 @@ import {
   NODE_HEIGHT,
   NODE_WIDTH,
   PADDING,
-  ROW_GAP,
   type ColumnOrders,
   type PlacedNode,
 } from '@/lib/graph-layout.ts'
 import { cn } from '@/lib/cn.ts'
+import {
+  DEFAULT_CAMERA,
+  FLAT_CAMERA,
+  PERSPECTIVE,
+  SQUARE_CAMERA,
+  clampCamera,
+  fitScale,
+  floorTransform,
+  orbit,
+  projectedBox,
+  type Camera,
+} from '@/lib/scene.ts'
+import { Faces, blockStyle } from '@/components/scene/Faces.tsx'
+import { SceneButton, SceneControls, useDepth } from '@/components/scene/SceneControls.tsx'
+import { useNarrow } from '@/lib/narrow.ts'
 
 const ICON: Record<GraphNodeKind, typeof KeyRound> = {
   wallet: WalletIcon,
@@ -132,6 +146,23 @@ const DRAG_THRESHOLD = 4
 /** How far one arrow key moves the surface, and one press of a zoom button. */
 const PAN_STEP = 48
 const ZOOM_STEP = 1.25
+/** How far one key press turns or tips the floor. */
+const TURN_KEY = 10
+
+/**
+ * How tall a box stands, which on this drawing means one thing: whether it is
+ * in the hands of whoever the world is asking about. Yours, and in reach, it
+ * stands; out of reach, it lies flat in its footprint. Asked about somebody
+ * else, what they hold stands taller and red, and what they cannot reach lies
+ * flat and out of the story. The same inversion as the colours, in height.
+ */
+const STANDING: Record<Tone, number> = { normal: 14, lost: 1, taken: 22, idle: 1 }
+/** A wallet stands a little taller: it is what everything else is for. */
+const WALLET_EXTRA = 8
+/** The tallest anything stands, for fitting the floor into its window. */
+const LIFT = STANDING.taken + WALLET_EXTRA
+/** How far the platform reaches past the drawing on every side. */
+const PLATE = 22
 
 interface View {
   x: number
@@ -159,11 +190,21 @@ function zoomAbout(view: View, scale: number, px: number, py: number): View {
 
 type Tone = 'normal' | 'lost' | 'taken' | 'idle'
 
+// Opaque grounds, mixed rather than translucent: a block's top face that let
+// the floor through would show its own sides through it once it stands up.
 const TONE_BOX: Record<Tone, string> = {
   normal: 'border-line-strong bg-raised',
-  lost: 'border-dashed border-critical/45 bg-critical/[0.05]',
-  taken: 'border-critical bg-critical/10',
-  idle: 'border-dashed border-line bg-transparent',
+  lost: 'border-dashed border-critical/45 bg-[color-mix(in_oklab,var(--c-critical)_6%,var(--c-sunken))]',
+  taken: 'border-critical bg-[color-mix(in_oklab,var(--c-critical)_14%,var(--c-raised))]',
+  idle: 'border-dashed border-line bg-sunken',
+}
+
+/** The colour a block's sides are shaded from. */
+const TONE_SIDE: Record<Tone, string> = {
+  normal: 'var(--c-line-strong)',
+  lost: 'color-mix(in oklab, var(--c-critical) 45%, var(--c-sunken))',
+  taken: 'var(--c-critical)',
+  idle: 'var(--c-line)',
 }
 
 const TONE_ICON: Record<Tone, string> = {
@@ -255,6 +296,27 @@ export function PlanDiagram({
   const [panning, setPanning] = useState(false)
   const [dragging, setDragging] = useState<string | null>(null)
   const [focused, setFocused] = useState<string | null>(null)
+  const [depth] = useDepth()
+  // The angle it opens at, and goes back to on a fit.
+  const home = useNarrow() ? SQUARE_CAMERA : DEFAULT_CAMERA
+  const [camera, setCamera] = useState<Camera>(home)
+  // Flat is the same floor seen from straight above, with nothing standing on
+  // it and no platform under it, so every sum below holds for both.
+  const deep = depth === '3d'
+  const eye = deep ? camera : FLAT_CAMERA
+  const plate = deep ? PLATE : 0
+  const floorWidth = layout.width + plate * 2
+  const floorHeight = layout.height + plate * 2
+  const lift = deep ? LIFT : 0
+  const turning = useRef<{ x: number; y: number; camera: Camera } | null>(null)
+  // Read by the fit rather than depended on by it: turning the floor keeps
+  // the scale and the place the reader chose, and only asking for a fit, or
+  // the drawing changing size, fits it again.
+  const eyeRef = useRef(eye)
+  // Before the fit's own effect below, which reads it.
+  useIsomorphicLayoutEffect(() => {
+    eyeRef.current = eye
+  })
 
   // Whether the reader has moved the surface themselves. If they have, a change
   // in the surface's height alone leaves it exactly where they put it: a
@@ -273,14 +335,20 @@ export function PlanDiagram({
   // it decides the scale at which the whole drawing fits across, and therefore
   // how tall it is at that scale. Taking the height into account as well would
   // make the height depend on itself.
-  const natural =
-    available > 0
-      ? Math.ceil(
-          layout.height *
-            clamp((available - FIT_PADDING * 2) / layout.width, fitFloor(overview), 1) +
-            FIT_PADDING * 2
-        )
-      : null
+  const natural = useMemo(() => {
+    if (available <= 0) return null
+    // At the angle it opens at, not the angle it has been turned to: a
+    // surface that grew and shrank as the floor turned inside it would push
+    // everything under it up and down the page.
+    const angle = deep ? home : FLAT_CAMERA
+    const scale = clamp(
+      fitScale(floorWidth, floorHeight, lift, angle, { width: available - FIT_PADDING * 2 }, 1),
+      fitFloor(overview),
+      1
+    )
+    const box = projectedBox(floorWidth, floorHeight, lift, angle, scale)
+    return Math.ceil(box.bottom - box.top + FIT_PADDING * 2)
+  }, [available, floorWidth, floorHeight, lift, deep, home, overview])
 
   // Depends on the measured width because the surface's own height is derived
   // from it: when the width changes the height changes on the next commit, and
@@ -294,10 +362,14 @@ export function PlanDiagram({
     if (width <= 0 || height <= 0) return
     // Never magnified past life size on a fit. A four-box plan blown up to fill
     // a wall looks like an error rather than like a small plan.
+    const eye = eyeRef.current
     const scale = clamp(
-      Math.min(
-        (width - FIT_PADDING * 2) / layout.width,
-        (height - FIT_PADDING * 2) / layout.height,
+      fitScale(
+        floorWidth,
+        floorHeight,
+        lift,
+        eye,
+        { width: width - FIT_PADDING * 2, height: height - FIT_PADDING * 2 },
         1
       ),
       fitFloor(overview),
@@ -307,13 +379,17 @@ export function PlanDiagram({
     // Centred when it fits. When it does not, it starts at the wallets: the
     // drawing reads left to right, from what you own to what it rests on, and
     // opening a phone onto its middle column shows keys belonging to nothing.
-    const spare = width - layout.width * scale
+    // Measured on what the tipped floor projects to, which is what is seen.
+    const box = projectedBox(floorWidth, floorHeight, lift, eye, scale)
+    const spare = width - (box.right - box.left)
+    const cx = spare >= 0 ? width / 2 - (box.left + box.right) / 2 : FIT_PADDING - box.left
+    const cy = height / 2 - (box.top + box.bottom) / 2
     setView({
       scale,
-      x: spare >= 0 ? spare / 2 : FIT_PADDING,
-      y: (height - layout.height * scale) / 2,
+      x: cx - (scale * layout.width) / 2,
+      y: cy - (scale * layout.height) / 2,
     })
-  }, [layout.width, layout.height, available, overview])
+  }, [layout.width, layout.height, floorWidth, floorHeight, lift, available, overview])
 
   // Before paint, so the drawing is never seen at the wrong scale for a frame.
   // A layout effect during the static render would only warn that it does
@@ -382,25 +458,28 @@ export function PlanDiagram({
    * if the one with focus is on screen; without this the focus ring spends most
    * of its time outside the viewport and the reader is looking at nothing.
    */
-  const reveal = (node: PlacedNode) => {
+  // Measured from where the box is drawn rather than worked out from where it
+  // was laid out: on a tipped floor those are different places, and the
+  // browser already knows the answer.
+  const reveal = (box: HTMLElement) => {
     const element = viewport.current
     if (!element) return
-    setView((current) => {
-      const left = node.x * current.scale + current.x
-      const top = node.y * current.scale + current.y
-      const right = left + NODE_WIDTH * current.scale
-      const bottom = top + NODE_HEIGHT * current.scale
-      const margin = 24
-      let dx = 0
-      let dy = 0
-      if (left < margin) dx = margin - left
-      else if (right > element.clientWidth - margin) dx = element.clientWidth - margin - right
-      if (top < margin) dy = margin - top
-      else if (bottom > element.clientHeight - margin) dy = element.clientHeight - margin - bottom
-      if (dx === 0 && dy === 0) return current
-      moved.current = true
-      return { ...current, x: current.x + dx, y: current.y + dy }
-    })
+    const face = (box.querySelector('.face-top') as HTMLElement | null) ?? box
+    const shown = face.getBoundingClientRect()
+    const frame = element.getBoundingClientRect()
+    const left = shown.left - frame.left
+    const top = shown.top - frame.top
+    const right = shown.right - frame.left
+    const bottom = shown.bottom - frame.top
+    const margin = 24
+    let dx = 0
+    let dy = 0
+    if (left < margin) dx = margin - left
+    else if (right > element.clientWidth - margin) dx = element.clientWidth - margin - right
+    if (top < margin) dy = margin - top
+    else if (bottom > element.clientHeight - margin) dy = element.clientHeight - margin - bottom
+    if (dx === 0 && dy === 0) return
+    nudge(dx, dy)
   }
 
   /**
@@ -432,15 +511,23 @@ export function PlanDiagram({
       .sort((a, b) => a.y - b.y)
       .findIndex((entry) => entry.id === node.id)
 
-  /** Which row a pointer is over, in the column the drag started in. */
-  const rowUnder = (node: PlacedNode, clientY: number) => {
-    const element = viewport.current
-    if (!element) return rowOf(node)
-    const top = layout.nodes
-      .filter((entry) => entry.layer === node.layer)
-      .reduce((least, entry) => Math.min(least, entry.y), Number.MAX_SAFE_INTEGER)
-    const stageY = (clientY - element.getBoundingClientRect().top - view.y) / view.scale
-    return Math.round((stageY - top - NODE_HEIGHT / 2) / (NODE_HEIGHT + ROW_GAP))
+  /**
+   * Which row a pointer is over, in the column the drag started in. Asked of
+   * the browser, which knows what is drawn under a point on a tipped floor,
+   * rather than solved backwards through the projection. Between two boxes
+   * the answer is the row the box is already in.
+   */
+  const rowUnder = (node: PlacedNode, clientX: number, clientY: number) => {
+    const hits =
+      typeof document.elementsFromPoint === 'function'
+        ? document.elementsFromPoint(clientX, clientY)
+        : []
+    for (const hit of hits) {
+      const id = hit.closest('[data-node-id]')?.getAttribute('data-node-id')
+      const target = id ? layout.nodes.find((entry) => entry.id === id) : undefined
+      if (target && target.layer === node.layer) return rowOf(target)
+    }
+    return rowOf(node)
   }
 
   const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -451,12 +538,24 @@ export function PlanDiagram({
     // no pointer capture, and nothing there is dragged far enough to need it.
     if ((event.target as HTMLElement).closest('[data-node]')) return
     event.currentTarget.setPointerCapture?.(event.pointerId)
+    // Shift, or the other button, turns the floor instead of sliding it.
+    if (deep && (event.shiftKey || event.button === 2)) {
+      turning.current = { x: event.clientX, y: event.clientY, camera }
+      setPanning(true)
+      return
+    }
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
     if (pointers.current.size === 2) pinch.current = null
     setPanning(true)
   }
 
   const onPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const turn = turning.current
+    if (turn) {
+      moved.current = true
+      setCamera(orbit(turn.camera, event.clientX - turn.x, event.clientY - turn.y))
+      return
+    }
     const held = pointers.current
     const previous = held.get(event.pointerId)
     if (!previous) return
@@ -481,6 +580,7 @@ export function PlanDiagram({
   }
 
   const onPointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
+    turning.current = null
     pointers.current.delete(event.pointerId)
     if (pointers.current.size < 2) pinch.current = null
     if (pointers.current.size === 0) setPanning(false)
@@ -511,6 +611,22 @@ export function PlanDiagram({
         break
       case '0':
         fit()
+        break
+      case ',':
+        if (!deep) return
+        setCamera((current) => clampCamera({ ...current, spin: current.spin - TURN_KEY }))
+        break
+      case '.':
+        if (!deep) return
+        setCamera((current) => clampCamera({ ...current, spin: current.spin + TURN_KEY }))
+        break
+      case 'PageUp':
+        if (!deep) return
+        setCamera((current) => clampCamera({ ...current, tilt: current.tilt + TURN_KEY }))
+        break
+      case 'PageDown':
+        if (!deep) return
+        setCamera((current) => clampCamera({ ...current, tilt: current.tilt - TURN_KEY }))
         break
       default:
         return
@@ -560,8 +676,9 @@ export function PlanDiagram({
 
   return (
     <div
+      data-depth={depth}
       className={cn(
-        'plan-canvas relative overflow-hidden rounded-[var(--radius-card)] border border-line bg-sunken',
+        'plan-canvas scene relative overflow-hidden rounded-[var(--radius-card)] border border-line bg-sunken',
         className
       )}
       // The height given is a ceiling, not a demand. A plan with six boxes in a
@@ -577,7 +694,19 @@ export function PlanDiagram({
         ref={viewport}
         tabIndex={0}
         role="group"
-        aria-label="The plan, drawn. Drag the background to move it, arrow keys to pan, plus and minus to zoom. Drag a box, or hold alt and press up or down, to move it within its column."
+        aria-label={`The plan, drawn${deep ? ' in depth' : ''}. Drag the background to move it, arrow keys to pan, plus and minus to zoom.${deep ? ' Shift and drag, or comma and full stop, to turn it; page up and page down to tip it.' : ''} Drag a box, or hold alt and press up or down, to move it within its column.`}
+        onContextMenu={(event) => {
+          // The other button turns the floor, so it does not also open a menu
+          // over the drawing. Over a box it is a box's business.
+          if (deep && !(event.target as HTMLElement).closest('[data-node]')) event.preventDefault()
+        }}
+        style={{
+          perspective: deep ? `${PERSPECTIVE}px` : undefined,
+          // Perspective taken about the floor's own centre wherever it has been
+          // slid to, so sliding moves the picture without changing its shape,
+          // and the arithmetic that fits it is the arithmetic that draws it.
+          perspectiveOrigin: `${view.x + (view.scale * layout.width) / 2}px ${view.y + (view.scale * layout.height) / 2}px`,
+        }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
@@ -596,14 +725,15 @@ export function PlanDiagram({
         )}
       >
         <div
-          className="plan-canvas-stage absolute left-0 top-0 select-none"
+          className="plan-canvas-stage scene-stage floor absolute left-0 top-0 select-none"
           style={{
             width: layout.width,
             height: layout.height,
-            transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})`,
+            transform: `translate(${view.x}px, ${view.y}px) scale3d(${view.scale}, ${view.scale}, ${view.scale}) ${floorTransform(layout.width, layout.height, eye)}`,
             transformOrigin: '0 0',
           }}
         >
+          <div className="floor-plate" aria-hidden />
           <svg
             width={layout.width}
             height={layout.height}
@@ -680,11 +810,16 @@ export function PlanDiagram({
               : node.available
                 ? 'Within reach.'
                 : `Not available: ${node.blocker ?? 'out of reach'}.`
+            const tagged = Boolean(marked && node.ref && marked.ids.has(node.ref.id))
+            const standing =
+              STANDING[tone] +
+              (node.kind === 'wallet' && node.available !== adversary ? WALLET_EXTRA : 0)
             return (
               <button
                 key={node.id}
                 type="button"
                 data-node
+                data-node-id={node.id}
                 disabled={!interactive}
                 onPointerDown={(event) => {
                   if (!interactive) return
@@ -697,7 +832,7 @@ export function PlanDiagram({
                   if (!held.moved && Math.abs(event.clientY - held.y) < DRAG_THRESHOLD) return
                   held.moved = true
                   setDragging(node.id)
-                  reorder(node, rowUnder(node, event.clientY))
+                  reorder(node, rowUnder(node, event.clientX, event.clientY))
                 }}
                 onPointerUp={() => {
                   grab.current = null
@@ -726,7 +861,7 @@ export function PlanDiagram({
                   // surface under a mouse that has just clicked something is a
                   // fight with the reader's hand.
                   try {
-                    if (event.currentTarget.matches(':focus-visible')) reveal(node)
+                    if (event.currentTarget.matches(':focus-visible')) reveal(event.currentTarget)
                   } catch {
                     // A browser or test environment without :focus-visible.
                   }
@@ -743,70 +878,79 @@ export function PlanDiagram({
                 // Every box is narrower than some of the labels it has to
                 // carry, so the whole of it is also the tooltip.
                 title={`${node.label}${node.detail ? ` (${node.detail})` : ''}. ${state}`}
-                className={cn(
-                  'absolute flex flex-col justify-center gap-0.5 rounded-[var(--radius-control)] border px-2.5 text-left',
-                  'disabled:cursor-default',
-                  // Not while it is being moved: a box animating its opacity
-                  // under a finger that is dragging it lags behind the finger.
-                  moving
-                    ? 'z-10 shadow-[0_8px_24px_-8px_rgb(0_0_0/0.7)]'
-                    : 'transition-[opacity,background-color,border-color] duration-300',
-                  flipped.has(node.id) && 'node-flip',
-                  interactive && 'cursor-grab active:cursor-grabbing hover:border-accent',
-                  TONE_BOX[tone],
-                  selectedId === node.id && 'border-accent ring-1 ring-accent'
-                )}
-                style={
-                  {
-                    left: node.x,
-                    top: node.y,
-                    width: NODE_WIDTH,
-                    height: NODE_HEIGHT,
-                    opacity: dim ? dimmed : 1,
-                    // The pulse is the colour of the news: red for a box this
-                    // world took away or handed over, green for one it gave back.
-                    '--flip':
-                      tone === 'normal' || tone === 'idle' ? 'var(--c-ok)' : 'var(--c-critical)',
-                  } as React.CSSProperties
-                }
+                className={cn('cube text-left', moving && 'z-10')}
+                // Dimmed through the faces, never through the box: opacity on
+                // anything a block stands in flattens it into the floor.
+                style={blockStyle({
+                  stand: standing,
+                  colour: TONE_SIDE[tone],
+                  dim: dim ? dimmed : 1,
+                  left: node.x,
+                  top: node.y,
+                  width: NODE_WIDTH,
+                  height: NODE_HEIGHT,
+                })}
               >
-                <span className="flex items-center gap-1.5">
-                  <Icon className={cn('size-3.5 flex-none', TONE_ICON[tone])} aria-hidden />
-                  <span
-                    className={cn(
-                      'truncate text-[0.78rem] font-medium leading-tight',
-                      TONE_LABEL[tone]
-                    )}
-                  >
-                    {node.label}
-                  </span>
-                </span>
-                <span
-                  className={cn('truncate text-[0.65rem] leading-tight', TONE_DETAIL[tone])}
-                  // The box is too small for most reasons; the whole one is a
-                  // hover away here and a click away in the panel below.
-                  title={tone === 'lost' ? (node.blocker ?? undefined) : undefined}
+                <Faces
+                  className={cn(
+                    'flex flex-col justify-center gap-0.5 rounded-[var(--radius-control)] border px-2.5',
+                    // Not while it is being moved: a box animating its colour
+                    // under a finger that is dragging it lags behind the finger.
+                    moving
+                      ? 'shadow-[0_8px_24px_-8px_rgb(0_0_0/0.7)]'
+                      : 'transition-[opacity,background-color,border-color] duration-300',
+                    flipped.has(node.id) && 'node-flip',
+                    interactive
+                      ? 'cursor-grab active:cursor-grabbing hover:border-accent'
+                      : 'cursor-default',
+                    TONE_BOX[tone],
+                    selectedId === node.id && 'border-accent ring-1 ring-accent'
+                  )}
+                  style={
+                    {
+                      // The pulse is the colour of the news: red for a box this
+                      // world took away or handed over, green for one it gave back.
+                      '--flip':
+                        tone === 'normal' || tone === 'idle' ? 'var(--c-ok)' : 'var(--c-critical)',
+                    } as React.CSSProperties
+                  }
                 >
-                  {/* On a box this size the reason is worth more room than the
+                  <span className="flex items-center gap-1.5">
+                    <Icon className={cn('size-3.5 flex-none', TONE_ICON[tone])} aria-hidden />
+                    <span
+                      className={cn(
+                        'truncate text-[0.78rem] font-medium leading-tight',
+                        TONE_LABEL[tone]
+                      )}
+                    >
+                      {node.label}
+                    </span>
+                  </span>
+                  <span
+                    className={cn('truncate text-[0.65rem] leading-tight', TONE_DETAIL[tone])}
+                    // The box is too small for most reasons; the whole one is a
+                    // hover away here and a click away in the panel below.
+                    title={tone === 'lost' ? (node.blocker ?? undefined) : undefined}
+                  >
+                    {/* On a box this size the reason is worth more room than the
                       description, so where there is a reason it takes the line. */}
-                  {tone === 'lost'
-                    ? (node.blocker ?? 'out of reach')
-                    : (node.detail ?? KIND_NOUN[node.kind])}
-                </span>
+                    {tone === 'lost'
+                      ? (node.blocker ?? 'out of reach')
+                      : (node.detail ?? KIND_NOUN[node.kind])}
+                  </span>
+                  {tagged && marked ? (
+                    <span
+                      aria-hidden
+                      className="absolute -right-1.5 -top-2 rounded-full border border-accent bg-canvas px-1.5 text-[0.5625rem] font-medium leading-[1.1rem] text-accent"
+                    >
+                      {marked.label}
+                    </span>
+                  ) : null}
+                </Faces>
                 <span className="sr-only">
                   {KIND_NOUN[node.kind]}. {state}
-                  {marked && node.ref && marked.ids.has(node.ref.id)
-                    ? ` ${marked.spoken ?? marked.label}.`
-                    : ''}
+                  {tagged && marked ? ` ${marked.spoken ?? marked.label}.` : ''}
                 </span>
-                {marked && node.ref && marked.ids.has(node.ref.id) ? (
-                  <span
-                    aria-hidden
-                    className="absolute -right-1.5 -top-2 rounded-full border border-accent bg-canvas px-1.5 text-[0.5625rem] font-medium leading-[1.1rem] text-accent"
-                  >
-                    {marked.label}
-                  </span>
-                ) : null}
               </button>
             )
           })}
@@ -832,50 +976,45 @@ export function PlanDiagram({
         </div>
       </div>
 
-      <div className="absolute bottom-2 right-2 flex items-center gap-1 rounded-[var(--radius-control)] border border-line bg-surface/90 p-1 backdrop-blur no-print">
-        <CanvasButton label="Zoom out" onClick={() => zoomBy(1 / ZOOM_STEP)}>
+      <SceneControls
+        camera={camera}
+        onCamera={(next) => {
+          moved.current = true
+          setCamera(next)
+        }}
+        className="absolute bottom-2 right-2"
+      >
+        <SceneButton label="Zoom out" onClick={() => zoomBy(1 / ZOOM_STEP)}>
           <Minus className="size-3.5" aria-hidden />
-        </CanvasButton>
-        <span className="mono w-11 text-center text-[0.6875rem] tabular-nums text-faint">
+        </SceneButton>
+        <span className="mono w-10 text-center text-[0.6875rem] tabular-nums text-faint">
           {Math.round(view.scale * 100)}%
         </span>
-        <CanvasButton label="Zoom in" onClick={() => zoomBy(ZOOM_STEP)}>
+        <SceneButton label="Zoom in" onClick={() => zoomBy(ZOOM_STEP)}>
           <Plus className="size-3.5" aria-hidden />
-        </CanvasButton>
-        <CanvasButton label="Fit the whole plan" onClick={fit}>
+        </SceneButton>
+        <SceneButton
+          label="Fit the whole plan"
+          onClick={() => {
+            // A fit is a fresh look: square to the plan again as well as whole.
+            if (deep) {
+              eyeRef.current = home
+              setCamera(home)
+            }
+            fit()
+          }}
+        >
           <Crosshair className="size-3.5" aria-hidden />
-        </CanvasButton>
+        </SceneButton>
         {/* Only once something has been moved. A control for undoing a thing
             nobody has done is a control that has to be read and dismissed. */}
         {orders.size > 0 ? (
-          <CanvasButton label="Put the boxes back in order" onClick={() => setOrders(new Map())}>
-            <RotateCcw className="size-3.5" aria-hidden />
-          </CanvasButton>
+          <SceneButton label="Put the boxes back in order" onClick={() => setOrders(new Map())}>
+            <ListRestart className="size-3.5" aria-hidden />
+          </SceneButton>
         ) : null}
-      </div>
+      </SceneControls>
     </div>
-  )
-}
-
-function CanvasButton({
-  label,
-  onClick,
-  children,
-}: {
-  label: string
-  onClick: () => void
-  children: React.ReactNode
-}) {
-  return (
-    <button
-      type="button"
-      title={label}
-      aria-label={label}
-      onClick={onClick}
-      className="flex size-6 items-center justify-center rounded-[var(--radius-control)] text-muted transition-colors hover:bg-[rgb(var(--tint)/0.07)] hover:text-strong"
-    >
-      {children}
-    </button>
   )
 }
 

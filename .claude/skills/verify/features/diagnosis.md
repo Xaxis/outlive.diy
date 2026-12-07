@@ -7,12 +7,12 @@ What breaks, what to do about it, and the map where things are taken away.
 ## Sub-features
 
 - next move: the overview names the single change that closes most without opening anything critical; "Apply this change" applies it; the toast's Undo (or Cmd-Z) undoes, and the toast reads "Closed N." or "Closed N, opened M.".
-- every way it fails: overview matrix of worlds by wallets; a cell opens that world on the map.
+- every way it fails: overview matrix of worlds by wallets, drawn as blocks on a floor (standing: spendable; flat: unspendable; tallest red: somebody else can spend); a block opens that world on the map.
 - checks due: "Checks due" lists never-done checks (plain circle, "not done yet") and late ones (warning, "N days overdue"), each with "Done today". "Fix all in a draft" is hidden when the next-move search finds nothing.
 - fixes: an open finding lists changes found by trying them (`packages/core/src/fixes`), with Apply; records say "Record it".
 - fix all in a draft: applies every structural fix to a draft and opens compare.
 - finding picture: an open finding draws its world with its subjects tagged "this".
-- map: on a phone a row of chips ("Take something away") names every place, device and person and takes it away like a click on its box; click a place, device, backup, key or person to take it away, again to restore; verdict chips above the drawing; worlds strip; full screen; [ and ] step worlds; "Click explains" mode shows the box detail.
+- map: on a phone a row of chips ("Take something away") names every place, device and person and takes it away like a click on its box; click a place, device, backup, key or person to take it away, again to restore; verdict chips above the drawing; worlds strip; full screen; [ and ] step worlds; "Click explains" mode shows the box detail. The drawing stands on a tipped floor: what is in reach stands, what is not lies flat; shift-drag, right-drag, comma and full stop turn it, page up and down tip it; the 3D button in the corner lays every picture flat (one preference, `depth` in `outlive.diy/preferences/v1`), and print is always flat.
 
 - check-in: `#/checkin` walks `checksDue` (scheduled checks that are late, plus every check a staleness rule says was never done) one at a time: Done today records it, Could not do it records nothing and is listed at the end, Later skips. Landing plan cards show "N checks due" with Check in. A runbook gate is the same record: ticking it records its check, and a recorded check shows the gate done.
 
