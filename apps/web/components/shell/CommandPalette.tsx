@@ -84,6 +84,8 @@ function Palette({
   const undo = useStore((state) => state.undo)
   const theme = useStore((state) => state.preferences.theme)
   const setTheme = useStore((state) => state.setTheme)
+  const depth = useStore((state) => state.preferences.depth)
+  const setDepth = useStore((state) => state.setDepth)
   const [query, setQuery] = useState('')
   const [cursor, setCursor] = useState(0)
   const input = useRef<HTMLInputElement>(null)
@@ -119,6 +121,11 @@ function Palette({
         'theme',
         theme === 'light' ? 'Switch to the dark theme' : 'Switch to the light theme',
         () => setTheme(theme === 'light' ? 'dark' : 'light'),
+      ],
+      [
+        'depth',
+        depth === '3d' ? 'Lay the pictures flat' : 'Stand the pictures up in depth',
+        () => setDepth(depth === '3d' ? 'flat' : '3d'),
       ],
     ]
     for (const [id, label, run] of actions) out.push({ id: `do:${id}`, group: 'Do', label, run })
@@ -177,7 +184,7 @@ function Palette({
       })
     }
     return out
-  }, [plan, report, select, save, undo, theme, setTheme])
+  }, [plan, report, select, save, undo, theme, setTheme, depth, setDepth])
 
   const results = useMemo(() => {
     const words = query.toLowerCase().split(/\s+/).filter(Boolean)

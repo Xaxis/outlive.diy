@@ -15,6 +15,7 @@ import { MEASURE, Card, Panel, SectionHeading, ViewHeader } from '@/components/u
 import { DiagramOmissions, PlanDiagram } from '@/components/graph/PlanDiagram.tsx'
 import { WalletStanding } from '@/components/graph/WalletStanding.tsx'
 import { FailureMatrix } from '@/components/graph/FailureMatrix.tsx'
+import { PlaceField } from '@/components/graph/PlaceField.tsx'
 import { ImproveButton } from '@/components/findings/ImproveButton.tsx'
 import { AskClaude } from '@/components/ai/AskClaude.tsx'
 import { NextMove } from '@/components/findings/NextMove.tsx'
@@ -295,13 +296,23 @@ export function OverviewView() {
             <Panel className="p-4">
               <SectionHeading
                 title="Every way it fails"
-                hint="Each world the engine builds, against each wallet. A column of red is one wallet everything reaches; a row of red is one event that takes everything."
+                hint="Each world the engine builds, against each wallet. A wallet that can still be spent stands; one that cannot lies flat. A trench down one column is one wallet everything reaches; a row lying flat is one event that takes everything."
               />
               <FailureMatrix
                 results={results}
                 wallets={plan.wallets}
                 onPick={(id) => navigate({ view: 'map', section: id })}
               />
+            </Panel>
+          ) : null}
+
+          {plan.locations.length > 0 ? (
+            <Panel className="p-4">
+              <SectionHeading
+                title="Where everything is"
+                hint="A fire asks what is in a room, not what a wallet needs. Each place is a plot with what it holds stacked on it, and places you said fail together share a platform."
+              />
+              <PlaceField plan={plan} />
             </Panel>
           ) : null}
 

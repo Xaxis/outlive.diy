@@ -295,7 +295,7 @@ export function RecoveryChart({
           <>
             <span
               aria-hidden
-              className="tolerance-wall absolute"
+              className="limit-wall absolute"
               style={{
                 left: trackLeft + x(toleranceDays),
                 top: AXIS - 4,

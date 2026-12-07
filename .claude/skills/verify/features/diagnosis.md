@@ -8,6 +8,7 @@ What breaks, what to do about it, and the map where things are taken away.
 
 - next move: the overview names the single change that closes most without opening anything critical; "Apply this change" applies it; the toast's Undo (or Cmd-Z) undoes, and the toast reads "Closed N." or "Closed N, opened M.".
 - every way it fails: overview matrix of worlds by wallets, drawn as blocks on a floor (standing: spendable; flat: unspendable; tallest red: somebody else can spend); a block opens that world on the map.
+- where everything is: overview panel (and "By place" on a design step) drawing each place as a plot with what it holds stacked on it; places sharing a disaster group share a platform; pressing a plot opens `#/map/location-lost:<id>`.
 - checks due: "Checks due" lists never-done checks (plain circle, "not done yet") and late ones (warning, "N days overdue"), each with "Done today". "Fix all in a draft" is hidden when the next-move search finds nothing.
 - fixes: an open finding lists changes found by trying them (`packages/core/src/fixes`), with Apply; records say "Record it".
 - fix all in a draft: applies every structural fix to a draft and opens compare.

@@ -5,6 +5,7 @@ import type { Plan } from '@outlive/core'
 import { Segmented } from '@/components/ui/Field.tsx'
 import { PlacementGrid } from '@/components/plan/PlacementGrid.tsx'
 import { LiveDrawing } from '@/components/plan/LiveDrawing.tsx'
+import { PlaceField } from '@/components/graph/PlaceField.tsx'
 
 /**
  * The grid and the drawing, one at a time.
@@ -16,7 +17,7 @@ import { LiveDrawing } from '@/components/plan/LiveDrawing.tsx'
  * to put both away. The choice is the reader's and it is remembered for the
  * visit, not written to the plan.
  */
-type Showing = 'grid' | 'drawing' | 'none'
+type Showing = 'places' | 'grid' | 'drawing' | 'none'
 
 let remembered: Showing | null = null
 
@@ -37,11 +38,17 @@ export function StepVisual({ plan, preferDrawing }: { plan: Plan; preferDrawing:
         onChange={choose}
         className="mb-2"
         options={[
+          { value: 'places', label: 'By place' },
           { value: 'grid', label: 'What goes where' },
           { value: 'drawing', label: 'Drawing' },
           { value: 'none', label: 'Hide' },
         ]}
       />
+      {showing === 'places' ? (
+        <div className="card p-4">
+          <PlaceField plan={plan} />
+        </div>
+      ) : null}
       {showing === 'grid' ? <PlacementGrid plan={plan} /> : null}
       {showing === 'drawing' ? <LiveDrawing plan={plan} /> : null}
     </div>

@@ -191,7 +191,12 @@ html {
 }
 
 body {
-  background: var(--c-canvas);
+  /* One light, from above, the same one every block on every floor is lit
+     by: the page is brightest at the top and the panels catch it there. */
+  background:
+    radial-gradient(1400px 520px at 50% -240px, rgb(var(--tint) / 0.04), transparent 70%),
+    var(--c-canvas);
+  background-attachment: fixed;
   color: var(--c-body);
   font-family: var(--font-sans);
   font-feature-settings:
@@ -295,17 +300,21 @@ body {
    whole design. */
 
 @layer components {
+  /* Three heights of surface, and nothing in between: the canvas, a card
+     lying on it, and a panel standing slightly off it. Each is lit along its
+     top edge by the light the floors are lit by. */
   .card {
     background: var(--c-surface);
     border: 1px solid var(--c-line);
     border-radius: var(--radius-card);
+    box-shadow: var(--elev-1);
   }
 
   .panel {
-    background: var(--c-surface);
+    background: var(--sheen), var(--c-surface);
     border: 1px solid var(--c-line);
     border-radius: var(--radius-card);
-    box-shadow: var(--shadow-panel);
+    box-shadow: var(--elev-2);
   }
 
   .hairline {
@@ -605,13 +614,17 @@ body {
    near side takes the light; the two ends are in shade; the far side is only
    ever seen through a gap and is shaded like the ends. */
 .face-s {
+  /* Folded up from inside the footprint about its near edge, rather than
+     down from outside it, so its own top is the top of the block and its
+     front faces the reader: words written on it read the right way up. */
   left: 0;
   right: 0;
-  top: 100%;
+  bottom: 0;
   height: var(--lift);
-  transform-origin: top;
-  transform: rotateX(90deg);
+  transform-origin: bottom;
+  transform: rotateX(-90deg);
   background: color-mix(in oklab, var(--block), var(--shade-near));
+  overflow: hidden;
 }
 .face-n {
   left: 0;
@@ -656,7 +669,7 @@ body {
 /* A limit standing across a floor, such as what you said you could wait:
    hinged on its line and swung up, glass rather than solid so what runs
    through it can be seen doing so. Flat, it is the dashed line it was. */
-.tolerance-wall {
+.limit-wall {
   transform-origin: left;
   transform: rotateY(-90deg);
   background: linear-gradient(
@@ -667,7 +680,7 @@ body {
   border-left: 1px dashed color-mix(in oklab, var(--c-strong) 60%, transparent);
   pointer-events: none;
 }
-.scene[data-depth='flat'] .tolerance-wall {
+.scene[data-depth='flat'] .limit-wall {
   transform: none;
   width: 0 !important;
   background: none;

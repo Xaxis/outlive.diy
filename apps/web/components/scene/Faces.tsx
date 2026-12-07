@@ -12,11 +12,19 @@ import { cn } from '@/lib/cn.ts'
  */
 export function Faces({
   children,
+  front,
+  frontClassName,
   className,
   style,
   shadow = true,
 }: {
   children?: ReactNode
+  /**
+   * Words for the side that faces the reader, for a block whose top is
+   * covered, such as one in a stack. Only seen in depth; flat, the top says it.
+   */
+  front?: ReactNode
+  frontClassName?: string
   className?: string
   style?: CSSProperties
   shadow?: boolean
@@ -27,7 +35,9 @@ export function Faces({
       <span aria-hidden className="face face-side face-n" />
       <span aria-hidden className="face face-side face-w" />
       <span aria-hidden className="face face-side face-e" />
-      <span aria-hidden className="face face-side face-s" />
+      <span aria-hidden className={cn('face face-side face-s', frontClassName)}>
+        {front}
+      </span>
       <span className={cn('face face-top', className)} style={style}>
         {children}
       </span>
