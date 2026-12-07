@@ -270,7 +270,11 @@ needs `pass-3d`, and nothing on that path may set opacity, filter, overflow or
 a mask, or the blocks fall into the floor, which is why dimming goes through
 `--dim` on the faces; and a floor of rows read across faces square on
 (`SQUARE_CAMERA`), because a turn slopes every row by a whole row across the
-width between a label and its block.
+width between a label and its block. Anything that differs between flat and standing is
+chosen in CSS from `--depth`, never in script, because paper never tells the
+script it is paper: a stack chosen in script printed as every item on one
+footprint. A table drawn on a floor carries table roles, and on paper it is
+laid out as the table they describe, so it breaks between rows.
 
 **Motion on the diagram is news, not decoration.** A box pulses once when a
 new world flips its answer, and a traced chain flows towards the wallet only

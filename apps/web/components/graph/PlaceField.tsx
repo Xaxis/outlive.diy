@@ -5,7 +5,6 @@ import { CircleDot, FileKey2, KeyRound, Lock, MapPin, Puzzle, ShieldEllipsis } f
 import { baseWorld, buildGraph, type GraphNode, type GraphNodeKind, type Plan } from '@outlive/core'
 import { Scene } from '@/components/scene/Scene.tsx'
 import { Faces, blockStyle } from '@/components/scene/Faces.tsx'
-import { useDepth } from '@/components/scene/SceneControls.tsx'
 import { navigateTo } from '@/lib/router.ts'
 import { useNarrow } from '@/lib/narrow.ts'
 import { cn } from '@/lib/cn.ts'
@@ -62,8 +61,6 @@ interface Plot {
  * Pressing a plot draws the world in which that place is lost.
  */
 export function PlaceField({ plan, className }: { plan: Plan; className?: string }) {
-  const [depth] = useDepth()
-  const deep = depth === '3d'
   const narrow = useNarrow()
   const graph = useMemo(() => buildGraph(plan, baseWorld(plan), { includePeople: false }), [plan])
 
@@ -95,7 +92,11 @@ export function PlaceField({ plan, className }: { plan: Plan; className?: string
 
   // Laid out in rows of platforms, each platform a row of plots.
   const tallest = Math.max(1, ...groups.flatMap((group) => group.plots.map((p) => p.items.length)))
-  const plotDepth = deep ? PLOT_DEPTH : Math.max(PLOT_DEPTH, 40 + tallest * ROW)
+  // Deep enough for the flat list as well as the stack, because which one is
+  // drawn is the scene's `--depth`, which paper and the flat view set to 0
+  // without asking this component. A stack chosen here in script printed as
+  // every item lying on one footprint, the top one hiding the rest.
+  const plotDepth = Math.max(PLOT_DEPTH, 40 + tallest * ROW)
   const perRow = narrow ? 2 : 6
   const placed = useMemo(() => {
     let x = 0
@@ -239,10 +240,10 @@ export function PlaceField({ plan, className }: { plan: Plan; className?: string
                         style={{
                           left: (PLOT - CUBE_WIDTH) / 2,
                           // In depth the stack goes up; flat it goes down the plot.
-                          top: deep ? (plotDepth - CUBE_DEPTH) / 2 - 8 : 8 + level * ROW,
+                          top: `calc(var(--depth) * ${(plotDepth - CUBE_DEPTH) / 2 - 8}px + (1 - var(--depth)) * ${8 + level * ROW}px)`,
                           width: CUBE_WIDTH,
-                          height: deep ? CUBE_DEPTH : ROW - 4,
-                          transform: deep ? `translateZ(${level * CUBE}px)` : undefined,
+                          height: `calc(var(--depth) * ${CUBE_DEPTH}px + (1 - var(--depth)) * ${ROW - 4}px)`,
+                          transform: `translateZ(calc(var(--depth) * ${level * CUBE}px))`,
                         }}
                       >
                         <span

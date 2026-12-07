@@ -17,6 +17,9 @@ import { cn } from '@/lib/cn.ts'
 /** How far a press has to travel before it turns the floor rather than clicks. */
 const DRAG_THRESHOLD = 4
 const PAD = 16
+/** The width of an A4 page inside its margins, in CSS pixels. */
+const PAPER = 680
+
 /** Room under the drawing for the camera's row, so it never sits on a block. */
 const CONTROLS_ROOM = 34
 
@@ -123,6 +126,8 @@ export function Scene({
         height: available > 0 ? drawn + PAD + bottom : undefined,
         perspective: depth === '3d' ? `${PERSPECTIVE}px` : undefined,
         perspectiveOrigin: `${cx}px ${cy}px`,
+        // Paper has no scrollbar: a floor wider than the page prints shrunk.
+        ['--print-zoom' as string]: Math.min(1, PAPER / floorWidth),
       }}
       onPointerDown={(event) => {
         if (depth !== '3d' || event.button !== 0) return

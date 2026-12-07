@@ -163,6 +163,8 @@ const WALLET_EXTRA = 8
 const LIFT = STANDING.taken + WALLET_EXTRA
 /** How far the platform reaches past the drawing on every side. */
 const PLATE = 22
+/** An A4 page's width inside its margins, in CSS pixels, less the panel's. */
+const PAPER_WIDTH = 640
 
 interface View {
   x: number
@@ -730,6 +732,8 @@ export function PlanDiagram({
             width: layout.width,
             height: layout.height,
             transform: `translate(${view.x}px, ${view.y}px) scale3d(${view.scale}, ${view.scale}, ${view.scale}) ${floorTransform(layout.width, layout.height, eye)}`,
+            // On paper, the whole surface shrunk to the page's width.
+            ['--print-zoom' as string]: Math.min(1, PAPER_WIDTH / layout.width),
             transformOrigin: '0 0',
           }}
         >

@@ -171,7 +171,7 @@ export function WorldDiff({
                         <span
                           aria-hidden
                           className={cn(
-                            'absolute rounded-[7px] border',
+                            'cell-mark absolute rounded-[7px] border',
                             cell.change === 'better'
                               ? 'border-ok bg-ok/10'
                               : cell.change === 'worse'
