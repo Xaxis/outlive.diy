@@ -2,11 +2,14 @@ import { describe, expect, it } from 'vitest'
 import {
   DEFAULT_CAMERA,
   FLAT_CAMERA,
+  SQUARE_CAMERA,
   TILT_RANGE,
+  type Camera,
   fitScale,
   floorTransform,
   orbit,
   projectedBox,
+  readingCamera,
   rotate,
 } from './scene.ts'
 
@@ -80,5 +83,24 @@ describe('turning the camera by hand', () => {
   it('never turns the floor over or past edge-on', () => {
     expect(orbit(DEFAULT_CAMERA, 0, -10_000).tilt).toBe(TILT_RANGE[1])
     expect(orbit(DEFAULT_CAMERA, 0, 10_000).tilt).toBe(TILT_RANGE[0])
+  })
+
+  it('tips a deep table less, so its far rows stay readable', () => {
+    expect(readingCamera(200)).toEqual(SQUARE_CAMERA)
+    const ten = readingCamera(360)
+    const thirty = readingCamera(1000)
+    const hundred = readingCamera(4000)
+    expect(ten).toEqual(SQUARE_CAMERA)
+    expect(thirty.tilt).toBeLessThan(ten.tilt)
+    expect(thirty.tilt).toBeGreaterThan(hundred.tilt)
+    // Never laid flat by depth alone: flat is the reader's choice.
+    expect(hundred.tilt).toBeGreaterThan(0)
+    expect(thirty.spin).toBe(0)
+    // And the far edge of a deep table recedes less than it did square on.
+    const far = (camera: Camera) => {
+      const box = projectedBox(400, 1000, 0, camera, 1)
+      return box.bottom - box.top
+    }
+    expect(far(thirty)).toBeGreaterThan(far(SQUARE_CAMERA))
   })
 })

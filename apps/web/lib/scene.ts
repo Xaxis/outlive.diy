@@ -41,6 +41,22 @@ export const FLAT_CAMERA: Camera = { tilt: 0, spin: 0 }
  */
 export const SQUARE_CAMERA: Camera = { tilt: 34, spin: 0 }
 
+/**
+ * Square on, tipped less the deeper the floor runs away from you.
+ *
+ * A table of thirty worlds is a floor three times as deep as one of ten, and
+ * at the same tilt its far rows recede until the labels on them shrink and the
+ * floor reads as a wedge. Up to a shallow table this is `SQUARE_CAMERA`; past
+ * it the tilt eases towards a floor that still stands its blocks up.
+ */
+export function readingCamera(depth: number): Camera {
+  const SHALLOW = 360
+  const FLATTEST = 18
+  if (depth <= SHALLOW) return SQUARE_CAMERA
+  const tilt = SQUARE_CAMERA.tilt * Math.sqrt(SHALLOW / depth)
+  return { tilt: Math.max(FLATTEST, Math.round(tilt)), spin: 0 }
+}
+
 export const TILT_RANGE = [0, 68] as const
 export const SPIN_RANGE = [-60, 60] as const
 

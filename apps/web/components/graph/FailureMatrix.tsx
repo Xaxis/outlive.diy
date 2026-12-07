@@ -8,7 +8,7 @@ import { Scene } from '@/components/scene/Scene.tsx'
 import { Faces, blockStyle } from '@/components/scene/Faces.tsx'
 import { VERDICT, VERDICT_LIFT, VERDICT_ORDER } from '@/lib/verdict.ts'
 import { cn } from '@/lib/cn.ts'
-import { SQUARE_CAMERA } from '@/lib/scene.ts'
+import { readingCamera } from '@/lib/scene.ts'
 
 /** The floor's grid, in floor pixels. */
 const LABEL_WIDTH = 300
@@ -153,8 +153,9 @@ export function FailureMatrix({
             lift={VERDICT_LIFT}
             label="Every world against every wallet. A block stands when the wallet can be spent by whoever that world asks about, and lies flat when it cannot."
             // Square on: a turned floor tilts every row, and across the width
-            // between a label and its blocks the tilt is a whole row.
-            camera={SQUARE_CAMERA}
+            // between a label and its blocks the tilt is a whole row. Tipped
+            // less when all of the worlds are shown, or the far ones shrink.
+            camera={readingCamera(placed.height)}
             maxScale={1.15}
           >
             <div

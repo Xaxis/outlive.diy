@@ -63,6 +63,13 @@ export function Scene({
 }) {
   const [depth] = useDepth()
   const [camera, setCamera] = useState<Camera>(initial)
+  // A picture whose shape changes, a table shown whole after its worst rows,
+  // asks for a different camera; take it, as a new picture would.
+  const [asked, setAsked] = useState<Camera>(initial)
+  if (asked.tilt !== initial.tilt || asked.spin !== initial.spin) {
+    setAsked(initial)
+    setCamera(initial)
+  }
   const eye = depth === '3d' ? camera : FLAT_CAMERA
   const frame = useRef<HTMLDivElement>(null)
   const [available, setAvailable] = useState(0)

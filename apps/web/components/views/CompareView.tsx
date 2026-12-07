@@ -243,7 +243,7 @@ export function CompareView() {
             <Panel className="p-4">
               <SectionHeading
                 title="What survives what, before and after"
-                hint="Every world either plan has, for every wallet. A green outline is a wallet this change saved in that world; a red one is a wallet it lost."
+                hint="Every world either plan has, for every wallet: the paler block of each pair is the baseline and the other is this plan. A green outline is a wallet this change saved in that world; a red one is a wallet it lost."
               />
               <WorldDiff before={worldsBefore} after={worldsAfter} wallets={wallets} />
             </Panel>
