@@ -10,6 +10,7 @@ What breaks, what to do about it, and the map where things are taken away.
 - every way it fails: overview matrix of worlds by wallets, drawn as blocks on a floor (standing: spendable; flat: unspendable; tallest red: somebody else can spend); a block opens that world on the map.
 - where everything is: overview panel (and "By place" on a design step) drawing each place as a plot with what it holds stacked on it; places sharing a disaster group share a platform; pressing a plot opens `#/map/location-lost:<id>`.
 - checks due: "Checks due" lists never-done checks (plain circle, "not done yet") and late ones (warning, "N days overdue"), each with "Done today". "Fix all in a draft" is hidden when the next-move search finds nothing.
+- findings field: under the severity chips on `#/findings`, a floor of piles, a column per category and a row per severity, one cube per finding; a pile ("Loss at Critical: 2") narrows to both, a column name to the category, and the line under it says "Showing N of M".
 - fixes: an open finding lists changes found by trying them (`packages/core/src/fixes`), with Apply; records say "Record it".
 - fix all in a draft: applies every structural fix to a draft and opens compare.
 - finding picture: an open finding draws its world with its subjects tagged "this".

@@ -686,6 +686,11 @@ body {
   background: none;
 }
 
+/* A pile of things, counted on its side: one line per cube. */
+.face.face-s.pile-lines {
+  background-image: repeating-linear-gradient(to top, transparent 0 4px, rgb(0 0 0 / 0.32) 4px 5px);
+}
+
 /* The camera's controls. The same row on every picture with depth, in the
    same corner, in the same order. */
 .scene-controls {

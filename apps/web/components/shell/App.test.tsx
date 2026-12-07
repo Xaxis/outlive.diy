@@ -1086,7 +1086,10 @@ describe('narrowing the findings', () => {
     // written down here: some of this example's findings are overdue checks,
     // so the totals move with the calendar and a literal 8 was a test with an
     // expiry date on it.
-    const critical = screen.getByRole('button', { name: /critical/ })
+    const critical = within(screen.getByRole('group', { name: /by severity/i })).getByRole(
+      'button',
+      { name: /critical/ }
+    )
     const counted = Number(critical.textContent?.match(/\d+/)?.[0])
     const total = analyze(exampleById('two-of-three')!).findings.length
     expect(counted).toBeGreaterThan(0)

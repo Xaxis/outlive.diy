@@ -2,8 +2,6 @@
 
 import { useMemo, useState } from 'react'
 import {
-  CATEGORY_LABEL,
-  CATEGORY_ORDER,
   CATEGORY_QUESTION,
   indexPlan,
   type FindingCategory,
@@ -16,6 +14,7 @@ import { Button } from '@/components/ui/Button.tsx'
 import { PrintHeader } from '@/components/shell/PrintHeader.tsx'
 import { SeverityBar } from '@/components/ui/Severity.tsx'
 import { FindingCard } from '@/components/findings/FindingCard.tsx'
+import { FindingsField } from '@/components/findings/FindingsField.tsx'
 import { ImproveButton } from '@/components/findings/ImproveButton.tsx'
 import { useActivePlan, useStore } from '@/lib/store.ts'
 import { useReport } from '@/lib/analysis.ts'
@@ -23,7 +22,6 @@ import { useRoute } from '@/lib/router.ts'
 import { SECTION_FOR } from '@/lib/sections.ts'
 import { planIsStarted } from '@/lib/describe.ts'
 import { NothingYet } from '@/components/shell/NothingYet.tsx'
-import { cn } from '@/lib/cn.ts'
 
 export function FindingsView() {
   const plan = useActivePlan()
@@ -68,10 +66,6 @@ export function FindingsView() {
     (finding) =>
       (severity === null || finding.severity === severity) &&
       (category === null || finding.category === category)
-  )
-
-  const presentCategories = CATEGORY_ORDER.filter((entry) =>
-    report.findings.some((finding) => finding.category === entry)
   )
 
   return (
@@ -119,32 +113,23 @@ export function FindingsView() {
               row is left as the summary it reads as there. */}
           <div className="mb-5">
             <p className="eyebrow mb-1.5 no-print">Narrow the list</p>
-            <SeverityBar counts={report.counts} onSelect={setSeverity} selected={severity} />
-            {presentCategories.length > 1 ? (
-              <div className="mt-2 flex flex-wrap gap-1.5 no-print">
-                {presentCategories.map((entry) => {
-                  const on = category === entry
-                  return (
-                    <button
-                      key={entry}
-                      type="button"
-                      aria-pressed={on}
-                      onClick={() => setCategory(on ? null : entry)}
-                      title={CATEGORY_QUESTION[entry]}
-                      className={cn(
-                        'chip transition-colors',
-                        on
-                          ? 'border-accent/60 bg-accent/10 text-strong'
-                          : 'hover:border-line-strong hover:text-body'
-                      )}
-                    >
-                      {CATEGORY_LABEL[entry]}
-                      <span className={cn('mono', on ? 'text-muted' : 'text-faint')}>
-                        {report.findings.filter((finding) => finding.category === entry).length}
-                      </span>
-                    </button>
-                  )
-                })}
+            <div role="group" aria-label="By severity">
+              <SeverityBar counts={report.counts} onSelect={setSeverity} selected={severity} />
+            </div>
+            {/* The same counts, as piles: by severity and by the kind of
+                question at once, so where the plan is weakest is a shape
+                rather than two rows of numbers to cross-reference. */}
+            {report.findings.length > 0 ? (
+              <div className="mt-3 no-print">
+                <FindingsField
+                  findings={report.findings}
+                  severity={severity}
+                  category={category}
+                  onNarrow={(nextSeverity, nextCategory) => {
+                    setSeverity(nextSeverity)
+                    setCategory(nextCategory)
+                  }}
+                />
               </div>
             ) : null}
           </div>
