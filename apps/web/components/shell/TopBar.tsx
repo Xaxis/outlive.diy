@@ -169,8 +169,12 @@ export function TopBar({
   const dirty = useStore((state) => state.dirty)
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-canvas/85 backdrop-blur no-print">
-      <div className="flex min-w-0 items-center gap-2 px-3 py-2 sm:gap-3">
+    // Exactly as tall as the token the sidebar sticks under. It used to be as
+    // tall as its tallest control, 45px, under a sidebar told 48.8, so on a
+    // long view the sidebar slid down four pixels and on a short one it could
+    // not, and moving between them jumped.
+    <header className="sticky top-0 z-40 h-[var(--header-h)] border-b border-line bg-canvas/85 backdrop-blur no-print">
+      <div className="flex h-full min-w-0 items-center gap-2 px-3 sm:gap-3">
         {onToggleSidebar ? (
           <Button
             variant="ghost"

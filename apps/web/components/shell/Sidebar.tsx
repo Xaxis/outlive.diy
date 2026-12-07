@@ -91,7 +91,7 @@ export function Sidebar({
   return (
     <nav
       aria-label="Sections"
-      className="flex min-h-[calc(100dvh-3.05rem)] flex-col gap-5 p-3 lg:min-h-0 lg:flex-1"
+      className="flex min-h-[calc(100dvh-var(--header-h))] flex-col gap-5 p-3 lg:min-h-0 lg:flex-1"
     >
       {navigation(report, letterCount).map((group) => (
         <div key={group.title}>

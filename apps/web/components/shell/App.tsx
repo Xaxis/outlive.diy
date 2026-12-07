@@ -135,7 +135,7 @@ export function App() {
         <aside
           className={cn(
             'no-print z-30 w-60 shrink-0 border-r border-line bg-surface',
-            'fixed inset-y-0 left-0 top-[3.05rem] -translate-x-full transition-transform lg:sticky lg:top-[3.05rem] lg:h-[calc(100dvh-3.05rem)] lg:translate-x-0',
+            'fixed inset-y-0 left-0 top-[var(--header-h)] -translate-x-full transition-transform lg:sticky lg:top-[var(--header-h)] lg:h-[calc(100dvh-var(--header-h))] lg:translate-x-0',
             drawerOpen && 'translate-x-0'
           )}
         >

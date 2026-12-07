@@ -49,9 +49,14 @@
 
   --radius-card: 0.75rem;
   --radius-control: 0.5rem;
+}
 
+/* Measures and motion that belong to no theme, kept out of @theme so that
+   nothing decides they are unused and leaves them out. */
+:root {
+  /* The top bar's height, and so where the sidebar sticks under it. */
+  --header-h: 3rem;
   --ease-out: cubic-bezier(0.2, 0.7, 0.3, 1);
-  --ease-spring: cubic-bezier(0.34, 1.4, 0.5, 1);
 }
 
 /* Height, as a length the browser can animate. A box that is taken away sinks
