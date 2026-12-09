@@ -58,7 +58,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     // pg reaches for a native binding it never needs here.
     external: ['pg-native'],
     // A bundled CommonJS module still calls require for Node's own modules.
-    banner: { js: "import { createRequire as __outliveRequire } from 'node:module'; const require = __outliveRequire(import.meta.url);" },
+    banner: {
+      js: "import { createRequire as __outliveRequire } from 'node:module'; const require = __outliveRequire(import.meta.url);",
+    },
     legalComments: 'none',
     metafile: true,
     logLevel: 'warning',
@@ -82,7 +84,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       2
     )
   )
-  writeFileSync(join(out, 'config.json'), JSON.stringify({ version: 3, routes: routes(vercel.headers) }, null, 2))
+  writeFileSync(
+    join(out, 'config.json'),
+    JSON.stringify({ version: 3, routes: routes(vercel.headers) }, null, 2)
+  )
   const kb = Math.round(readFileSync(join(fn, 'index.mjs')).length / 1024)
   console.log(`Build output written: static site and the account service (${kb} KB).`)
 }

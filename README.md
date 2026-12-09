@@ -121,6 +121,24 @@ for each way it fails with how long each one takes, and a successor letter
 containing no secrets. All of it prints properly, because these documents get
 stored on paper next to the backups.
 
+## Use it from Claude or ChatGPT
+
+Make an account at **https://outlive.diy/app/#/account** (an email and a code;
+the address itself is not kept), keep a plan in it, and add
+`https://outlive.diy/mcp` as a connector in Claude, ChatGPT or any MCP client.
+The assistant can then review the plan, answer "what if the house burns down
+while my sister is abroad", find and apply the fixes the engine has tested,
+record checks you tell it you did, and draft the runbook, the recovery routes
+and the successor letter, all with the same engine the page uses. Every change
+it makes lands in your browser as one step you can undo.
+
+The account cannot read your plans. They are sealed in your browser under a
+key that lives in your browsers and inside the tokens of the assistants you
+approve, never in the database. `docs/accounts.md` lists every column the
+service stores and what a copy of its database would reveal, and a test fails
+if the two ever disagree. The account is optional: everything else works
+without it, and the offline copy has none.
+
 ## Honest about what it is
 
 It models structure. It does not know your real threat, cannot verify anything
@@ -133,6 +151,8 @@ it sounds like.
 ```
 packages/core/     The model, the analysis engine, the guard, the documents.
                    No React, no DOM, no network. This is the product.
+packages/service/  The optional account: sign-in, sealed plans, OAuth and the
+                   MCP server, one function beside the static site.
 apps/web/          One static page that renders it.
 tools/             Repository self-checks.
 docs/              The threat model, the plan file format, the rule catalogue.
@@ -146,7 +166,7 @@ has to be right. Everything in `packages/core` is pure and tested;
 
 ```bash
 make install
-make dev        # the app at localhost:3000
+make dev        # the app, with the account service over a local Postgres
 make check      # everything CI runs
 make test       # both suites: the engine, and the interface driven end to end
 make offline    # a copy that opens straight from disk, with no server at all
@@ -158,18 +178,19 @@ Node 24 or newer, Yarn 1.
 
 `make offline` builds `apps/web/out` with relative asset paths, so
 `apps/web/out/index.html` opens directly in a browser from the filesystem, with
-no server of any kind. There is no back end to miss: the whole application is
-one document, some JavaScript, and two font files.
+no server of any kind. The planner needs no back end: it is one document, some
+JavaScript, and two font files. Only the optional account needs the service.
 
-It is the same app, not a degraded one, less the visit counter. Opened from a
+It is the same app, not a degraded one, less the visit counter and the account. Opened from a
 disk it makes no request of any kind and loads with no console errors, which is
 checked the same way everything else here is: by opening it and watching.
 
 ## Deploying
 
-Static export on Vercel, configured by `vercel.json`. A push to `main` deploys
-production and a pull request gets a preview; `make deploy` and `make preview`
-do the same from a checkout. The DNS records the domain needs, and the response
+A static export and one function on Vercel, configured by `vercel.json` and
+`tools/vercel-output.mjs`. A push to `main` deploys production and a pull
+request gets a preview; `make deploy` and `make preview` do the same from a
+checkout. The DNS records the domain needs, and the response
 headers that make the no-network claim enforceable, are in
 `docs/deploying.md`.
 

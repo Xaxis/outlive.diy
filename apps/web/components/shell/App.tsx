@@ -26,6 +26,8 @@ import { CompareView } from '@/components/views/CompareView.tsx'
 import { FileView } from '@/components/views/FileView.tsx'
 import { ReasoningView } from '@/components/views/ReasoningView.tsx'
 import { CheckInView } from '@/components/views/CheckInView.tsx'
+import { AccountView } from '@/components/views/AccountView.tsx'
+import { useAccount } from '@/lib/account/account.ts'
 import { useShortcuts, useUnsavedWarning } from '@/lib/shortcuts.ts'
 import { cn } from '@/lib/cn.ts'
 
@@ -65,6 +67,12 @@ export function App() {
   // Tools for an AI agent built into the reader's browser, if it has one.
   // Once the plan is loaded, so the first call answers about the real plan.
   useEffect(() => (ready ? registerAgentTools() : undefined), [ready])
+
+  // The account, once the plans are loaded and only if this browser ever
+  // signed in to one: a browser that never did makes no request at all.
+  useEffect(() => {
+    if (ready) void useAccount.getState().start()
+  }, [ready])
 
   // The drawer closes whenever the route changes, however it changed: the
   // sidebar, the palette, a link in a view, the back button or an assistant.
@@ -119,9 +127,9 @@ export function App() {
     return (
       <>
         <TopBar onToggleSidebar={() => setDrawerOpen((value) => !value)} />
-        {route.view === 'build' ? (
+        {route.view === 'build' || route.view === 'account' ? (
           <main id="main" className="mx-auto w-full max-w-[74rem] px-4 py-6 lg:px-8 lg:py-8">
-            <BuildView />
+            {route.view === 'build' ? <BuildView /> : <AccountView />}
           </main>
         ) : (
           <Welcome />
@@ -216,6 +224,8 @@ function View() {
       return <ReasoningView />
     case 'checkin':
       return <CheckInView />
+    case 'account':
+      return <AccountView />
     case 'overview':
     default:
       return <OverviewView />

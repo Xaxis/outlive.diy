@@ -1,0 +1,26 @@
+import { HOLDINGS, WHILE_WORKING, WHO_HANDLES } from '@outlive/service/protocol'
+
+/** What an account holds, the same sentences the docs and the tests check. */
+export function Holdings({ compact = false }: { compact?: boolean }) {
+  return (
+    <div className="space-y-3">
+      <dl className="divide-y divide-line rounded-[var(--radius-card)] border border-line">
+        {HOLDINGS.map((holding) => (
+          <div
+            key={holding.what}
+            className="grid gap-1 px-3 py-2.5 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-4"
+          >
+            <dt className="text-[0.8125rem] font-medium text-strong">{holding.what}</dt>
+            <dd className="text-[0.8125rem] leading-relaxed text-muted">{holding.kept}</dd>
+          </div>
+        ))}
+      </dl>
+      {compact ? null : (
+        <>
+          <p className="text-[0.8125rem] leading-relaxed text-muted">{WHILE_WORKING}</p>
+          <p className="text-[0.8125rem] leading-relaxed text-muted">{WHO_HANDLES}</p>
+        </>
+      )}
+    </div>
+  )
+}

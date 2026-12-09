@@ -9,14 +9,23 @@ It runs entirely in the browser tab. It reads and writes one origin's local
 storage, reads files the user picks, and writes files the user saves. That is
 the complete list of its capabilities.
 
-It can make one kind of request that carries any of a plan, and only to one
-host, and the site loads one script that counts visits. The deployed
+It can make two kinds of request that carry any of a plan, each only when the
+reader asks, and the site loads one script that counts visits. The deployed
 `Content-Security-Policy` sets
-`connect-src https://api.anthropic.com https://overlook.technology/e`, so every
-request to anywhere else is refused by the browser regardless of what the code
-asks for.
+`connect-src https://outlive.diy/api/ https://api.anthropic.com https://overlook.technology/e`,
+so every request to anywhere else is refused by the browser regardless of what
+the code asks for.
 
-The request that carries a plan is asking Claude, which happens only after the
+The first is the reader's own account, if they make one. A plan they choose to
+keep in it is sealed in the browser (AES-256-GCM under the account's data key)
+before it is sent to this site's `/api/`, and the service cannot open it: the
+data key is kept in the reader's browsers and inside the tokens of the
+assistants they approve, never in the service's database. A browser that never
+signed in never makes this request. `docs/accounts.md` says exactly what the
+service keeps, what it can see while an assistant is working, and what a copy
+of its database would and would not reveal.
+
+The second request that carries a plan is asking Claude, which happens only after the
 reader has entered their own Anthropic key and pressed a button that says
 Claude; it carries the plan's structure and findings with every `notes` field
 removed, and the whole payload goes through the key-material guard first, so a
@@ -62,8 +71,10 @@ The key is held in memory, or in this origin's local storage if the reader ticks
 "remember", and never in the plan store, the plan file or undo history. Erasing
 local data erases it.
 
-The page is a static export with no server component, no API route and no
-runtime environment variables. There is no back end to send anything to.
+The page is a static export. The one back end beside it is the account
+service, which a browser reaches only after signing in, which holds sealed
+plans it cannot open, and whose every table and column `docs/accounts.md`
+lists. The copy `make offline` builds has no account and makes no request.
 
 Three honest caveats about the policy, because a claim nobody can check is not
 worth making:
@@ -82,7 +93,7 @@ worth making:
   to itself.
 - The counter's script is code from a second origin running with this page's
   privileges, so it can read what the page can, local storage and the plan in
-  it included. It does not: what it reads and sends is listed above, and its
+  it included, and the account's data key beside it. It does not: what it reads and sends is listed above, and its
   source is the owner's own. But it is served from `overlook.technology`, not
   from this repository, and a change there reaches this page without a change
   here. Trusting this site already means trusting its owner's code; the counter
@@ -94,6 +105,24 @@ worth making:
   request, a form post and a beacon; it does not stop a link. The protection
   here is that there is no code that would follow one, and the repository check
   fails if a link to an unlisted host appears in the source.
+
+## Your account, and the assistants you connect
+
+All of it is in `docs/accounts.md`; the short version:
+
+- A copy of the service's database, alone or with every secret it is deployed
+  with, opens no plan and names no address. The guarantee test in
+  `packages/service/src/server/mcp.test.ts` dumps every row after a full
+  session and fails if anything readable appears.
+- The service opens a plan in memory while an assistant you connected is
+  calling it with a token, and at no other time. Somebody who could change the
+  code the service runs could record a key during such a call; the code is in
+  this repository and the deployment is built from it.
+- An assistant you connect, and the company that runs it, can read the plans in
+  your account for as long as it stays connected, and sees what the tools
+  return. It cannot see your email address. Disconnect it to end that.
+- Your browser holds the data key beside the plans, so anybody who can read
+  this origin's local storage can read both, as they already could the plans.
 
 ## What it will not accept
 
@@ -164,9 +193,14 @@ reader says so.
 
 ## Third parties
 
-One at runtime, and it is the site owner's own: the visit counter at
-`overlook.technology`, described above, which never sees a plan. Anthropic is
-reached only when the reader asks Claude with their own key. Two typefaces are
+One at runtime for every visitor, and it is the site owner's own: the visit
+counter at `overlook.technology`, described above, which never sees a plan.
+Anthropic is reached only when the reader asks Claude with their own key. For
+a reader who makes an account, three more: Vercel runs the service, Supabase
+hosts its database (us-east-1) and holds only what `docs/accounts.md` lists,
+and Resend delivers the sign-in code and keeps its own record of that
+delivery, address included. An assistant the reader connects is run by
+whoever runs it, under their terms. Two typefaces are
 checked into the repository and served from this origin. At build time the project depends on npm packages, listed in
 `yarn.lock` and pinned by `--frozen-lockfile`, and the BIP-39 wordlist is
 generated from `@scure/bip39` and verified against the canonical hash before it

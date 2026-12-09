@@ -1,7 +1,12 @@
 # Deploying
 
-The site is a static export. There is no server, no API route and no runtime
-environment variable, so a deploy is a file upload and nothing else.
+The site is a static export, and beside it one Vercel function: the optional
+account service (`packages/service`, `docs/accounts.md`). The build writes
+Vercel's Build Output itself (`tools/vercel-output.mjs`): the static site, the
+service bundled by esbuild as `functions/api/service.func`, and routes that send
+`/api`, `/mcp`, `/oauth` and the OAuth metadata to it. If Vercel ever ignored that
+output it would serve `apps/web/out` as before: the site would stand and the
+account would answer nothing.
 
 ## Vercel
 
@@ -9,7 +14,7 @@ Project `outlive-diy` under the `xaxis-projects` team, configured entirely by
 `vercel.json` at the repository root:
 
 ```
-buildCommand      yarn workspace @outlive/web build
+buildCommand      yarn workspace @outlive/web build && node tools/vercel-output.mjs
 installCommand    yarn install --frozen-lockfile
 outputDirectory   apps/web/out
 framework         null   (it is a static directory, not a Next.js server)
@@ -48,6 +53,44 @@ under **Domain, Advanced DNS**, and these are the ones in place:
 | A     | `@`   | `216.150.16.1`                         |
 | CNAME | `www` | `99818ac90fed2397.vercel-dns-016.com.` |
 
+Mail for the sign-in code goes through Resend (the owner's third team) from
+`signin@outlive.diy`, and needs these, set by `tools/dns/namecheap.mjs`, which
+reads what is there and keeps the records above:
+
+| Type  | Host                | Value                                         |
+| ----- | ------------------- | --------------------------------------------- |
+| TXT   | `resend._domainkey` | the DKIM key Resend gives for the domain      |
+| MX    | `send`              | `feedback-smtp.us-east-1.amazonses.com.` (10) |
+| TXT   | `send`              | `v=spf1 include:amazonses.com ~all`           |
+| CNAME | `rsend`             | `send.forge.rmta.net.`                        |
+| TXT   | `@`                 | `v=spf1 -all`                                 |
+| TXT   | `_dmarc`            | `v=DMARC1; p=quarantine; adkim=s; aspf=r`     |
+
+Mail for the domain is set to Custom MX with no MX at the apex: outlive.diy
+receives no mail, and there were no forwarding rules to lose when Namecheap's
+forwarding was switched off (2026-12-09).
+
+## The account service
+
+Production settings are in the Vercel project's production environment
+(`PUBLIC_ORIGIN`, `DATABASE_URL`, `EMAIL_INDEX_KEY`, `CODE_SECRET`,
+`RESEND_API_KEY`, `MAIL_FROM`), and copies are in `.env`. Preview deployments
+have none, so their service answers 503 naming what is missing, which is the
+intent: previews never touch the production database.
+
+The database is the Supabase project `outlive` (`vtumucrhpkrahxojhvmw`,
+us-east-1). Run `make setup-db` before deploying a change to
+`packages/service/migrations/`: it applies migrations as `postgres` through the
+session pooler, keeps everything in the `outlive` schema, and gives the
+service's `outlive_app` role only what it needs there. The service connects as
+`outlive_app` through the transaction pooler, with Supabase's root
+certificate pinned in `packages/service/src/server/pg.ts` (valid to
+2031-04-26).
+
+Check a deploy of the service with `curl https://outlive.diy/api/health`,
+which reads the database, and
+`curl https://outlive.diy/.well-known/oauth-authorization-server`.
+
 The parking-page `CNAME www` and the `A @` pointing at `162.255.119.192` have
 to go first, or they conflict with these.
 
@@ -63,13 +106,16 @@ than promised:
 Content-Security-Policy: default-src 'self';
   script-src 'self' 'unsafe-inline' https://overlook.technology/s.js https://overlook.technology/v.js;
   style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self';
-  connect-src https://api.anthropic.com https://overlook.technology/e; form-action 'none';
+  connect-src https://outlive.diy/api/ https://api.anthropic.com https://overlook.technology/e;
+  form-action 'none';
   frame-ancestors 'none'; base-uri 'none'; object-src 'none'; manifest-src 'self'
 ```
 
 `connect-src` is the line that matters: the browser refuses every request the
-page could make to anywhere else, whatever the code asks for. It allows two:
-the reader asking Claude with their own key, and the visit counter's endpoint.
+page could make to anywhere else, whatever the code asks for. It allows three:
+the reader's own account, by path, on this site; the reader asking Claude with
+their own key; and the visit counter's endpoint. The account's path is
+narrower than `'self'`, so the app still cannot request its own pages.
 `script-src` names the counter's two scripts by path, so nothing else from
 that host can run. What the counter sends, and the caveats, are in
 `threat-model.md`, stated rather than glossed.

@@ -212,14 +212,21 @@ export function TopBar({
               <button
                 type="button"
                 onClick={() => window.dispatchEvent(new Event(OPEN_PALETTE))}
-                aria-label="Go to anything"
                 aria-keyshortcuts="Meta+K Control+K"
                 title="Go to anything (Cmd-K or Ctrl-K)"
                 className="mr-1 flex h-7 items-center gap-2 rounded-[var(--radius-control)] border border-line px-2 text-xs text-faint transition-colors hover:border-line-strong hover:text-muted"
               >
                 <Search className="size-3.5" aria-hidden />
+                {/* The name is the words on the button, so what a screen reader
+                    says is what a sighted person would read out (axe's
+                    label-content-name-mismatch); on a phone, where the words
+                    are hidden, it is said in full. */}
+                <span className="sr-only md:hidden">Go to anything</span>
                 <span className="hidden md:inline">Go to…</span>
-                <kbd className="mono hidden rounded border border-line px-1 text-[0.625rem] md:inline">
+                <kbd
+                  aria-hidden
+                  className="mono hidden rounded border border-line px-1 text-[0.625rem] md:inline"
+                >
                   ⌘K
                 </kbd>
               </button>

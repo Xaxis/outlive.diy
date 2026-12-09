@@ -119,6 +119,48 @@
       "entry": "apps/web/components/views/CheckInView.tsx",
       "reach": "http://localhost:$PORT/app/#/checkin, or Check in on a landing plan card or the overview's Checks due",
       "area": "diagnosis"
+    },
+    {
+      "kind": "view",
+      "label": "#/account",
+      "entry": "apps/web/components/views/AccountView.tsx",
+      "reach": "http://localhost:$PORT/app/#/account",
+      "area": "account"
+    },
+    {
+      "kind": "api",
+      "label": "service: /api account API",
+      "entry": "packages/service/src/server/app.ts",
+      "reach": "POST http://localhost:$PORT/api/auth/code",
+      "area": "account"
+    },
+    {
+      "kind": "api",
+      "label": "service: /mcp",
+      "entry": "packages/service/src/server/mcp/server.ts",
+      "reach": "POST http://localhost:$PORT/mcp",
+      "area": "account"
+    },
+    {
+      "kind": "api",
+      "label": "service: OAuth endpoints",
+      "entry": "packages/service/src/server/oauth.ts",
+      "reach": "GET http://localhost:$PORT/.well-known/oauth-authorization-server",
+      "area": "account"
+    },
+    {
+      "kind": "command",
+      "label": "make setup-db",
+      "entry": "packages/service/src/setup-db.ts",
+      "reach": "make setup-db",
+      "area": "account"
+    },
+    {
+      "kind": "command",
+      "label": "tools/vercel-output.mjs",
+      "entry": "tools/vercel-output.mjs",
+      "reach": "node tools/vercel-output.mjs",
+      "area": "account"
     }
   ],
   "ignore": []

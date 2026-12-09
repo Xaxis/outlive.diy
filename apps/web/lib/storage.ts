@@ -206,6 +206,57 @@ export function eraseEverything(): void {
   invalidate()
 }
 
+/**
+ * This browser's side of an outlive.diy account: which account it signed in
+ * to, the account's data key, and the version of each plan it last agreed
+ * with the account on. The data key is what opens the plans the account
+ * holds; it never leaves this browser except to an assistant the reader
+ * approves, or sealed under a code the reader carries to another browser.
+ * Kept only when the plan itself is kept: in memory-only mode it lives as long
+ * as the tab, like everything else.
+ */
+export const ACCOUNT_KEY = 'outlive.diy/account/v1'
+
+export interface StoredAccount {
+  id: string
+  /** The data key, base64url, or null until this browser holds it. */
+  key: string | null
+  /** Plan id to the account version this browser last matched, and a digest of the plan then. */
+  sync: Record<string, { version: number; digest: string }>
+}
+
+let accountInMemory: StoredAccount | null = null
+
+export function readAccount(): StoredAccount | null {
+  if (readPreferences().persistence !== 'local') return accountInMemory
+  const stored = safeRead(ACCOUNT_KEY)
+  if (!stored || typeof stored !== 'object' || typeof (stored as StoredAccount).id !== 'string')
+    return null
+  const value = stored as StoredAccount
+  return {
+    id: value.id,
+    key: typeof value.key === 'string' ? value.key : null,
+    sync: value.sync ?? {},
+  }
+}
+
+export function writeAccount(account: StoredAccount | null): void {
+  if (readPreferences().persistence !== 'local') {
+    accountInMemory = account
+    return
+  }
+  if (account === null) {
+    try {
+      window.localStorage.removeItem(ACCOUNT_KEY)
+    } catch {
+      // The storage list shows what remains.
+    }
+    invalidate()
+    return
+  }
+  safeWrite(ACCOUNT_KEY, account)
+}
+
 /** The optional vendor data file, kept apart from the plan because it is not one. */
 export function readVendorData(): unknown {
   return safeRead(VENDOR_KEY)

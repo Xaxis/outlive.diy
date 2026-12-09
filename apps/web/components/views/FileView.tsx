@@ -16,6 +16,7 @@ import { Dialog } from '@/components/ui/Dialog.tsx'
 import { OpenFileButton } from '@/components/file/OpenFileButton.tsx'
 import { ClaudeSettings } from '@/components/ai/ClaudeSettings.tsx'
 import { useStore } from '@/lib/store.ts'
+import { href } from '@/lib/router.ts'
 import {
   readTextFile,
   storedKeysServerSnapshot,
@@ -100,21 +101,26 @@ export function FileView() {
         <Panel className="p-4">
           <SectionHeading
             title="What leaves this browser"
-            hint="The short answer is that your plan does not, unless you ask Claude with your own key. Visits are counted anonymously. Here is what each means specifically."
+            hint="The short answer is that your plan does not, unless you ask Claude with your own key or keep it in your account. Visits are counted anonymously. Here is what each means specifically."
           />
           <ul className="space-y-2 text-[0.875rem] leading-relaxed text-muted">
             <li>
               <strong className="font-medium text-strong">
-                Your plan goes to one place, and only if you ask.
+                Your plan goes to two places, and only if you ask.
               </strong>{' '}
-              The one request that carries any of it is asking Claude, with a key you enter below,
-              to Anthropic. Its Content-Security-Policy sets{' '}
+              Asking Claude, with a key you enter below, sends it to Anthropic. Keeping it in your{' '}
+              <a href={href('account')} className="link">
+                account
+              </a>{' '}
+              sends it to this site, sealed in this browser first under a key the service does not
+              hold, so the service stores bytes it cannot open. Its Content-Security-Policy sets{' '}
               <code className="mono text-xs text-body">
-                connect-src https://api.anthropic.com https://overlook.technology/e
+                connect-src https://outlive.diy/api/ https://api.anthropic.com
+                https://overlook.technology/e
               </code>
-              , the second being the visit count below, so a request anywhere else is refused by the
+              , the last being the visit count below, so a request anywhere else is refused by the
               browser even if the code tried, and the build fails if any other source gains a way to
-              make one.
+              make one. A browser that never signed in to an account never calls it.
             </li>
             <li>
               <strong className="font-medium text-strong">An anonymous visit count.</strong> We
@@ -352,7 +358,7 @@ export function FileView() {
         open={confirmErase}
         onClose={() => setConfirmErase(false)}
         title="Erase everything stored by this site"
-        description="Every plan open now, your preferences, and any vendor data. This cannot be undone from here."
+        description="Every plan open now, your preferences, any vendor data, and this browser's key to your account if it has one. This cannot be undone from here. Your account and what it holds are not touched: delete those on the account page."
         footer={
           <>
             <Button onClick={() => setConfirmErase(false)}>Cancel</Button>

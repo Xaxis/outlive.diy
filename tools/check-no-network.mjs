@@ -20,6 +20,9 @@ import { extname, join, relative } from 'node:path'
 
 const ROOT = new URL('..', import.meta.url).pathname
 const SCANNED = [join(ROOT, 'apps/web'), join(ROOT, 'packages/core/src')]
+// What the browser bundle takes from the service package: the sealing format
+// and the sentences about what an account holds. The server is checked below.
+const SCANNED_SHARED = [join(ROOT, 'packages/service/src/protocol')]
 const SKIP = new Set(['node_modules', '.next', '.next-dev', 'out', 'dist', 'coverage'])
 // Written by the framework on every build, and it says at the top not to edit it.
 const SKIP_FILES = new Set(['next-env.d.ts'])
@@ -86,6 +89,16 @@ const ALLOWED_HOSTS = new Set([
 const problems = []
 
 /**
+ * The third way out, and the only one that is the reader's own: their
+ * outlive.diy account, which they sign in to. It is this site's own /api, from
+ * one file, with relative paths only, so it cannot name another host; the
+ * plans it carries are sealed before they reach it (lib/account/account.ts),
+ * and a browser that never signed in never calls it.
+ */
+const THE_ACCOUNT = 'apps/web/lib/account/client.ts'
+const ACCOUNT_API = 'https://outlive.diy/api/'
+
+/**
  * The one way out that carries a plan, and the only place it may be.
  *
  * Asking Claude sends a request to Anthropic, from the reader's browser, with
@@ -148,6 +161,7 @@ function inspect(file) {
       const before = source.slice(0, match.index)
       const line = before.split('\n').length
       if (/no-network-allow:/.test(source.split('\n')[line - 2] ?? '')) continue
+      if (where === THE_ACCOUNT && rule.what === 'fetch()') continue
       problems.push(`${where}:${line}  ${rule.what}: ${rule.why}`)
     }
   }
@@ -187,6 +201,13 @@ function inspect(file) {
     }
   }
 
+  if (where === THE_ACCOUNT && /https?:\/\//.test(source))
+    problems.push(
+      `${where}  names a full address; the account client may only call this site's own /api by a relative path`
+    )
+  if (where === THE_ACCOUNT && /fetch\(\s*(?!path\b)/.test(source))
+    problems.push(`${where}  calls fetch with something other than its typed /api/ path`)
+
   const urls = source.match(/https?:\/\/[^\s'"`)<>]+/g) ?? []
   for (const url of urls) {
     let host
@@ -208,7 +229,7 @@ function inspect(file) {
   }
 }
 
-for (const dir of SCANNED) {
+for (const dir of [...SCANNED, ...SCANNED_SHARED]) {
   try {
     walk(dir)
   } catch (error) {
@@ -220,7 +241,7 @@ for (const dir of SCANNED) {
 // Every source it names that is not a keyword in quotes is listed here against
 // its directive, and anything else, a host, a scheme or a wildcard, fails.
 const ALLOWED_SOURCES = {
-  'connect-src': [CLAUDE_HOST, COUNTER_ENDPOINT],
+  'connect-src': [ACCOUNT_API, CLAUDE_HOST, COUNTER_ENDPOINT],
   'script-src': COUNTER_SCRIPTS,
   'img-src': ['data:'],
 }
@@ -246,8 +267,39 @@ const connect = (directives.get('connect-src') ?? []).toSorted().join(' ')
 const expected = ALLOWED_SOURCES['connect-src'].toSorted().join(' ')
 if (connect !== expected)
   problems.push(
-    `vercel.json  connect-src is "${connect || 'missing'}"; it must be exactly ${expected}: asking Claude, and the visit counter's endpoint`
+    `vercel.json  connect-src is "${connect || 'missing'}"; it must be exactly ${expected}: the reader's own account, asking Claude, and the visit counter's endpoint`
   )
+
+/**
+ * The account service runs on the server and sends exactly one thing out:
+ * the sign-in code, to Resend, from one file. Everything else it does is
+ * answer requests. It never imports the Anthropic SDK and never fetches a
+ * client's metadata: the ones it accepts by address are pinned in code.
+ */
+const SERVICE = join(ROOT, 'packages/service/src/server')
+const THE_MAIL = 'packages/service/src/server/mail.ts'
+function walkService(dir) {
+  for (const entry of readdirSync(dir)) {
+    const full = join(dir, entry)
+    if (statSync(full).isDirectory()) walkService(full)
+    else if (entry.endsWith('.ts') && !entry.endsWith('.test.ts') && entry !== 'test-kit.ts') {
+      const source = readFileSync(full, 'utf8')
+      const where = relative(ROOT, full)
+      const fetches = [...source.matchAll(/\bfetch\s*\(\s*(['"`][^'"`]*)?/g)]
+      for (const match of fetches) {
+        const line = source.slice(0, match.index).split('\n').length
+        if (where !== THE_MAIL || match[1] !== "'https://api.resend.com/emails")
+          problems.push(
+            `${where}:${line}  fetch(): the service sends nothing out but the sign-in code to Resend, from ${THE_MAIL}`
+          )
+      }
+      SDK_IMPORT.lastIndex = 0
+      if (SDK_IMPORT.test(source))
+        problems.push(`${where}  the Anthropic SDK has no place in the account service`)
+    }
+  }
+}
+walkService(SERVICE)
 
 if (problems.length > 0) {
   console.error('no-network: the application must not be able to reach the network.\n')
@@ -259,5 +311,5 @@ if (problems.length > 0) {
 }
 
 console.log(
-  `no-network: two ways out and no other in apps/web or packages/core/src: ${THE_WAY_OUT} to ${CLAUDE_HOST}, and the visit counter in ${THE_COUNTER} to ${COUNTER_ENDPOINT}`
+  `no-network: three ways out and no other in apps/web or packages/core/src: ${THE_ACCOUNT} to ${ACCOUNT_API}, ${THE_WAY_OUT} to ${CLAUDE_HOST}, and the visit counter in ${THE_COUNTER} to ${COUNTER_ENDPOINT}; and one out of the service, ${THE_MAIL} to Resend`
 )

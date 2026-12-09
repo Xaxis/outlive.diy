@@ -12,7 +12,8 @@ SHELL := /bin/bash
 
 .PHONY: help install dev build start offline clean \
         check check-fast test coverage lint type-check format format-check \
-        guard-data guard-check fonts fonts-check no-network prose deploy preview
+        guard-data guard-check fonts fonts-check no-network prose deploy preview \
+        test-service setup-db
 
 help: ## List available targets
 	@grep -hE '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) \
@@ -21,8 +22,10 @@ help: ## List available targets
 install: ## Install dependencies, pinned to match CI
 	yarn install --frozen-lockfile
 
-dev: ## Run the app locally
-	@yarn workspace @outlive/web dev
+dev: ## Run the app locally, with the account service over a local Postgres
+	@trap 'kill 0' EXIT; \
+	(cd packages/service && PUBLIC_ORIGIN=http://localhost:3000 node --experimental-strip-types src/dev.ts) & \
+	yarn workspace @outlive/web dev
 
 build: ## Build the static site into apps/web/out
 	@yarn workspace @outlive/web build
@@ -39,12 +42,16 @@ start: ## Serve the built static site
 # --- verification ------------------------------------------------------------
 # Each of these is a claim the repository makes about itself.
 
-test: ## Both test suites: the engine, and the interface driven end to end
+test: ## Every suite: the engine, the account service, and the interface driven end to end
 	@yarn workspace @outlive/core test
+	@yarn workspace @outlive/service test
 	@yarn workspace @outlive/web test
 
 test-core: ## The engine's suite alone
 	@yarn workspace @outlive/core test
+
+test-service: ## The account service's suite alone, over a real (WebAssembly) Postgres
+	@yarn workspace @outlive/service test
 
 test-web: ## The interface's suite alone
 	@yarn workspace @outlive/web test
@@ -52,8 +59,9 @@ test-web: ## The interface's suite alone
 coverage: ## The engine's test suite, with coverage
 	@yarn workspace @outlive/core coverage
 
-type-check: ## Both workspaces type-check
+type-check: ## Every workspace type-checks
 	@yarn workspace @outlive/core type-check
+	@yarn workspace @outlive/service type-check
 	@yarn workspace @outlive/web type-check
 
 lint: ## The app lints
@@ -77,7 +85,7 @@ fonts: ## Copy the checked-in fonts from their packages
 fonts-check: ## The checked-in fonts match the packages they came from
 	@node tools/sync-fonts.mjs --check
 
-no-network: ## No way out of the app but asking Claude and the visit counter
+no-network: ## No way out but the reader's account, asking Claude and the visit counter
 	@node tools/check-no-network.mjs
 
 prose: ## The house style holds: no em dashes, no emoji
@@ -107,6 +115,9 @@ clean: ## Remove build output
 
 preview: ## Deploy a preview to Vercel
 	@vercel deploy --token "$$VERCEL_TOKEN"
+
+setup-db: ## Prepare the account database (schema, migrations, app role) from .env
+	@cd packages/service && node --env-file=../../.env --experimental-strip-types src/setup-db.ts
 
 deploy: ## Deploy to production
 	@vercel deploy --prod --token "$$VERCEL_TOKEN"

@@ -33,6 +33,7 @@ export type ViewId =
   | 'file'
   | 'reasoning'
   | 'checkin'
+  | 'account'
 
 export interface Route {
   view: ViewId
@@ -55,6 +56,7 @@ const VIEWS: ViewId[] = [
   'file',
   'reasoning',
   'checkin',
+  'account',
 ]
 
 export const DEFAULT_ROUTE: Route = { view: 'overview', section: null }

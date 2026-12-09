@@ -15,10 +15,22 @@ balance or transaction, and there must never be one. Locations and people are
 roles, never names. Every free-text field goes through `packages/core/src/guard`,
 and so does every plan file at the moment it is opened.
 
-**2. It sends a plan nowhere the reader did not ask, and nothing else leaves but
-an anonymous visit count.** No fonts from a content network, no telemetry, no
-error reporting, no update check, and no analytics but that count. There are
-exactly two ways out and each is fenced:
+**2. It sends a plan nowhere the reader did not ask, nowhere it can be read
+by anyone they did not choose, and nothing else leaves but an anonymous visit
+count.** No fonts from a content network, no telemetry, no error reporting, no
+update check, and no analytics but that count. There are exactly three ways
+out and each is fenced:
+
+- The reader's own account, which they sign in to with a mailed code
+  (`docs/accounts.md`). A plan they choose to keep in it is sealed in their
+  browser under the account's data key before it leaves, and the service
+  stores it without being able to open it: the data key lives in their
+  browsers and inside the tokens of the assistants they approve, never in the
+  database. That request lives in `apps/web/lib/account/client.ts`, to this
+  site's own `/api/` by relative path, and a browser that never signed in never
+  makes it. The service keeps an email only as a keyed hash, and sends one
+  thing out, the sign-in code, through Resend, from
+  `packages/service/src/server/mail.ts`.
 
 - Asking Claude, which the reader turns on with their own Anthropic key. It
   sends the plan's structure and findings, notes removed and guarded, from their
@@ -47,9 +59,11 @@ exactly two ways out and each is fenced:
   threat model says exactly this, and changes with it.
 
 `make no-network` fails the build if the SDK is imported by any other file, if
-any other source gains a way to reach the network, if the counter's tag changes
-any of the above or a second one appears, or if the deployed
-`Content-Security-Policy` allows anything beyond `api.anthropic.com` and the
+any other source gains a way to reach the network, if the account client names
+a host or calls anything but its typed `/api/` path, if the service fetches
+anything but Resend from its mail file, if the counter's tag changes any of the
+above or a second one appears, or if the deployed `Content-Security-Policy`
+allows anything beyond `https://outlive.diy/api/`, `api.anthropic.com` and the
 counter's three URLs. This is also why each document is one route with fragment
 routing: navigation between prerendered pages would need `connect-src 'self'`,
 and a view in the path would be a view the counter hears.
@@ -62,6 +76,9 @@ good.
 ```
 packages/core/     The model, the analysis engine, the guard, the documents.
                    No React, no DOM, no I/O, no network. This is the product.
+packages/service/  The optional account: mailed-code sign-in, sealed plans,
+                   OAuth and the MCP server assistants connect to. Its
+                   protocol/ folder is the sealing format the browser shares.
 apps/web/          One static page that renders it.
 tools/             Repository self-checks and generated data.
 docs/              Threat model, plan file format, vendor data format.
@@ -91,9 +108,11 @@ to point a browser at it, which is how the defects that mattered were found.
 
 ## Things that will bite you
 
-**Three documents, joined by page loads.** `/` is always the landing page,
+**Four documents, joined by page loads.** `/` is always the landing page,
 listing whatever plans this browser holds; `/app/` is the application, every
-view a fragment of it; `/terms/` is the terms. Links between them are plain
+view a fragment of it; `/terms/` is the terms; `/connect/` is the consent page
+an assistant sends the reader to, which is OAuth's authorisation endpoint and
+a page of this site because approving needs the data key in this browser. Links between them are plain
 anchors and `lib/site.ts`, never the framework's client-side navigation, which
 would fetch. Hosted links are absolute so server and browser render the same
 thing; `make offline` rewrites them relative and gives each nested document its
@@ -136,6 +155,43 @@ lock runs is the point of one. A deliberate wait is S020's to state; L009 does
 not count it again against the tolerance. And a chain of changes is applied as the plan it produced, never
 by replaying each: a change that creates keys gives them new ids on replay,
 and the next change then names keys that do not exist.
+
+**The account holds nothing it can open, and says exactly what it holds.**
+Each account's data key is made in a browser and kept there and, sealed under
+a grant key written only into an assistant's tokens, in the grant row; the
+database alone, or with every deployed secret, opens nothing. A plan is sealed
+with the account, plan and version bound in, so the service cannot replay an
+old copy as new. `protocol/holdings.ts` is the list of what is kept, in the
+words the account and consent pages show, and `schema.test.ts` fails if a
+table or column exists that it and `docs/accounts.md` do not name. The
+`mcp.test.ts` guarantee test dumps every row after a full sign-in, sync and
+assistant session and fails if the address, a plan's name, a label, the code,
+a token or a key appears anywhere in it. Sign-in follows Overhead's codes
+(hashed, bound to the asking browser, five tries, ten minutes, the same answer
+for known and unknown addresses) and OAuth and MCP follow Overlook's; change
+them there first, or say here why outlive differs. Signing out never sends
+`Clear-Site-Data`: the plans in local storage are the reader's.
+
+**Assistants get the engine's answers, and change plans the way the page
+does.** `packages/service/src/server/mcp/tools.ts` reasons about nothing:
+every tool calls the same core functions a view calls. Every text an assistant
+passes goes through the guard; a changed plan is checked whole as an opened
+file is, records its errands, is saved as a new version, and arrives in the
+browser as one undoable step whose toast names the assistant. A record of
+something done in the world (a check, a ticked errand, a record fix) needs the
+assistant to say the reader told it so. A read-only connection is not offered
+the tools that write. All four tool hints are always set: ChatGPT treats a
+missing `readOnlyHint` as a write.
+
+**The service is one function beside the static site.** `tools/vercel-output.mjs`
+writes Vercel's Build Output: `apps/web/out` as static files and the service,
+bundled by esbuild, as `api/service.func`, with `/api`, `/mcp`, `/oauth` and
+the OAuth metadata routed to it and vercel.json's headers turned into routes
+exactly as Vercel's own build turns them. If that output were ever ignored,
+Vercel would serve `apps/web/out` as before: the site stands and the account
+is missing, never the reverse. PGlite must never reach the bundle (the script
+fails if it does), and `next dev` reaches the service's own dev server through
+rewrites that exist only in development.
 
 **Templates only add.** `model/presets.ts` and the builder's `planFromShape`
 never replace or delete what a plan holds, use roles for every name, and are
@@ -403,5 +459,8 @@ like, and the copy says so.
 ## Environment
 
 `.env` at the repository root, never committed, documented by `.env.example`. It
-holds `NEXT_PUBLIC_SITE_URL` and a Vercel CLI token, and that is all it should
-hold. The application reads no environment variables at runtime.
+holds the site URL, a Vercel CLI token, and the account service's database
+connection, secrets and mail key, which are also set in Vercel's production
+environment. The browser application reads no environment variables at
+runtime; the service reads only the ones `packages/service/src/server/env.ts`
+lists, and answers 503 naming any that is missing.

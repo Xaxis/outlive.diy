@@ -126,6 +126,13 @@ interface StoreState {
    */
   applyPlan: (next: Plan) => void
   /**
+   * A plan as the account has it, changed by an assistant or another browser:
+   * it replaces this browser's copy, or arrives as a new one, as one undo
+   * step, and the toast says who changed it. Undo puts it back here, and the
+   * next sync puts it back in the account.
+   */
+  receivePlan: (plan: Plan, toast?: { message: string; detail?: string }) => void
+  /**
    * Make a draft the plan: its content replaces the baseline's, which keeps
    * its name and identity, and the draft goes. One undo step.
    */
@@ -330,6 +337,21 @@ export const useStore = create<StoreState>()(
         state.dirty = true
       })
       persist(get())
+    },
+
+    receivePlan: (plan, toast) => {
+      if (!get().ready) get().hydrate()
+      set((state) => {
+        state.lastEditAt = 0
+        remember(state as StoreState)
+        const index = state.plans.findIndex((entry) => entry.id === plan.id)
+        if (index >= 0) state.plans[index] = plan
+        else state.plans.push(plan)
+        if (!state.plans.some((entry) => entry.id === state.activeId)) state.activeId = plan.id
+        state.dirty = true
+      })
+      persist(get())
+      if (toast) get().notify({ tone: 'ok', ...toast, undoable: true })
     },
 
     applyPlan: (next) => {

@@ -52,6 +52,17 @@ export function TermsView() {
           Otherwise your plan stays in this browser or in files you save, and keeping those safe is
           up to you.
         </Term>
+        <Term title="Your account, if you make one">
+          An account is optional. It keeps the plans you choose to keep in it, sealed in your
+          browser under a key the service does not hold, and lets assistants you connect, such as
+          Claude or ChatGPT, work on them. It does not keep your email address, only a keyed hash of
+          it; Resend, which delivers the sign-in code, keeps its own record of the delivery. An
+          assistant you connect can read, and if you allow it change, the plans in your account, and
+          what it does with what it reads is between you and whoever runs it. Changes it makes are
+          its suggestions, not this program&apos;s conclusions; check them. You can disconnect it,
+          and delete the account and everything in it, at any time from the account page. The
+          account page lists exactly what is kept.
+        </Term>
         <Term title="Counting visits">
           We count visits with our own privacy-friendly analytics, from overlook.technology. It sets
           no cookies and stores nothing on your device; your IP address is used only to make a daily

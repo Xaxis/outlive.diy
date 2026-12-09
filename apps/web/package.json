@@ -17,6 +17,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^0.128.0",
     "@outlive/core": "0.1.0",
+    "@outlive/service": "0.1.0",
     "@react-three/fiber": "9.8.2",
     "clsx": "^2.1.1",
     "immer": "^11.1.18",

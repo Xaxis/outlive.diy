@@ -10,6 +10,7 @@ import {
   LifeBuoy,
   ListChecks,
   Mail,
+  PlugZap,
   Scale,
   ScrollText,
   SlidersHorizontal,
@@ -79,6 +80,10 @@ export function navigation(
         { view: 'recovery', label: 'Recovery routes', icon: LifeBuoy },
         { view: 'letter', label: 'Successor letter', icon: Mail, badge: letterCount || undefined },
       ],
+    },
+    {
+      title: 'Connect',
+      items: [{ view: 'account', label: 'Assistants and account', icon: PlugZap }],
     },
   ]
 }

@@ -22,7 +22,7 @@ const VIEWS = join(process.cwd(), 'components/views')
 const OUTSIDE_THE_SHELL = new Set(['Welcome.tsx', 'TermsView.tsx'])
 
 const files = readdirSync(VIEWS).filter(
-  (name) => name.endsWith('.tsx') && !OUTSIDE_THE_SHELL.has(name)
+  (name) => name.endsWith('.tsx') && !name.endsWith('.test.tsx') && !OUTSIDE_THE_SHELL.has(name)
 )
 
 describe('every view sits in the same column', () => {

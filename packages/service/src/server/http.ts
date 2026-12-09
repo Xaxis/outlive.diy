@@ -1,13 +1,16 @@
 /** Small, dependency-free helpers for a web-standard request handler. */
 
 export class HttpError extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: string,
-    message: string,
-    readonly headers: Record<string, string> = {}
-  ) {
+  // Plain fields, not parameter properties: Node runs this file with its
+  // types stripped under `make dev`, and stripping cannot rewrite those.
+  readonly status: number
+  readonly code: string
+  readonly headers: Record<string, string>
+  constructor(status: number, code: string, message: string, headers: Record<string, string> = {}) {
     super(message)
+    this.status = status
+    this.code = code
+    this.headers = headers
   }
 }
 

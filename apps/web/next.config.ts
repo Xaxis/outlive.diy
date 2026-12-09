@@ -18,7 +18,7 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   // The engine is consumed as TypeScript source rather than a build artefact,
   // so that a change to it is one edit rather than an edit and a rebuild.
-  transpilePackages: ['@outlive/core'],
+  transpilePackages: ['@outlive/core', '@outlive/service'],
   outputFileTracingRoot: new URL('../../', import.meta.url).pathname,
   // `next dev` and `next build` share a directory by default, and a dev server
   // left running rewrites a production build's manifests underneath it.
@@ -37,6 +37,20 @@ const nextConfig: NextConfig = {
   // workspace on every start. The instructions that matter are at the
   // repository root and are written by hand.
   agentRules: false,
+  /**
+   * Under `next dev` only, the account service's paths go to its own dev
+   * server (packages/service/src/dev.ts, over PGlite). In the deployed site
+   * they are routed by tools/vercel-output.mjs; an export has no rewrites.
+   */
+  ...(process.env.NODE_ENV === 'development'
+    ? {
+        rewrites: async () =>
+          ['/api/:path*', '/mcp', '/oauth/:path*', '/.well-known/:path*'].map((source) => ({
+            source,
+            destination: `http://127.0.0.1:${process.env.ACCOUNT_PORT ?? 4762}${source}`,
+          })),
+      }
+    : {}),
 }
 
 export default nextConfig

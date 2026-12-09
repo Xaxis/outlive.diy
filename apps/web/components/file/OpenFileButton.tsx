@@ -7,8 +7,9 @@ import { readTextFile } from '@/lib/storage.ts'
 import { useStore } from '@/lib/store.ts'
 
 /**
- * Opening a plan is a file picker and nothing else. There is no account, no
- * sync and no "recent files on our servers", because there are no servers.
+ * Opening a plan is a file picker and nothing else: no "recent files on our
+ * servers". The optional account keeps sealed copies of the plans the reader
+ * chooses, and is reached from its own page, never from here.
  *
  * Opening replaces what is open, which is what "open" means everywhere else,
  * and is also how somebody loses an afternoon. If there are unsaved changes,

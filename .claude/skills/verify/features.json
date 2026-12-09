@@ -67,6 +67,11 @@
       "id": "launch:dev:apps/web",
       "run": "cd apps/web && yarn dev",
       "script": "next dev"
+    },
+    {
+      "id": "launch:dev:packages/service",
+      "run": "cd packages/service && yarn dev",
+      "script": "node --experimental-strip-types src/dev.ts"
     }
   ],
   "features": [
@@ -111,6 +116,32 @@
       "tests": []
     },
     {
+      "id": "api:service: /api account API",
+      "kind": "api",
+      "entry": "packages/service/src/server/app.ts",
+      "reach": "POST http://localhost:$PORT/api/auth/code",
+      "area": "account",
+      "tests": []
+    },
+    {
+      "id": "api:service: /mcp",
+      "kind": "api",
+      "entry": "packages/service/src/server/mcp/server.ts",
+      "reach": "POST http://localhost:$PORT/mcp",
+      "area": "account",
+      "tests": [
+        "packages/service/src/server/mcp.test.ts"
+      ]
+    },
+    {
+      "id": "api:service: OAuth endpoints",
+      "kind": "api",
+      "entry": "packages/service/src/server/oauth.ts",
+      "reach": "GET http://localhost:$PORT/.well-known/oauth-authorization-server",
+      "area": "account",
+      "tests": []
+    },
+    {
       "id": "command:make no-network",
       "kind": "command",
       "entry": "tools/check-no-network.mjs",
@@ -127,10 +158,42 @@
       "tests": []
     },
     {
+      "id": "command:make setup-db",
+      "kind": "command",
+      "entry": "packages/service/src/setup-db.ts",
+      "reach": "make setup-db",
+      "area": "account",
+      "tests": []
+    },
+    {
+      "id": "command:tools/vercel-output.mjs",
+      "kind": "command",
+      "entry": "tools/vercel-output.mjs",
+      "reach": "node tools/vercel-output.mjs",
+      "area": "account",
+      "tests": []
+    },
+    {
       "id": "export:@outlive/core",
       "kind": "export",
       "entry": "packages/core/src/index.ts",
       "reach": "import from '@outlive/core'",
+      "area": "exports",
+      "tests": []
+    },
+    {
+      "id": "export:@outlive/service",
+      "kind": "export",
+      "entry": "packages/service/src/server/index.ts",
+      "reach": "import from '@outlive/service'",
+      "area": "exports",
+      "tests": []
+    },
+    {
+      "id": "export:@outlive/service/protocol",
+      "kind": "export",
+      "entry": "packages/service/src/protocol/index.ts",
+      "reach": "import from '@outlive/service/protocol'",
       "area": "exports",
       "tests": []
     },
@@ -169,6 +232,16 @@
       ]
     },
     {
+      "id": "page:/connect",
+      "kind": "page",
+      "entry": "apps/web/app/connect/page.tsx",
+      "reach": "http://localhost:$PORT/connect",
+      "area": "connect",
+      "tests": [
+        "packages/service/src/server/mcp.test.ts"
+      ]
+    },
+    {
       "id": "page:/terms",
       "kind": "page",
       "entry": "apps/web/app/terms/page.tsx",
@@ -184,6 +257,14 @@
       "entry": "apps/web/components/shell/CommandPalette.tsx",
       "reach": "Cmd-K or Ctrl-K inside /app/",
       "area": "shell",
+      "tests": []
+    },
+    {
+      "id": "view:#/account",
+      "kind": "view",
+      "entry": "apps/web/components/views/AccountView.tsx",
+      "reach": "http://localhost:$PORT/app/#/account",
+      "area": "account",
       "tests": []
     },
     {

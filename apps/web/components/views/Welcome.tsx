@@ -190,7 +190,8 @@ export function Welcome() {
           <Lock className="size-4 flex-none text-ok" aria-hidden />
           <span>
             <span className="font-medium text-strong">It sends your plan nowhere</span> unless you
-            ask Claude with your own key, and counts visits without cookies.{' '}
+            ask Claude with your own key or keep it in your account, sealed so only you can open it,
+            and counts visits without cookies.{' '}
             <a href={href('file')} className="link">
               What leaves this browser
             </a>

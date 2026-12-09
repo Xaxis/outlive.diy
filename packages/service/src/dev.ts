@@ -14,14 +14,15 @@ import { toBase64Url } from './protocol/crypto.ts'
  * database, no mail provider and no secrets. Its keys are fixed and public:
  * they protect nothing but a developer's own test accounts.
  *
- *   PORT=4762 PUBLIC_ORIGIN=http://localhost:4761 node --experimental-strip-types src/dev.ts
+ *   make dev                       (this and the app together)
+ *   PORT=4762 PUBLIC_ORIGIN=http://localhost:3000 node --experimental-strip-types src/dev.ts
  */
 
 const root = new URL('../../../.local/', import.meta.url).pathname
 mkdirSync(`${root}pglite`, { recursive: true })
 const port = Number(process.env.PORT ?? 4762)
 const result = readConfig({
-  PUBLIC_ORIGIN: process.env.PUBLIC_ORIGIN ?? 'http://localhost:4761',
+  PUBLIC_ORIGIN: process.env.PUBLIC_ORIGIN ?? 'http://localhost:3000',
   DATABASE_URL: 'pglite',
   EMAIL_INDEX_KEY: toBase64Url(new Uint8Array(32).fill(7)),
   CODE_SECRET: 'development only, not a secret, '.repeat(2),
