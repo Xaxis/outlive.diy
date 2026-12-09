@@ -1,5 +1,5 @@
 import { Check, LockOpen, Minus, X } from 'lucide-react'
-import type { Verdict } from '@outlive/core'
+import { VERDICT_WORD, type Verdict } from '@outlive/core'
 
 /**
  * How a verdict is shown, in one place.
@@ -15,28 +15,28 @@ export const VERDICT: Record<
 > = {
   safe: {
     ink: 'text-ok',
-    label: 'survives',
+    label: VERDICT_WORD.safe,
     tone: 'bg-ok',
     cell: 'border-ok/30 bg-ok/10 text-ok',
     icon: Check,
   },
   degraded: {
     ink: 'text-medium',
-    label: 'no spare',
+    label: VERDICT_WORD.degraded,
     tone: 'bg-medium',
     cell: 'border-medium/40 bg-medium/12 text-medium',
     icon: Minus,
   },
   lost: {
     ink: 'text-critical',
-    label: 'unspendable',
+    label: VERDICT_WORD.lost,
     tone: 'bg-critical',
     cell: 'border-critical/50 bg-critical/15 text-critical',
     icon: X,
   },
   exposed: {
     ink: 'text-critical',
-    label: 'they can spend it',
+    label: VERDICT_WORD.exposed,
     tone: 'bg-critical',
     cell: 'border-critical bg-critical/25 text-critical',
     icon: LockOpen,

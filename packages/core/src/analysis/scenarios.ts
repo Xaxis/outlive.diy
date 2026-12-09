@@ -68,6 +68,18 @@ export interface Scenario {
 
 export type Verdict = 'safe' | 'degraded' | 'lost' | 'exposed'
 
+/**
+ * A verdict in words. Every surface that names one, the page's world and
+ * lists as much as an assistant reading the plan, takes the word from here,
+ * so a wallet one place calls unspendable is not called lost in another.
+ */
+export const VERDICT_WORD: Record<Verdict, string> = {
+  safe: 'survives',
+  degraded: 'no spare',
+  lost: 'unspendable',
+  exposed: 'they can spend it',
+}
+
 export interface WalletOutcome {
   walletId: Id
   verdict: Verdict

@@ -19,7 +19,7 @@ import {
 import { useStore } from '@/lib/store.ts'
 import { navigateTo, type ViewId } from '@/lib/router.ts'
 import { reportFor } from '@/lib/analysis.ts'
-import { toShape } from '@/lib/shape-input.ts'
+import { toShape } from '@outlive/core'
 import { netChange } from '@/lib/net.ts'
 
 /**

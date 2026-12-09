@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "yarn workspace @outlive/web build",
+  "buildCommand": "yarn workspace @outlive/web build && node tools/vercel-output.mjs",
   "installCommand": "yarn install --frozen-lockfile",
   "outputDirectory": "apps/web/out",
   "framework": null,

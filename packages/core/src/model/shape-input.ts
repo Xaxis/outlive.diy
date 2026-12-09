@@ -1,15 +1,16 @@
-import { PLACE_DEFAULTS, spreadPlacement, type LocationKind, type Shape } from '@outlive/core'
-import { LOCATION_KIND } from '@/lib/describe.ts'
+import { PLACE_DEFAULTS, spreadPlacement, type Shape } from './shape.ts'
+import type { LocationKind } from './types.ts'
 
 /**
  * A plan's shape, as it arrives from outside: from Claude describing a
- * sentence, or from an agent in the browser calling a tool. Either way it is
+ * sentence, from an agent in the browser calling a tool, or from an assistant
+ * calling the account service's create_plan. Every one of those is
  * untrusted JSON, so it is described by one schema and made safe by one
  * function, which checks every index and bounds every count before the
  * builder or the store sees it.
  */
 
-const KINDS = Object.keys(LOCATION_KIND) as LocationKind[]
+const KINDS = Object.keys(PLACE_DEFAULTS) as LocationKind[]
 
 export const SHAPE_SCHEMA = {
   type: 'object',

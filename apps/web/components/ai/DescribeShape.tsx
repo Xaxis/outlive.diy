@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { LoaderCircle, Sparkles } from 'lucide-react'
 import type { Shape } from '@outlive/core'
-import { SHAPE_SCHEMA, toShape } from '@/lib/shape-input.ts'
+import { SHAPE_SCHEMA, toShape } from '@outlive/core'
 import { Button } from '@/components/ui/Button.tsx'
 import { KeyForm } from '@/components/ai/KeyForm.tsx'
 import { askClaude, explainError, isBadKey } from '@/lib/ai/client.ts'

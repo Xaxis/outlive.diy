@@ -1,0 +1,33 @@
+{
+  "name": "@outlive/service",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "description": "The optional account service: email sign-in, sealed copies of plans, and the MCP server assistants connect to. Holds nothing it can read on its own.",
+  "type": "module",
+  "exports": {
+    ".": "./src/server/index.ts",
+    "./protocol": "./src/protocol/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "type-check": "tsc --noEmit",
+    "dev": "node --experimental-strip-types src/dev.ts",
+    "bundle": "node build.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@outlive/core": "0.1.0",
+    "pg": "8.23.1",
+    "zod": "^4.5.4"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.3",
+    "@types/pg": "^8.15.6",
+    "@types/node": "^24.10.0",
+    "esbuild": "0.28.2",
+    "typescript": "^5.9.3",
+    "vite": "^8.2.2",
+    "vitest": "^5.0.0"
+  }
+}
