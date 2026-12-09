@@ -9,7 +9,6 @@ import type { GraphNode, Plan, PlanGraph, Verdict } from '@outlive/core'
 import { KEY_HUES, layoutWorld, type WorldLayout } from '@/lib/world-layout.ts'
 import { VERDICT } from '@/lib/verdict.ts'
 import { cn } from '@/lib/cn.ts'
-import { useNarrow } from '@/lib/narrow.ts'
 import { usePalette, type Palette } from './palette.ts'
 import {
   Arc,
@@ -88,10 +87,11 @@ export default function World({
   label,
 }: WorldProps) {
   const palette = usePalette()
-  // On a narrow screen the names of things would sit on top of each other:
+  // In a narrow space the names of things would sit on top of each other:
   // the places, keys and wallets keep theirs, and a thing names itself when
-  // it is pointed at.
-  const compact = useNarrow()
+  // it is pointed at. Measured on the world, not the screen, because a world
+  // in a side column is narrow on the widest screen.
+  const [width, setWidth] = useState(0)
   const layout = useMemo(
     () =>
       layoutWorld(graph, (place) => {
@@ -180,6 +180,14 @@ export default function World({
   })
 
   const container = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const element = container.current
+    if (!element || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width))
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
+  const compact = width > 0 && width < 700
   // A wheel over the world scrolls the page unless the world owns the screen
   // or a modifier is held: a picture that swallows the page's scroll is a
   // trap on the way to the rest of it.

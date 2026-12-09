@@ -6,7 +6,7 @@ Comparing plans, the plan file and storage, and the rules.
 
 ## Sub-features
 
-- compare: findings closed and opened, "What you would do" (the change as numbered errands from `describeActions` in `packages/core/src/diff/actions.ts`), the world-by-world diff (each cell the verdict before and after, outlined green or red where the change saved or lost a wallet; each cell's text reads "unspendable before, no spare now, better."), both drawings with changed boxes tagged; "Use this version" adopts a draft into the original. The overview's next move folds the same errands under "What that means doing".
+- compare: findings closed and opened, "What you would do" (the change as numbered errands from `describeActions` in `packages/core/src/diff/actions.ts`), the world-by-world diff (each cell the verdict before and after, outlined green or red where the change saved or lost a wallet; each cell's text reads "unspendable before, no spare now, better."), both plans as 3D worlds side by side (stacked flat diagrams, with changed boxes tagged, without WebGL or with the flat preference); "Use this version" adopts a draft into the original. The overview's next move folds the same errands under "What that means doing".
 - file: what leaves the browser (Claude, and the anonymous visit count with its `?ov_ignore=1` opt-out), where the plan is kept, Claude key settings, plans open, vendor data, everything stored, erase.
 - reasoning: the rules by category, with the assumptions folded above them.
 

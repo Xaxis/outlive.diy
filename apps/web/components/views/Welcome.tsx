@@ -16,6 +16,7 @@ import { VERDICT } from '@/lib/verdict.ts'
 import { cn } from '@/lib/cn.ts'
 import { Button } from '@/components/ui/Button.tsx'
 import { PlanDiagram } from '@/components/graph/PlanDiagram.tsx'
+import { PlanWorld } from '@/components/world/PlanWorld.tsx'
 import { useStore } from '@/lib/store.ts'
 import { href, navigateTo } from '@/lib/router.ts'
 import { OpenFileButton } from '@/components/file/OpenFileButton.tsx'
@@ -73,7 +74,7 @@ export function Welcome() {
     () =>
       example
         ? buildGraph(example, current?.scenario.world ?? baseWorld(example), {
-            includePeople: false,
+            includePeople: true,
           })
         : null,
     [example, current]
@@ -229,11 +230,22 @@ export function Welcome() {
                 )
               })}
             </div>
-            {/* Wider than the text it sits in, up to 72rem: the drawing is
-                the demonstration, and in a reading column it was drawn at
-                two thirds size with labels too small to read. */}
+            {/* Wider than the text it sits in, up to 72rem: the world is the
+                demonstration, and in a reading column it was drawn at two
+                thirds size with labels too small to read. */}
             <div className="mx-[calc(50%_-_min(50vw_-_1.25rem,_36rem))]">
-              <PlanDiagram graph={preview} />
+              <PlanWorld
+                plan={example}
+                graph={preview}
+                verdicts={
+                  current
+                    ? new Map(current.wallets.map((outcome) => [outcome.walletId, outcome.verdict]))
+                    : undefined
+                }
+                height="min(62vh, 36rem, 100vw)"
+                label={`A worked example, two of three keys across three sites${current ? `: ${current.scenario.label}` : ', with nothing wrong'}.`}
+                fallback={<PlanDiagram graph={preview} />}
+              />
             </div>
             <figcaption className="mt-2 text-xs leading-relaxed text-faint" aria-live="polite">
               {current ? (

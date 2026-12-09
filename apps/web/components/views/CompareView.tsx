@@ -30,6 +30,7 @@ import { MEASURE, Callout, Panel, SectionHeading, ViewHeader } from '@/component
 import { Field, Select } from '@/components/ui/Field.tsx'
 import { SeverityDot } from '@/components/ui/Severity.tsx'
 import { PlanDiagram } from '@/components/graph/PlanDiagram.tsx'
+import { PlanWorld, useWorldAvailable } from '@/components/world/PlanWorld.tsx'
 import { useActivePlan, useComparePlan, useStore } from '@/lib/store.ts'
 import { useScenarioResults } from '@/lib/analysis.ts'
 import { WorldDiff } from '@/components/graph/WorldDiff.tsx'
@@ -58,6 +59,7 @@ export function CompareView() {
   const other = useComparePlan()
   const plans = useStore((state) => state.plans)
   const setCompare = useStore((state) => state.setCompare)
+  const world3d = useWorldAvailable()
   const forkAsDraft = useStore((state) => state.forkAsDraft)
   const adoptDraft = useStore((state) => state.adoptDraft)
 
@@ -86,8 +88,8 @@ export function CompareView() {
   const shapes = useMemo(() => {
     if (!plan || !other) return null
     return {
-      before: buildGraph(other, baseWorld(other), { includePeople: false }),
-      after: buildGraph(plan, baseWorld(plan), { includePeople: false }),
+      before: buildGraph(other, baseWorld(other), { includePeople: true }),
+      after: buildGraph(plan, baseWorld(plan), { includePeople: true }),
     }
   }, [plan, other])
 
@@ -243,29 +245,46 @@ export function CompareView() {
             <Panel className="p-4">
               <SectionHeading
                 title="What survives what, before and after"
-                hint="Every world either plan has, for every wallet: the paler block of each pair is the baseline and the other is this plan. A green outline is a wallet this change saved in that world; a red one is a wallet it lost."
+                hint="Every world either plan has, for every wallet, before and after. A green outline is a wallet this change saved in that world; a red one is a wallet it lost."
               />
               <WorldDiff before={worldsBefore} after={worldsAfter} wallets={wallets} />
             </Panel>
           ) : null}
 
-          {/* Stacked rather than side by side, and that is the better
-              comparison as well as the only legible one. Half a column is not
-              enough width to draw a plan at a readable size, and stacking puts
-              each column of one diagram directly above the same column of the
-              other, so a key that moved is a difference in the same place on
-              the page rather than one to hunt for. */}
+          {/* The two plans as worlds, side by side where there is room: a key
+              that moved is a thing standing on a different plinth, which the
+              eye finds without being told where to look. Flat, they stack,
+              because half a column is not enough to draw a diagram at a size
+              anybody can read, and stacking puts each of its columns above
+              the same column of the other. */}
           {shapes ? (
-            <div className="grid gap-4">
+            <div className={cn('grid gap-4', world3d && 'xl:grid-cols-2')}>
               <Panel className="p-4">
                 <SectionHeading title={other.name} hint="The baseline, as it stands." />
-                <PlanDiagram graph={shapes.before} />
+                <PlanWorld
+                  plan={other}
+                  graph={shapes.before}
+                  height="min(52vh, 28rem, 100vw)"
+                  label={`${other.name}, the baseline, as a world.`}
+                  fallback={<PlanDiagram graph={shapes.before} />}
+                />
               </Panel>
               <Panel className="p-4">
                 <SectionHeading title={plan.name} hint="This plan, as it stands." />
-                <PlanDiagram
+                <PlanWorld
+                  plan={plan}
                   graph={shapes.after}
-                  marked={{ ids: new Set(changes.map((change) => change.id)), label: 'changed' }}
+                  height="min(52vh, 28rem, 100vw)"
+                  label={`${plan.name}, this plan, as a world.`}
+                  fallback={
+                    <PlanDiagram
+                      graph={shapes.after}
+                      marked={{
+                        ids: new Set(changes.map((change) => change.id)),
+                        label: 'changed',
+                      }}
+                    />
+                  }
                 />
               </Panel>
             </div>

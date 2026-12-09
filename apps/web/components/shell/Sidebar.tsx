@@ -132,7 +132,7 @@ export function Sidebar({
                           'mono rounded-full px-1.5 text-[0.6875rem]',
                           item.badgeTone === 'critical'
                             ? 'bg-critical/15 text-critical'
-                            : 'bg-[rgb(var(--tint)/0.07)] text-faint'
+                            : 'bg-[rgb(var(--tint)/0.07)] text-muted'
                         )}
                       >
                         {item.badge}

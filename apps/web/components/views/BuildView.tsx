@@ -143,7 +143,7 @@ export function BuildView() {
   return (
     <div className={MEASURE.wide}>
       <ViewHeader
-        eyebrow="Builder"
+        eyebrow="New plan"
         title="Build a new plan"
         question="Describe or click the shape of your setup. The drawing and findings are the real analysis, redrawn on every click, and everything can be refined afterwards in Design."
         actions={
