@@ -25,11 +25,14 @@ extended keys, WIF keys, addresses, descriptors and long hex strings, and tells
 you exactly what it recognised and why. The guard is a feature, not a nuisance.
 
 It sends your plan nowhere of its own accord. No fonts from a CDN, no
-telemetry, no update check, no error reporting. The one way your plan can leave
-is optional and yours: enter your own Anthropic API key and you can ask Claude
-about your plan. Then, and only when you press a button that says Claude, the
-plan's structure and findings, with every note removed and checked by the input
-guard, go from your browser to `api.anthropic.com`.
+telemetry, no update check, no error reporting. The two ways your plan can
+leave are optional and yours. Enter your own Anthropic API key and you can ask
+Claude about your plan: then, and only when you press a button that says
+Claude, the plan's structure and findings, with every note removed and checked
+by the input guard, go from your browser to `api.anthropic.com`. Or make an
+account and keep a plan in it: the plan is sealed in your browser before it
+leaves, under a key the service never holds, so outlive.diy stores it without
+being able to read it (below, and `docs/accounts.md`).
 
 The site does count visits, with its owner's own privacy-friendly analytics,
 [Overlook](https://overlook.technology). Each page loads one script from
@@ -42,10 +45,11 @@ anonymous count and is never stored. It is told not to report links you follow
 or files you save. To opt out on this site, open any page with `?ov_ignore=1`.
 The copy `make offline` builds has no counter at all.
 
-The Content-Security-Policy allows `api.anthropic.com`, the counter's two
-scripts and its one endpoint, and nothing else, and `make no-network` fails
-the build if the policy widens, the counter is told anything more, or any other
-file gains a way out.
+The Content-Security-Policy allows this site's own `/api/` (the account),
+`api.anthropic.com`, the counter's two scripts and its one endpoint, and nothing
+else, and `make no-network` fails the build if the policy widens, the counter
+is told anything more, or any other file gains a way out. A browser that never
+signs in to an account never calls it.
 
 If your browser has an AI agent that speaks WebMCP, the app offers it tools:
 read the plan, list what is wrong, take things away on the map while you
@@ -193,6 +197,20 @@ request gets a preview; `make deploy` and `make preview` do the same from a
 checkout. The DNS records the domain needs, and the response
 headers that make the no-network claim enforceable, are in
 `docs/deploying.md`.
+
+## Status, and who runs it
+
+outlive.diy is free software, MIT licensed, built and run by Wil Neeley
+([@Xaxis](https://github.com/Xaxis)). The planner is complete and in use; the
+account and the assistant connector are new (December 2026). The hosted
+service is free. What is planned, and what funding would pay for, is in
+[`docs/roadmap.md`](docs/roadmap.md).
+
+- Found a way to get key material past the guard, to read a sealed plan, or to
+  make the app send something it says it does not? See
+  [`SECURITY.md`](SECURITY.md).
+- Want to help? [`CONTRIBUTING.md`](CONTRIBUTING.md) says how the project is
+  worked on and the two rules every change has to keep.
 
 ## Licence
 
