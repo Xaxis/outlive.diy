@@ -1570,7 +1570,7 @@ describe('describing a plan', () => {
 
     goto('#/design/keys')
     // The grid leads on this step; the drawing is one tab away.
-    await user.click(await screen.findByRole('button', { name: /^drawing$/i }))
+    await user.click(await screen.findByRole('button', { name: /^diagram$/i }))
     const drawing = await screen.findByRole('group', { name: /the plan, drawn/i })
 
     // A place, from the keys step: it opens on its own step, selected.
@@ -1840,18 +1840,18 @@ describe('what a page shows at rest', () => {
     expect(row).toHaveAttribute('aria-expanded', 'true')
   })
 
-  it('draws the world a cell of the failure matrix names', async () => {
+  it('opens the world a line of what breaks it names', async () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
     await user.click(await screen.findByText('Two of three, three sites'))
 
     goto('#/overview')
-    const table = await screen.findByRole('table', { name: /what each world does/i })
-    // One cell per wallet per world, each naming its wallet and its verdict.
-    const row = within(table).getByRole('row', { name: /^Site A is destroyed or emptied/ })
-    const cell = within(row).getByRole('button', { name: /^Vault: unspendable/ })
-    await user.click(cell)
+    const list = await screen.findByRole('list', { name: /what breaks it/i })
+    // Each line names the situation and what it does, in words as well as dots.
+    const line = within(list).getByRole('button', { name: /^Site A is destroyed or emptied/ })
+    expect(line).toHaveTextContent(/Vault: unspendable/)
+    await user.click(line)
 
     expect(window.location.hash).toBe('#/map/location-lost%3Aloc_home')
     // And the map is drawing that world, not today.

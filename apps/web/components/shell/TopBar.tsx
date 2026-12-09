@@ -25,7 +25,7 @@ import { Wordmark } from '@/components/brand/Logo.tsx'
 import { useStore } from '@/lib/store.ts'
 import { href } from '@/lib/router.ts'
 import { cn } from '@/lib/cn.ts'
-import { useDepth } from '@/components/scene/SceneControls.tsx'
+import { useDepth } from '@/lib/depth.ts'
 
 function PlanSwitcher({ plans, activeId }: { plans: Plan[]; activeId: string }) {
   const setActive = useStore((state) => state.setActive)
@@ -98,9 +98,8 @@ function PlanSwitcher({ plans, activeId }: { plans: Plan[]; activeId: string }) 
 /**
  * Whether pictures stand up or lie flat. Beside the theme because it is the
  * same kind of choice: a way of looking, for every picture at once, kept with
- * the browser's preferences and never in the plan. Each picture also has the
- * switch in its own corner, so on a phone, where this row has no room, it
- * stands down.
+ * the browser's preferences and never in the plan. On a phone, where this
+ * row has no room, the command palette has it.
  */
 function DepthToggle() {
   const [depth, setDepth] = useDepth()
@@ -112,9 +111,11 @@ function DepthToggle() {
       className="hidden sm:inline-flex"
       aria-pressed={deep}
       aria-label={
-        deep ? 'Pictures in depth. Lay them flat.' : 'Pictures flat. Stand them up in depth.'
+        deep ? 'The plan in 3D. Show the diagram instead.' : 'The plan as a diagram. Show it in 3D.'
       }
-      title={deep ? 'Pictures in depth. Lay them flat.' : 'Pictures flat. Stand them up in depth.'}
+      title={
+        deep ? 'The plan in 3D. Show the diagram instead.' : 'The plan as a diagram. Show it in 3D.'
+      }
       onClick={() => setDepth(deep ? 'flat' : '3d')}
     >
       {deep ? <Box className="size-4" aria-hidden /> : <Square className="size-4" aria-hidden />}

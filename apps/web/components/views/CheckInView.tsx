@@ -15,7 +15,7 @@ import { MEASURE, Panel, ViewHeader } from '@/components/ui/Surface.tsx'
 import { useActivePlan, useStore } from '@/lib/store.ts'
 import { navigateTo } from '@/lib/router.ts'
 import { VERIFICATION_HOW, VERIFICATION_KIND } from '@/lib/describe.ts'
-import { StepCubes } from '@/components/scene/StepCubes.tsx'
+import { StepStrip } from '@/components/ui/StepStrip.tsx'
 
 /**
  * Doing the checks, one at a time.
@@ -187,7 +187,7 @@ export function CheckInView() {
   return (
     <div className={MEASURE.read}>
       {header}
-      <StepCubes
+      <StepStrip
         className="mb-3"
         steps={items.map((entry, position) => ({
           key: entry.id,

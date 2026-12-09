@@ -1,11 +1,11 @@
 'use client'
 
-import { useState } from 'react'
-import type { Plan } from '@outlive/core'
+import { useMemo, useState } from 'react'
+import { baseWorld, buildGraph, type Plan } from '@outlive/core'
 import { Segmented } from '@/components/ui/Field.tsx'
 import { PlacementGrid } from '@/components/plan/PlacementGrid.tsx'
 import { LiveDrawing } from '@/components/plan/LiveDrawing.tsx'
-import { PlaceField } from '@/components/graph/PlaceField.tsx'
+import { PlanWorld } from '@/components/world/PlanWorld.tsx'
 
 /**
  * The grid and the drawing, one at a time.
@@ -17,14 +17,12 @@ import { PlaceField } from '@/components/graph/PlaceField.tsx'
  * to put both away. The choice is the reader's and it is remembered for the
  * visit, not written to the plan.
  */
-type Showing = 'places' | 'grid' | 'drawing' | 'none'
+type Showing = 'world' | 'grid' | 'drawing' | 'none'
 
 let remembered: Showing | null = null
 
 export function StepVisual({ plan, preferDrawing }: { plan: Plan; preferDrawing: boolean }) {
-  const [showing, setShowing] = useState<Showing>(
-    remembered ?? (preferDrawing ? 'drawing' : 'grid')
-  )
+  const [showing, setShowing] = useState<Showing>(remembered ?? (preferDrawing ? 'world' : 'grid'))
   const choose = (next: Showing) => {
     remembered = next
     setShowing(next)
@@ -38,19 +36,38 @@ export function StepVisual({ plan, preferDrawing }: { plan: Plan; preferDrawing:
         onChange={choose}
         className="mb-2"
         options={[
-          { value: 'places', label: 'By place' },
+          { value: 'world', label: 'In 3D' },
           { value: 'grid', label: 'What goes where' },
-          { value: 'drawing', label: 'Drawing' },
+          { value: 'drawing', label: 'Diagram' },
           { value: 'none', label: 'Hide' },
         ]}
       />
-      {showing === 'places' ? (
-        <div className="card p-4">
-          <PlaceField plan={plan} />
-        </div>
-      ) : null}
+      {showing === 'world' ? <LiveWorld plan={plan} /> : null}
       {showing === 'grid' ? <PlacementGrid plan={plan} /> : null}
       {showing === 'drawing' ? <LiveDrawing plan={plan} /> : null}
     </div>
+  )
+}
+
+/**
+ * The plan as it is being described, as the same world the What if page
+ * draws. It starts from the wallets, so until there is one the diagram, which
+ * says what it is waiting for, stands in.
+ */
+function LiveWorld({ plan }: { plan: Plan }) {
+  const graph = useMemo(
+    () =>
+      plan.wallets.length > 0 ? buildGraph(plan, baseWorld(plan), { includePeople: true }) : null,
+    [plan]
+  )
+  if (!graph) return <LiveDrawing plan={plan} />
+  return (
+    <PlanWorld
+      plan={plan}
+      graph={graph}
+      height="min(52vh, 28rem, 100vw)"
+      label="The plan as described so far, as a world: every place, what is kept there, and the wallets that depend on it."
+      fallback={<LiveDrawing plan={plan} />}
+    />
   )
 }

@@ -62,11 +62,6 @@
 /* Height, as a length the browser can animate. A box that is taken away sinks
    rather than vanishing, which is the news; registering the property is what
    lets a transition carry it. */
-@property --h {
-  syntax: '<length>';
-  inherits: true;
-  initial-value: 0px;
-}
 
 /* Self-hosted, checked into the repository, never fetched. The whole point of
    this application is that it talks to nothing, and a webfont request is a
@@ -135,12 +130,6 @@
 
   /* The floor things stand on, and the shade a face takes as it turns away
      from the light. */
-  --floor: #0b0d11;
-  --floor-grid: rgb(255 255 255 / 0.035);
-  --floor-edge: #1b2029;
-  --shade-near: black 30%;
-  --shade-side: black 48%;
-  --ground-shadow: rgb(0 0 0 / 0.55);
 }
 
 [data-theme='light'] {
@@ -177,13 +166,6 @@
   --elev-1: 0 1px 2px 0 rgb(16 21 28 / 0.06);
   --elev-2: 0 1px 2px 0 rgb(16 21 28 / 0.04), 0 12px 28px -18px rgb(16 21 28 / 0.32);
   --elev-3: 0 2px 4px 0 rgb(16 21 28 / 0.05), 0 24px 56px -24px rgb(16 21 28 / 0.4);
-
-  --floor: #eceff3;
-  --floor-grid: rgb(16 21 28 / 0.05);
-  --floor-edge: #d5dae1;
-  --shade-near: #5b6575 22%;
-  --shade-side: #5b6575 38%;
-  --ground-shadow: rgb(16 21 28 / 0.22);
 }
 
 html {
@@ -524,197 +506,6 @@ body {
   border-color: color-mix(in oklab, var(--sev, var(--c-info)) 35%, transparent);
 }
 
-/* --- depth -----------------------------------------------------------------
-   Every picture with a third dimension is built from the same three parts: a
-   scene (the window, which holds the perspective), a floor (the drawing, laid
-   out exactly as it would be flat, then tipped back), and blocks standing on
-   it. Height always means one thing within a picture and the picture says
-   what. Flat is the same scene seen from straight above, which is also how it
-   prints: `--depth` goes to 0 and every block lies in its footprint.
-
-   A block is the `cube` class, not `block`, which is Tailwind's display
-   utility: a class of that name restyled every element in the application
-   that used it.
-
-   Anything between the floor and a block that is not itself a block carries
-   `pass-3d`, or the depth stops there. Nothing on that way may set opacity, filter,
-   overflow, clip-path or a mask: any of them makes the browser flatten the
-   subtree into a picture, and the blocks fall into the floor. Dimming is done
-   on the faces for that reason. */
-
-.scene {
-  --depth: 1;
-  position: relative;
-}
-.scene[data-depth='flat'] {
-  --depth: 0;
-}
-
-.floor,
-.pass-3d {
-  transform-style: preserve-3d;
-}
-
-/* The platform the drawing sits on. Only in depth: flat, it would be a grey
-   rectangle behind a diagram that already has one. */
-.floor-plate {
-  position: absolute;
-  inset: -22px;
-  border-radius: 14px;
-  background-color: var(--floor);
-  background-image:
-    linear-gradient(var(--floor-grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--floor-grid) 1px, transparent 1px);
-  background-size: 24px 24px;
-  background-position: 10px 10px;
-  box-shadow:
-    0 0 0 1px var(--floor-edge),
-    0 30px 60px -30px var(--ground-shadow);
-  pointer-events: none;
-}
-.scene[data-depth='flat'] .floor-plate {
-  display: none;
-}
-
-.cube {
-  position: absolute;
-  transform-style: preserve-3d;
-  /* The face that is lit, before shading. Set per tone by whoever draws it. */
-  --block: var(--c-line-strong);
-  --lift: calc(var(--h) * var(--depth));
-  --dim: 1;
-  transition: --h 520ms var(--ease-out);
-  /* The box is only a footprint. What a reader sees and presses is its faces,
-     which stand somewhere else on the screen once the floor tips, so they take
-     the pointer and the click bubbles here. */
-  pointer-events: none;
-  background: transparent;
-  border: 0;
-  padding: 0;
-}
-.cube:focus-visible {
-  outline: none;
-}
-.cube > * {
-  pointer-events: auto;
-}
-
-.face {
-  position: absolute;
-  opacity: var(--dim);
-  transition: opacity 200ms;
-}
-.face-top {
-  inset: 0;
-  transform: translateZ(var(--lift));
-}
-.cube:focus-visible > .face-top {
-  outline: 2px solid var(--c-accent);
-  outline-offset: 2px;
-}
-.face-side {
-  pointer-events: none;
-}
-/* The four sides, each hinged on an edge of the footprint and swung up. The
-   near side takes the light; the two ends are in shade; the far side is only
-   ever seen through a gap and is shaded like the ends. */
-.face-s {
-  /* Folded up from inside the footprint about its near edge, rather than
-     down from outside it, so its own top is the top of the block and its
-     front faces the reader: words written on it read the right way up. */
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: var(--lift);
-  transform-origin: bottom;
-  transform: rotateX(-90deg);
-  background: color-mix(in oklab, var(--block), var(--shade-near));
-  overflow: hidden;
-}
-.face-n {
-  left: 0;
-  right: 0;
-  bottom: 100%;
-  height: var(--lift);
-  transform-origin: bottom;
-  transform: rotateX(-90deg);
-  background: color-mix(in oklab, var(--block), var(--shade-side));
-}
-.face-w {
-  top: 0;
-  bottom: 0;
-  right: 100%;
-  width: var(--lift);
-  transform-origin: right;
-  transform: rotateY(90deg);
-  background: color-mix(in oklab, var(--block), var(--shade-side));
-}
-.face-e {
-  top: 0;
-  bottom: 0;
-  left: 100%;
-  width: var(--lift);
-  transform-origin: left;
-  transform: rotateY(-90deg);
-  background: color-mix(in oklab, var(--block), var(--shade-side));
-}
-/* Its shadow on the floor, which is what makes a block look stood on
-   something rather than floating over it. */
-.face-shadow {
-  inset: 2px;
-  border-radius: 6px;
-  box-shadow: 0 0 calc(var(--lift) * 0.9) calc(var(--lift) * 0.15) var(--ground-shadow);
-  pointer-events: none;
-}
-.scene[data-depth='flat'] .face-side,
-.scene[data-depth='flat'] .face-shadow {
-  display: none;
-}
-
-/* A limit standing across a floor, such as what you said you could wait:
-   hinged on its line and swung up, glass rather than solid so what runs
-   through it can be seen doing so. Flat, it is the dashed line it was. */
-.limit-wall {
-  transform-origin: left;
-  transform: rotateY(-90deg);
-  background: linear-gradient(
-    90deg,
-    color-mix(in oklab, var(--c-strong) 14%, transparent),
-    color-mix(in oklab, var(--c-strong) 3%, transparent)
-  );
-  border-left: 1px dashed color-mix(in oklab, var(--c-strong) 60%, transparent);
-  pointer-events: none;
-}
-.scene[data-depth='flat'] .limit-wall {
-  transform: none;
-  width: 0 !important;
-  background: none;
-}
-
-/* A pile of things, counted on its side: one line per cube. */
-.face.face-s.pile-lines {
-  background-image: repeating-linear-gradient(to top, transparent 0 4px, rgb(0 0 0 / 0.32) 4px 5px);
-}
-
-/* The camera's controls. The same row on every picture with depth, in the
-   same corner, in the same order. */
-.scene-controls {
-  display: flex;
-  align-items: center;
-  gap: 0.125rem;
-  border-radius: var(--radius-control);
-  border: 1px solid var(--c-line);
-  background: color-mix(in oklab, var(--c-surface) 92%, transparent);
-  padding: 0.2rem;
-  box-shadow: var(--elev-1);
-}
-.scene-controls > .divider {
-  width: 1px;
-  align-self: stretch;
-  margin: 0.15rem 0.2rem;
-  background: var(--c-line);
-}
-
 /* Names in the 3D world are page text laid over the canvas. A halo in the
    page's own colour keeps them readable over whatever stands behind them. */
 .world-tag {
@@ -835,97 +626,12 @@ body {
   .plan-canvas-stage {
     position: relative !important;
     transform: none !important;
+    zoom: var(--print-zoom, 0.62);
   }
 
-  /* Paper is seen from straight above. */
-  .scene {
-    --depth: 0 !important;
-    perspective: none !important;
-  }
-  .scene-stage {
-    transform: none !important;
-  }
-  /* And it is the floor at life size and no taller: the room a scene keeps
-     for blocks standing up is room for nothing once they lie down. */
-  .scene:has(> .scene-stage) {
-    height: auto !important;
-  }
-  .scene-stage {
-    position: relative !important;
-    zoom: var(--print-zoom, 1);
-  }
-  .scene .floor {
-    transform: none !important;
-  }
-  /* A picture cut by a page break is two pictures of half a plan each. A
-     table is the one thing drawn on a floor that may break, between rows. */
-  .plan-canvas,
-  .scene:not(:has([role='table'])) {
+  /* A picture cut by a page break is two pictures of half a plan each. */
+  .plan-canvas {
     break-inside: avoid;
-  }
-  .face-side,
-  .face-shadow,
-  .floor-plate,
-  .scene-controls {
-    display: none !important;
-  }
-
-  /* A table drawn on a floor is set out by hand, row by row, and paper cannot
-     break a page between rows it did not lay out itself: rows ran into each
-     other at the break and a long label wrapped over the row below. On paper
-     it is laid out as the table its roles already say it is, so it flows,
-     breaks between rows and wraps a label inside its own cell. */
-  .scene:has([role='table']) {
-    height: auto !important;
-  }
-  .scene:has([role='table']) .scene-stage,
-  .scene:has([role='table']) .scene-stage > .floor {
-    position: static !important;
-    width: auto !important;
-    height: auto !important;
-  }
-  .scene [role='table'] {
-    position: static !important;
-    display: table;
-    border-collapse: collapse;
-  }
-  .scene [role='rowgroup'] {
-    display: table-row-group;
-  }
-  .scene [role='rowgroup'] > p {
-    position: static !important;
-    display: table-row;
-  }
-  .scene [role='row'] {
-    display: table-row;
-    break-inside: avoid;
-  }
-  .scene [role='columnheader'],
-  .scene [role='rowheader'],
-  .scene [role='cell'] {
-    display: table-cell;
-    position: relative !important;
-    left: auto !important;
-    top: auto !important;
-    width: auto !important;
-    height: auto !important;
-    padding: 3px 6px;
-    vertical-align: middle;
-    border-top: 1px solid var(--c-line);
-  }
-  .scene [role='table'] .cube,
-  .scene [role='cell'] > [aria-hidden]:not(.cell-mark) {
-    position: relative !important;
-    left: auto !important;
-    top: auto !important;
-    display: inline-block;
-    vertical-align: middle;
-    margin-right: 4px;
-  }
-  .scene [role='table'] .cell-mark {
-    inset: 1px !important;
-    width: auto !important;
-    height: auto !important;
   }
 
   a[href^='#']::after {

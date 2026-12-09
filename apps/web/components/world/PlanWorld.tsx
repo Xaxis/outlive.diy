@@ -2,7 +2,7 @@
 
 import { Component, useSyncExternalStore, type ReactNode } from 'react'
 import dynamic from 'next/dynamic'
-import { useDepth } from '@/components/scene/SceneControls.tsx'
+import { useDepth } from '@/lib/depth.ts'
 import { cn } from '@/lib/cn.ts'
 import type { WorldProps } from './World.tsx'
 

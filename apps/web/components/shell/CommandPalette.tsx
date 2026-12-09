@@ -124,7 +124,7 @@ function Palette({
       ],
       [
         'depth',
-        depth === '3d' ? 'Lay the pictures flat' : 'Stand the pictures up in depth',
+        depth === '3d' ? 'Show the plan as a diagram' : 'Show the plan in 3D',
         () => setDepth(depth === '3d' ? 'flat' : '3d'),
       ],
     ]

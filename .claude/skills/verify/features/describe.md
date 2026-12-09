@@ -6,10 +6,10 @@ Build a plan by its shape in one screen, or describe it step by step with templa
 
 ## Sub-features
 
-- builder: shape presets (one key, 2 of 3, 3 of 5, collaborative), "Is this already built?" (marks the building steps of the runbook done, never the gates), "If you die" (nobody, a successor, successor and executor), places, what-goes-where grid, live drawing, findings and failure matrix; "Create this plan".
+- builder: shape presets (one key, 2 of 3, 3 of 5, collaborative), "Is this already built?" (marks the building steps of the runbook done, never the gates), "If you die" (nobody, a successor, successor and executor), places, what-goes-where grid, the plan as a live 3D world, findings and what breaks it; "Create this plan".
 - describe in words: a sentence becomes a shape through Claude (see claude.md).
 - templates: each design step has a "Start from" row from `packages/core/src/model/presets.ts`; they only add, and are one undo.
-- step visual: "What goes where" grid, "Drawing" or "Hide"; the checks step shows "The year ahead" calendar instead.
+- step visual: "In 3D" (the plan as the same world What if draws, once there is a wallet), "What goes where" grid, "Diagram" or "Hide"; the checks step shows "The year ahead" calendar instead.
 - devices: maker and model dropdowns with "Other…" opening a text field; the name follows what it is ("Coinkite Coldcard Q") until the reader types their own in "Name, if you want one"; device shelf with maker bar.
 - keys: "Device it lives on" offers each device by what it is (`deviceChoiceLabel` in `lib/devices.ts`), with the reader's own name when they gave one.
 - choices: up to five short options render as buttons.

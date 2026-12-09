@@ -223,15 +223,17 @@ take, a reachable box is the failure, and painting their empty hands red tells
 the reader that good news is bad. Same rule as `World.unknownPlacementReachable`,
 applied to paint.
 
-**The map is the diagnosis, not a picture of it.** A click on a box takes it
+**What if is the diagnosis, not a picture of it.** A click on a thing takes it
 away and a second click puts it back; several can be gone at once, and every
-wallet's verdict sits on the drawing so the answer is where the click was. The
-worlds the engine enumerates are a strip above the drawing, which leaves the
-drawing the full width it needs to be read, and knockouts compose on top of
-the chosen world through `without`, never through a second evaluator. There
-used to be a stress test page listing every world without drawing any of them,
-then a list beside a drawing too narrow to read, where taking a thing away
-meant finding its world in the list. The composer's `onChange` runs from an
+wallet's verdict sits above the world so the answer is where the click was.
+The situations the engine enumerates are a list beside the world, grouped as
+the engine groups them, and the same list of things to take away is a row of
+toggles under it, so a keyboard has every action a pointer has. Knockouts
+compose on top of the chosen situation through `without`, never through a
+second evaluator. There used to be a stress test page listing every world
+without drawing any of them, then a strip of chips over a drawing with two
+click modes, a wallet picker and rows of buttons that came and went above
+it. The composer's `onChange` runs from an
 effect: pass it something stable, or every render wipes the knockouts.
 
 **A box moves up and down its column and never out of it.** The column a box
@@ -244,11 +246,12 @@ an arrow key both do it. The arrangement lives in the component and not in the
 plan file: where a box sits on a screen is not a fact about custody, and a plan
 handed to somebody else should arrive in the order the layout argues for.
 
-**A verdict is painted from one table.** The overview's matrix, the rail
-beside the map, the wallet standing, the compare diff and the landing page all show survives, no
-spare, unspendable or theirs to spend, and all of them take the word, the
-glyph and the colour from `apps/web/lib/verdict.ts`. The matrix is an index
-into the map and not a second answer: every cell is a scenario the engine
+**A verdict is painted from one table.** The world's safes, the verdicts
+above it, the situation list, the overview's "What breaks it", the wallet
+standing, the compare diff and the landing page all show survives, no spare,
+unspendable or theirs to spend, and all of them take the word, the glyph and
+the colour from `apps/web/lib/verdict.ts`. "What breaks it" is an index into
+What if and not a second answer: every line is a scenario the engine
 enumerated, and clicking one draws it. A summary that computed its own
 verdicts would be the second evaluator the engine exists to prevent.
 
@@ -269,33 +272,16 @@ stands in. The renderer is its own chunk, loaded only where a world is shown,
 and nothing it uses may fetch: the lighting is `RoomEnvironment`, built in code,
 and the names are page text laid over the canvas, not fonts loaded into it.
 
-**Pictures stand on a floor, and height means one thing.** The map, the
-failure matrix and the recovery chart are laid out flat, in pixels, exactly
-as they would be in two dimensions, then tipped back and turned with CSS
-transforms (`lib/scene.ts` is the arithmetic, `components/scene/` the parts).
-A block stands when whoever the world asks about can spend through it, lies
-flat when they cannot, and stands tallest and red when somebody else can:
-the same inversion as the colours, and on the matrix it comes from the one
-verdict table. Every block is still a named button, so tests, screen readers,
-the browser's agent and print read what the eye does, and nothing is added
-to what the page downloads. Flat is the same
-scene seen from above (`--depth: 0`), it is one preference for every picture,
-and it is how paper sees them. Three things will bite: the 3D class is `cube`
-because `block` is Tailwind's display utility, and a class of that name
-restyled every element using it; anything between the floor and a block
-needs `pass-3d`, and nothing on that path may set opacity, filter, overflow or
-a mask, or the blocks fall into the floor, which is why dimming goes through
-`--dim` on the faces; and a floor of rows read across faces square on
-(`SQUARE_CAMERA`), because a turn slopes every row by a whole row across the
-width between a label and its block. Anything that differs between flat and standing is
-chosen in CSS from `--depth`, never in script, because paper never tells the
-script it is paper: a stack chosen in script printed as every item on one
-footprint. A table drawn on a floor carries table roles, and on paper it is
-laid out as the table they describe, so it breaks between rows.
+**Depth is real or it is not there.** The world is WebGL with a camera, light
+and shadow; every other picture is flat and says so. Tipping flat cards back
+with CSS transforms was tried for every picture and read as skewed rather than
+solid, and it was removed. Anything that differs between the world and the
+diagram is chosen by one preference (`lib/depth.ts`), never per picture.
 
-**Motion on the diagram is news, not decoration.** A box pulses once when a
-new world flips its answer, and a traced chain flows towards the wallet only
-along dependencies that hold. Nothing else moves. Reduced motion removes the
+**Motion is news, not decoration.** A box pulses once when a new world flips
+its answer, a thing in the world sinks or lights when its answer changes, and
+light flows towards a wallet only along dependencies that hold. Nothing else
+moves. Reduced motion removes the
 movement and leaves the colour and dashes, which carry the same news.
 
 **Every recovery is measured against what the purpose page was told.** The

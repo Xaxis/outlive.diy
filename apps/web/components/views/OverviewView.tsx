@@ -9,13 +9,15 @@ import {
   indexPlan,
   checksDue,
   createVerification,
+  evaluateWallet,
   today,
+  verdictFor,
 } from '@outlive/core'
 import { MEASURE, Card, Panel, SectionHeading, ViewHeader } from '@/components/ui/Surface.tsx'
 import { DiagramOmissions, PlanDiagram } from '@/components/graph/PlanDiagram.tsx'
 import { WalletStanding } from '@/components/graph/WalletStanding.tsx'
-import { FailureMatrix } from '@/components/graph/FailureMatrix.tsx'
-import { PlaceField } from '@/components/graph/PlaceField.tsx'
+import { WhatBreaks } from '@/components/graph/WhatBreaks.tsx'
+import { PlanWorld } from '@/components/world/PlanWorld.tsx'
 import { ImproveButton } from '@/components/findings/ImproveButton.tsx'
 import { AskClaude } from '@/components/ai/AskClaude.tsx'
 import { NextMove } from '@/components/findings/NextMove.tsx'
@@ -41,7 +43,10 @@ export function OverviewView() {
   const index = useMemo(() => (plan ? indexPlan(plan) : null), [plan])
   const world = useMemo(() => (plan ? baseWorld(plan) : null), [plan])
   const graph = useMemo(
-    () => (plan && world && plan.wallets.length > 0 ? buildGraph(plan, world) : null),
+    () =>
+      plan && world && plan.wallets.length > 0
+        ? buildGraph(plan, world, { includePeople: true })
+        : null,
     [plan, world]
   )
 
@@ -183,6 +188,13 @@ export function OverviewView() {
     </Panel>
   )
 
+  const verdicts = new Map(
+    plan.wallets.map((wallet) => [
+      wallet.id,
+      verdictFor('availability', evaluateWallet(plan, wallet, world)),
+    ])
+  )
+
   return (
     <div className={MEASURE.wide}>
       <ViewHeader
@@ -203,30 +215,43 @@ export function OverviewView() {
         }
       />
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,20rem)]">
-        <div className="space-y-4">
-          <Panel className="p-4">
-            <SectionHeading
-              title="Where each wallet stands today"
-              hint="With nothing wrong, everything in reach, and how long getting there would take."
-            />
-            {plan.wallets.length === 0 ? (
-              <p className="text-sm text-muted">
-                No wallets described yet.{' '}
-                <a href={href('design', 'wallets')} className="link">
-                  Add one
-                </a>
-                .
-              </p>
-            ) : (
-              <WalletStanding
-                plan={plan}
-                world={world}
-                onSelect={() => navigate({ view: 'map', section: null })}
-              />
-            )}
-          </Panel>
+      {/* The plan itself, first: what is where, what each wallet needs, and
+          whether each one opens today. Anything pressed in it opens the What
+          if page, where taking things away is the point. */}
+      {graph ? (
+        <section aria-label="Your plan as it stands" className="mb-5">
+          <PlanWorld
+            plan={plan}
+            graph={graph}
+            verdicts={verdicts}
+            onSelectNode={() => navigate({ view: 'map', section: null })}
+            height="min(60vh, 34rem, 100vw)"
+            label={`${plan.name}, as it stands: every place, what is kept there, and the wallets that depend on it.`}
+            fallback={
+              <Panel className="p-4">
+                <PlanDiagram
+                  graph={graph}
+                  height="30rem"
+                  onSelect={() => navigate({ view: 'map', section: null })}
+                />
+                <DiagramOmissions graph={graph} />
+              </Panel>
+            }
+          />
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 no-print">
+            <p className="text-xs text-faint">
+              Drag to turn it. Anything you press opens What if, where you can take it away.
+            </p>
+            <a href={href('map')} className="chip no-underline hover:border-line-strong">
+              What if
+              <ArrowUpRight className="size-3" aria-hidden />
+            </a>
+          </div>
+        </section>
+      ) : null}
 
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,21rem)]">
+        <div className="space-y-4">
           {/* The plan ran ahead of the world: say so above the next move,
               which would otherwise suggest a fourth change before the first
               three have been made. */}
@@ -261,6 +286,7 @@ export function OverviewView() {
           <Panel className="p-4">
             <SectionHeading
               title="What to deal with first"
+              hint="No score. The worst, first."
               actions={
                 <a href={href('findings')} className="chip no-underline hover:border-line-strong">
                   all {report.findings.length}
@@ -268,12 +294,13 @@ export function OverviewView() {
                 </a>
               }
             />
+            <SeverityBar counts={report.counts} />
             {top.length === 0 ? (
-              <p className="text-sm text-muted">
+              <p className="mt-3 text-sm text-muted">
                 Nothing found. Read the staleness section before believing it.
               </p>
             ) : (
-              <ul className="space-y-2">
+              <ul className="mt-3 space-y-2">
                 {top.map((finding) => (
                   <li key={finding.id}>
                     <button
@@ -282,7 +309,7 @@ export function OverviewView() {
                       className="flex w-full items-start gap-2.5 text-left"
                     >
                       <SeverityDot severity={finding.severity} className="mt-[0.45rem]" />
-                      <span className="min-w-0 text-sm leading-snug text-body">
+                      <span className="min-w-0 text-sm leading-snug text-body hover:text-strong">
                         {finding.title}
                       </span>
                     </button>
@@ -295,10 +322,10 @@ export function OverviewView() {
           {plan.wallets.length > 0 && results.length > 0 ? (
             <Panel className="p-4">
               <SectionHeading
-                title="Every way it fails"
-                hint="Each world the engine builds, against each wallet. A wallet that can still be spent stands; one that cannot lies flat. A trench down one column is one wallet everything reaches; a row lying flat is one event that takes everything."
+                title="What breaks it"
+                hint="The situations that cost a wallet, worst first. Each one opens in What if."
               />
-              <FailureMatrix
+              <WhatBreaks
                 results={results}
                 wallets={plan.wallets}
                 onPick={(id) => navigate({ view: 'map', section: id })}
@@ -306,15 +333,27 @@ export function OverviewView() {
             </Panel>
           ) : null}
 
-          {plan.locations.length > 0 ? (
-            <Panel className="p-4">
-              <SectionHeading
-                title="Where everything is"
-                hint="A fire asks what is in a room, not what a wallet needs. Each place is a plot with what it holds stacked on it, and places you said fail together share a platform."
+          <Panel className="p-4">
+            <SectionHeading
+              title="Where each wallet stands today"
+              hint="With nothing wrong, everything in reach, and how long getting there would take."
+            />
+            {plan.wallets.length === 0 ? (
+              <p className="text-sm text-muted">
+                No wallets described yet.{' '}
+                <a href={href('design', 'wallets')} className="link">
+                  Add one
+                </a>
+                .
+              </p>
+            ) : (
+              <WalletStanding
+                plan={plan}
+                world={world}
+                onSelect={() => navigate({ view: 'map', section: null })}
               />
-              <PlaceField plan={plan} />
-            </Panel>
-          ) : null}
+            )}
+          </Panel>
 
           <Panel className="p-4">
             <SectionHeading
@@ -334,11 +373,6 @@ export function OverviewView() {
         </div>
 
         <div className="space-y-4">
-          <Panel className="p-4">
-            <SectionHeading title="Findings" hint="No score. Just the list." />
-            <SeverityBar counts={report.counts} />
-          </Panel>
-
           {checks(overdue.length > 0 ? 'hidden lg:block' : '')}
 
           <Panel className="p-4">
@@ -374,30 +408,6 @@ export function OverviewView() {
           </Panel>
         </div>
       </div>
-
-      {/* The shape of the thing. Full width, and outside the two-column grid,
-          because half a column is not enough to draw a plan at a size anybody
-          can read and the fallback is a picture with its last columns cut off. */}
-      {graph ? (
-        <Panel className="mt-4 p-4">
-          <SectionHeading
-            title="What it rests on"
-            hint="A chain of dependencies ending in physical places. The map takes one thing away and redraws it."
-            actions={
-              <a href={href('map')} className="chip no-underline hover:border-line-strong">
-                open the map
-                <ArrowUpRight className="size-3" aria-hidden />
-              </a>
-            }
-          />
-          <PlanDiagram
-            graph={graph}
-            height="30rem"
-            onSelect={() => navigate({ view: 'map', section: null })}
-          />
-          <DiagramOmissions graph={graph} />
-        </Panel>
-      ) : null}
     </div>
   )
 }

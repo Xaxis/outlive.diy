@@ -32,7 +32,8 @@ import { Button } from '@/components/ui/Button.tsx'
 import { Segmented } from '@/components/ui/Field.tsx'
 import { MEASURE, Panel, ViewHeader } from '@/components/ui/Surface.tsx'
 import { PlanDiagram } from '@/components/graph/PlanDiagram.tsx'
-import { FailureMatrix } from '@/components/graph/FailureMatrix.tsx'
+import { WhatBreaks } from '@/components/graph/WhatBreaks.tsx'
+import { PlanWorld } from '@/components/world/PlanWorld.tsx'
 import { SeverityBar, SeverityDot } from '@/components/ui/Severity.tsx'
 import { useStore } from '@/lib/store.ts'
 import { navigateTo } from '@/lib/router.ts'
@@ -542,7 +543,13 @@ export function BuildView() {
               <h2 className="text-sm font-semibold text-strong">What the analysis says, live</h2>
               <SeverityBar counts={report.counts} />
             </div>
-            <PlanDiagram graph={graph} height="20rem" overview />
+            <PlanWorld
+              plan={plan}
+              graph={graph}
+              height="22rem"
+              label="The plan being built, as a world: every place, what is kept there, and the wallets that depend on it."
+              fallback={<PlanDiagram graph={graph} height="20rem" overview />}
+            />
             {top.length > 0 ? (
               <ul className="mt-3 space-y-1.5" aria-live="polite">
                 {top.map((finding) => (
@@ -558,8 +565,8 @@ export function BuildView() {
             ) : null}
           </Panel>
           <Panel className="p-4">
-            <h2 className="mb-3 text-sm font-semibold text-strong">Every way it fails</h2>
-            <FailureMatrix results={results} wallets={plan.wallets} />
+            <h2 className="mb-3 text-sm font-semibold text-strong">What breaks it</h2>
+            <WhatBreaks results={results} wallets={plan.wallets} />
           </Panel>
         </div>
       </div>

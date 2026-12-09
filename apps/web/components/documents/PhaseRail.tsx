@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { ArrowDown } from 'lucide-react'
 import { PHASE_TITLE, type Runbook, type RunbookPhase, type RunbookStep } from '@outlive/core'
 import { cn } from '@/lib/cn.ts'
-import { StepCubes } from '@/components/scene/StepCubes.tsx'
+import { StepStrip } from '@/components/ui/StepStrip.tsx'
 
 export const phaseAnchor = (phase: RunbookPhase) => `phase-${phase}`
 export const stepAnchor = (step: RunbookStep) => `step-${step.id}`
@@ -76,7 +76,7 @@ export function PhaseRail({
                 title={`${PHASE_TITLE[group.phase]}: ${finished} of ${group.steps.length} done`}
                 className="group block w-full text-left"
               >
-                <StepCubes
+                <StepStrip
                   steps={group.steps.map((step) => ({
                     key: step.id,
                     state: done(step) ? 'done' : step.gate ? 'gate' : 'open',

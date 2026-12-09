@@ -7,10 +7,9 @@ What breaks, what to do about it, and the map where things are taken away.
 ## Sub-features
 
 - next move: the overview names the single change that closes most without opening anything critical; "Apply this change" applies it; the toast's Undo (or Cmd-Z) undoes, and the toast reads "Closed N." or "Closed N, opened M.".
-- every way it fails: overview matrix of worlds by wallets, drawn as blocks on a floor (standing: spendable; flat: unspendable; tallest red: somebody else can spend); a block opens that world on the map.
-- where everything is: overview panel (and "By place" on a design step) drawing each place as a plot with what it holds stacked on it; places sharing a disaster group share a platform; pressing a plot opens `#/map/location-lost:<id>`.
+- overview: the plan as a 3D world first (anything pressed opens What if), then your next move, what to deal with first (severity counts and the worst four), "What breaks it" (alarming situations worst first, each line opening `#/map/<scenario id>`), where each wallet stands, Ask Claude; checks due and documents beside them.
 - checks due: "Checks due" lists never-done checks (plain circle, "not done yet") and late ones (warning, "N days overdue"), each with "Done today". "Fix all in a draft" is hidden when the next-move search finds nothing.
-- findings field: under the severity chips on `#/findings`, a floor of piles, a column per category and a row per severity, one cube per finding; a pile ("Loss at Critical: 2") narrows to both, a column name to the category, and the line under it says "Showing N of M".
+- findings field: under the severity chips on `#/findings`, a flat grid of counts, a column per category and a row per severity, shaded by how many; a cell ("Loss at Critical: 2") narrows to both, a column name to the category, and the line under it says "Showing N of M". On a phone the kinds run down the side.
 - fixes: an open finding lists changes found by trying them (`packages/core/src/fixes`), with Apply; records say "Record it".
 - fix all in a draft: applies every structural fix to a draft and opens compare.
 - finding picture: an open finding draws its world with its subjects tagged "this".

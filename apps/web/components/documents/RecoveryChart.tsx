@@ -4,18 +4,9 @@ import { useMemo, useState } from 'react'
 import { LockOpen, TriangleAlert, X } from 'lucide-react'
 import { describeDuration, describeTolerance, type RecoveryRoute } from '@outlive/core'
 import { cn } from '@/lib/cn.ts'
-import { useNarrow } from '@/lib/narrow.ts'
-import { SQUARE_CAMERA } from '@/lib/scene.ts'
-import { Scene } from '@/components/scene/Scene.tsx'
-import { Faces, blockStyle } from '@/components/scene/Faces.tsx'
 
 /**
  * Every recovery route against the time you said you could wait.
- *
- * Laid on a floor: each route that recovers is a bar standing on it, as long
- * as the route takes, and what you said you could wait stands across all of
- * them as a wall. A bar that runs through the wall is a route that takes
- * longer than you said you could bear, which is visible from any angle.
  *
  * The purpose page asks how long you could go without being able to move
  * coins, and the implication beside it names the single slowest route. That is
@@ -35,19 +26,6 @@ import { Faces, blockStyle } from '@/components/scene/Faces.tsx'
  */
 
 const DAY_MINUTES = 24 * 60
-
-/** The floor, in floor pixels. */
-const LABEL = 220
-const TRACK = 560
-const NARROW_TRACK = 330
-const AXIS = 40
-const ROW = 26
-const BAR = 14
-const LABEL_LINE = 18
-/** How tall a route that recovers stands: every one the same, because it is there or it is not. */
-const STAND = 9
-/** How tall the tolerance stands, above every bar. */
-const WALL = 30
 
 /**
  * The order recovery routes are read in, here and in the list under the chart:
@@ -108,18 +86,8 @@ export function RecoveryChart({
 
   const longest = Math.max(1, toleranceDays, ...rows.map((row) => row.span))
   const max = longest * 1.08
+  const at = (days: number) => `${(days / max) * 100}%`
   const toleranceShown = toleranceDays > 0
-
-  // The floor. On a phone each label sits above its bar at the full width,
-  // because a label column beside the bars cut every route's name off where
-  // it said what happened.
-  const narrow = useNarrow()
-  const trackLeft = narrow ? 0 : LABEL
-  const track = narrow ? NARROW_TRACK : TRACK
-  const floorWidth = trackLeft + track
-  const rowDepth = ROW + (narrow ? LABEL_LINE : 0)
-  const floorHeight = AXIS + rows.length * rowDepth + 4
-  const x = (days: number) => (days / max) * track
 
   const ticks = useMemo(() => {
     const step = niceStep(max)
@@ -146,46 +114,39 @@ export function RecoveryChart({
         </span>
       </figcaption>
 
-      <Scene
-        width={floorWidth}
-        height={floorHeight}
-        lift={WALL}
-        label="Each recovery route as a bar on one scale of days, with what you said you could wait standing as a wall across all of them. A route with no recovery has no bar."
-        // Turned enough that the wall is seen as a wall. Each label touches its
-        // bar, so the slope a turn gives a row does not separate them. Not on
-        // a phone, where a turned floor of rows is narrowed by its own
-        // diagonal to a size nobody reads.
-        camera={narrow ? SQUARE_CAMERA : { tilt: 38, spin: -14 }}
-        maxScale={1.1}
-      >
-        {/* The scale, written on the floor above the rows. */}
-        {ticks.map((tick) => (
-          <span
-            key={tick}
-            aria-hidden
-            className={cn(
-              'mono absolute text-[0.625rem] tabular-nums text-faint',
-              tick === 0 ? '' : '-translate-x-1/2'
-            )}
-            style={{ left: trackLeft + x(tick), top: 4 }}
-          >
-            {tick === 0 ? '0' : `${tick}d`}
-          </span>
-        ))}
-        {ticks.slice(1).map((tick) => (
-          <span
-            key={`line-${tick}`}
-            aria-hidden
-            className="absolute w-px bg-line"
-            style={{ left: trackLeft + x(tick), top: AXIS, height: floorHeight - AXIS }}
-          />
-        ))}
+      {/* On a phone each label sits above its bar at full width, because an
+          eight-rem column cut every route's name off where it said what
+          happened. */}
+      <div className="grid grid-cols-[minmax(0,13rem)_minmax(0,1fr)] gap-x-3 max-sm:grid-cols-[minmax(0,1fr)]">
+        {/* The axis, above the bars so it is read before them. */}
+        <span className="max-sm:hidden" />
+        <div className="relative mb-1 mt-4 h-4 text-[0.625rem] text-faint" aria-hidden>
+          {ticks.map((tick) => (
+            <span
+              key={tick}
+              className="mono absolute -translate-x-1/2 tabular-nums first:translate-x-0"
+              style={{ left: at(tick) }}
+            >
+              {tick === 0 ? '0' : `${tick}d`}
+            </span>
+          ))}
+          {toleranceShown ? (
+            <span
+              className={cn(
+                'absolute -top-4 whitespace-nowrap rounded bg-surface px-1 text-[0.625rem] font-medium text-body',
+                // Anchored by its right edge when the line is near the end of
+                // the scale, or it runs off the chart on a narrow screen.
+                toleranceDays / max > 0.6 ? '-translate-x-full' : '-translate-x-1/2'
+              )}
+              style={{ left: at(toleranceDays) }}
+            >
+              you: {describeTolerance(toleranceDays).replace(/^within /, '')}
+            </span>
+          ) : null}
+        </div>
 
-        {rows.map((row, index) => {
+        {rows.map((row) => {
           const lit = hover === row.route.scenarioId
-          const top = AXIS + index * rowDepth
-          // Inside the row, which is itself placed on the floor.
-          const barTop = (narrow ? LABEL_LINE : 0) + (ROW - BAR) / 2
           return (
             <button
               key={row.route.scenarioId}
@@ -196,126 +157,91 @@ export function RecoveryChart({
               onFocus={() => setHover(row.route.scenarioId)}
               onBlur={() => setHover(null)}
               className={cn(
-                'pass-3d absolute rounded-[6px] text-left transition-colors',
+                'col-span-2 grid grid-cols-subgrid items-center rounded-[6px] py-[3px] text-left transition-[background-color,opacity] max-sm:col-span-1 max-sm:gap-y-0.5 max-sm:py-1.5',
                 // The hovered row lights up and the rest stay as they are:
                 // fading them took their labels under 4.5:1.
                 lit && 'bg-[rgb(var(--tint)/0.07)]'
               )}
-              style={{ left: 0, top, width: floorWidth, height: rowDepth - 2 }}
               aria-label={`${row.route.title}: ${label(row)}`}
             >
               <span
                 className={cn(
-                  'absolute truncate px-1.5 text-[0.78rem]',
-                  // Ended against the start of its bar, so a turned floor,
-                  // which slopes every row, cannot separate the two.
-                  !narrow && 'text-right',
+                  'truncate pl-1 text-[0.78rem] max-sm:whitespace-normal',
                   lit ? 'text-strong' : 'text-body'
                 )}
-                style={
-                  narrow
-                    ? { left: 0, top: 2, width: floorWidth, lineHeight: `${LABEL_LINE}px` }
-                    : { left: 0, top: 0, width: trackLeft - 10, lineHeight: `${rowDepth - 2}px` }
-                }
               >
                 {row.route.title}
               </span>
-              {!row.route.possible ? (
-                <span
-                  className="absolute flex items-center gap-1 whitespace-nowrap text-[0.6875rem] font-medium text-critical"
-                  style={{ left: trackLeft, top: barTop, height: BAR }}
-                >
-                  <X className="size-3.5" strokeWidth={2.5} aria-hidden />
-                  no route
-                  {row.route.exposedWalletIds.length > 0 ? (
-                    <>
-                      <LockOpen className="ml-1.5 size-3" aria-hidden />
-                      <span className="max-sm:hidden">and somebody else can spend</span>
-                    </>
-                  ) : null}
-                </span>
-              ) : (
-                <>
-                  {row.waitDays > 0 ? (
-                    <span
-                      className="cube"
-                      style={blockStyle({
-                        stand: STAND,
-                        colour: 'var(--c-medium)',
-                        left: trackLeft,
-                        top: barTop,
-                        width: Math.max(2, x(row.waitDays)),
-                        height: BAR,
-                      })}
-                    >
-                      <Faces className="rounded-l-[3px] bg-[color-mix(in_oklab,var(--c-medium)_80%,var(--c-raised))]" />
-                    </span>
-                  ) : null}
+              <span className="relative block h-5">
+                {/* Grid lines sit behind every row so the eye can run down a
+                    column without an axis at the bottom as well. */}
+                {ticks.slice(1).map((tick) => (
                   <span
-                    className="cube"
-                    style={blockStyle({
-                      stand: STAND,
-                      colour: 'var(--c-accent)',
-                      left: trackLeft + x(row.waitDays),
-                      top: barTop,
-                      width: Math.max(3, x(row.span) - x(row.waitDays)),
-                      height: BAR,
-                    })}
-                  >
-                    <Faces
-                      className={cn(
-                        'rounded-r-[3px] bg-[color-mix(in_oklab,var(--c-accent)_80%,var(--c-raised))]',
-                        row.waitDays === 0 && 'rounded-l-[3px]',
-                        row.floor && 'border-r-2 border-dashed border-strong'
-                      )}
-                    />
-                  </span>
+                    key={tick}
+                    aria-hidden
+                    className="absolute inset-y-0 w-px bg-line"
+                    style={{ left: at(tick) }}
+                  />
+                ))}
+                {toleranceShown ? (
                   <span
-                    className={cn(
-                      'absolute flex items-center gap-1 whitespace-nowrap text-[0.6875rem]',
-                      row.over ? 'font-medium text-medium' : 'text-faint'
-                    )}
-                    style={{ left: trackLeft + x(row.span) + 6, top: barTop, height: BAR }}
-                  >
+                    aria-hidden
+                    className="absolute -inset-y-[3px] w-0 border-l border-dashed border-strong/60"
+                    style={{ left: at(toleranceDays) }}
+                  />
+                ) : null}
+                {!row.route.possible ? (
+                  <span className="absolute inset-y-0 left-0 flex items-center gap-1 whitespace-nowrap text-[0.6875rem] font-medium text-critical">
+                    <X className="size-3.5" strokeWidth={2.5} aria-hidden />
+                    no route
                     {row.route.exposedWalletIds.length > 0 ? (
-                      <LockOpen className="size-3 text-critical" aria-hidden />
+                      <>
+                        <LockOpen className="ml-1.5 size-3" aria-hidden />
+                        <span className="max-sm:hidden">and somebody else can spend</span>
+                      </>
                     ) : null}
-                    {row.over ? <TriangleAlert className="size-3" aria-hidden /> : null}
-                    {short(row)}
                   </span>
-                </>
-              )}
+                ) : (
+                  <span
+                    className="absolute inset-y-[4px] left-0 flex items-center"
+                    style={{ width: '100%' }}
+                  >
+                    <span
+                      className="flex h-full overflow-hidden rounded-[3px]"
+                      style={{ width: `max(4px, ${at(row.span)})` }}
+                    >
+                      {row.waitDays > 0 ? (
+                        <span
+                          className="recovery-bar h-full bg-medium/75"
+                          style={{ width: `${(row.waitDays / Math.max(row.span, 1e-9)) * 100}%` }}
+                        />
+                      ) : null}
+                      <span
+                        className={cn(
+                          'recovery-bar h-full flex-1 bg-accent/75',
+                          row.floor && 'border-r-2 border-dashed border-strong'
+                        )}
+                      />
+                    </span>
+                    <span
+                      className={cn(
+                        'ml-1.5 flex flex-none items-center gap-1 whitespace-nowrap text-[0.6875rem]',
+                        row.over ? 'font-medium text-medium' : 'text-faint'
+                      )}
+                    >
+                      {row.route.exposedWalletIds.length > 0 ? (
+                        <LockOpen className="size-3 text-critical" aria-hidden />
+                      ) : null}
+                      {row.over ? <TriangleAlert className="size-3" aria-hidden /> : null}
+                      {short(row)}
+                    </span>
+                  </span>
+                )}
+              </span>
             </button>
           )
         })}
-
-        {/* What you said you could wait, standing across every route as a
-            wall. A bar that goes through it is a route that takes longer. */}
-        {toleranceShown ? (
-          <>
-            <span
-              aria-hidden
-              className="limit-wall absolute"
-              style={{
-                left: trackLeft + x(toleranceDays),
-                top: AXIS - 4,
-                width: WALL,
-                height: floorHeight - AXIS + 4,
-              }}
-            />
-            <span
-              aria-hidden
-              className={cn(
-                'absolute whitespace-nowrap rounded bg-surface px-1 text-[0.625rem] font-medium text-body',
-                toleranceDays / max > 0.6 ? '-translate-x-full' : '-translate-x-1/2'
-              )}
-              style={{ left: trackLeft + x(toleranceDays), top: 16 }}
-            >
-              you: {describeTolerance(toleranceDays).replace(/^within /, '')}
-            </span>
-          </>
-        ) : null}
-      </Scene>
+      </div>
 
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line pt-3 text-[0.6875rem] text-muted">
         <span className="flex items-center gap-1.5">
