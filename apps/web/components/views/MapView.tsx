@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Eraser, Maximize2, Minimize2, MousePointerClick, RotateCcw, X } from 'lucide-react'
+import { Eraser, Maximize2, Minimize2, MousePointerClick, RotateCcw } from 'lucide-react'
 import {
   buildGraph,
   evaluateWallet,
@@ -21,6 +21,7 @@ import {
   PlanDiagram,
 } from '@/components/graph/PlanDiagram.tsx'
 import { TODAY, useLens } from '@/components/graph/Lens.tsx'
+import { PlanWorld } from '@/components/world/PlanWorld.tsx'
 import { NodeDetail } from '@/components/graph/NodeDetail.tsx'
 import { WalletStanding } from '@/components/graph/WalletStanding.tsx'
 import { CustomScenario } from '@/components/scenarios/CustomScenario.tsx'
@@ -79,7 +80,6 @@ export function MapView() {
   const [route] = useRoute()
   const lens = useLens(plan, route.section)
   const [composed, setComposed] = useState<World | null>(null)
-  const [walletId, setWalletId] = useState<string | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [mode, setMode] = useState<'remove' | 'inspect'>('remove')
   const [knocked, setKnocked] = useState<Knockout[]>([])
@@ -111,9 +111,11 @@ export function MapView() {
     }
   }, [start, knocked])
 
-  const graph = useMemo(
-    () => (plan && world ? buildGraph(plan, world, { walletId }) : null),
-    [plan, world, walletId]
+  const graph = useMemo(() => (plan && world ? buildGraph(plan, world) : null), [plan, world])
+  // The world shows who can open what as well, so it asks for the people.
+  const worldGraph = useMemo(
+    () => (plan && world ? buildGraph(plan, world, { includePeople: true }) : null),
+    [plan, world]
   )
   const selected = graph?.nodes.find((node) => node.id === selectedId) ?? null
   const byScenario = useMemo(
@@ -217,7 +219,11 @@ export function MapView() {
   if (plan.locations.length === 0 || plan.keys.length === 0) {
     return (
       <div className={MEASURE.wide}>
-        <ViewHeader eyebrow="Diagnosis" title="Map" question="What this plan rests on." />
+        <ViewHeader
+          eyebrow="What could go wrong"
+          title="What if"
+          question="What this plan rests on, and what happens when part of it is gone."
+        />
         <NothingYet what="there is nothing to draw: the map needs at least one place and one key." />
       </div>
     )
@@ -232,8 +238,9 @@ export function MapView() {
     const node = graph?.nodes.find((entry) => entry.id === id)
     if (!node) return
     const gone = removal(node)
+    // A wallet or a path explains itself in either mode: there is nothing to
+    // take away, and asking why is what a click on one means.
     if (mode === 'inspect' || !gone) {
-      setMode('inspect')
       setSelectedId(id === selectedId ? null : id)
       return
     }
@@ -301,272 +308,277 @@ export function MapView() {
           .join(', ')}.`
       : lens.caption
 
-  const worlds = lens.groups.flatMap((group) =>
-    group.scenarios.filter(
-      (scenario) =>
-        filter === 'all' || scenario.id === lensId || byScenario.get(scenario.id)?.alarming === true
-    )
+  const shown = (scenario: { id: string }) =>
+    filter === 'all' || scenario.id === lensId || byScenario.get(scenario.id)?.alarming === true
+  const groups = lens.groups
+    .map((group) => ({ ...group, scenarios: group.scenarios.filter(shown) }))
+    .filter((group) => group.scenarios.length > 0)
+  const asItStands = !composed && knocked.length === 0 && lensId === TODAY
+
+  const verdictList = (
+    <ul
+      className="flex flex-wrap gap-1.5"
+      aria-live="polite"
+      aria-label="What happens to each wallet"
+    >
+      {verdicts.map(({ wallet, availability, verdict }) => {
+        const style = VERDICT[verdict]
+        const Icon = style.icon
+        const path =
+          availability.paths.find((entry) => entry.pathId === availability.viaPathId) ??
+          availability.paths[0]
+        return (
+          <li
+            key={wallet.id}
+            // The tint and the icon carry the verdict; the words are in the
+            // text ramp, because coloured text on its own tint falls under
+            // 4.5:1 in the light theme.
+            className={cn(
+              'flex items-center gap-2 rounded-[var(--radius-control)] border px-2.5 py-1.5 text-sm text-strong transition-colors duration-300',
+              style.cell
+            )}
+          >
+            <Icon className={cn('size-4', style.ink)} strokeWidth={2.5} aria-hidden />
+            <span className="font-medium">{wallet.label}</span>
+            <span className="font-medium">{style.label}</span>
+            {path ? (
+              // In words, because "1/2" reads as a score and not as one key
+              // in reach of the two it takes.
+              <span className="text-[0.6875rem] text-body">
+                {path.availableKeyIds.length} in reach, {path.threshold} needed
+              </span>
+            ) : null}
+          </li>
+        )
+      })}
+    </ul>
   )
 
   return (
     <div className={MEASURE.wide}>
       <ViewHeader
-        eyebrow="Diagnosis"
-        title="Map"
-        question="Click anything to take it away and watch what stops working. Click it again to put it back."
+        eyebrow="What could go wrong"
+        title="What if"
+        question="Choose something that could happen, or take anything away yourself, and see which wallets can still be opened."
       />
 
-      <div className="mb-3 flex items-center gap-2 no-print">
-        <Segmented
-          value={filter}
-          onChange={setFilter}
-          className="flex-none"
-          options={[
-            { value: 'bad', label: 'What breaks' },
-            { value: 'all', label: `All ${order.length - 1}` },
-          ]}
-        />
-        <div
-          ref={strip}
-          role="group"
-          aria-label="Worlds"
-          // Faded at both ends, so a chip cut by the edge reads as more to
-          // scroll to rather than as a label with its first letters missing.
-          className="relative flex min-w-0 flex-1 gap-1.5 overflow-x-auto px-3 pb-1 [mask-image:linear-gradient(to_right,transparent,black_0.75rem,black_calc(100%-1.5rem),transparent)]"
-        >
-          <WorldChip
-            label="As it stands"
-            active={!composed && knocked.length === 0 && lensId === TODAY}
-            onClick={() => pickWorld(TODAY)}
-          />
-          {worlds.map((scenario) => (
-            <WorldChip
-              key={scenario.id}
-              label={scenario.label}
-              active={!composed && lensId === scenario.id}
-              verdicts={byScenario.get(scenario.id)?.wallets.map((outcome) => ({
-                verdict: outcome.verdict,
-                wallet:
-                  plan.wallets.find((wallet) => wallet.id === outcome.walletId)?.label ??
-                  'A wallet',
-              }))}
-              onClick={() => pickWorld(scenario.id)}
-            />
-          ))}
-        </div>
-      </div>
-
-      <div
-        className={cn(
-          full ? 'fixed inset-0 z-50 flex flex-col overflow-hidden bg-canvas p-3' : 'relative'
-        )}
-      >
-        <div className="mb-2 flex flex-wrap items-center gap-2 no-print">
-          <p className="min-w-[12rem] flex-1 text-sm text-body">{caption}</p>
-          <Segmented
-            value={mode}
-            onChange={setMode}
-            options={[
-              { value: 'remove', label: 'Click removes' },
-              { value: 'inspect', label: 'Click explains' },
-            ]}
-          />
-          <select
-            aria-label="Narrow to one wallet"
-            className="select w-auto max-w-[10rem] py-1 text-xs"
-            value={walletId ?? ''}
-            onChange={(event) => setWalletId(event.target.value || null)}
-          >
-            <option value="">Every wallet</option>
-            {plan.wallets.map((wallet) => (
-              <option key={wallet.id} value={wallet.id}>
-                {wallet.label}
-              </option>
-            ))}
-          </select>
-          <button
-            type="button"
-            onClick={() => setFull((value) => !value)}
-            aria-label={full ? 'Leave full screen' : 'Full screen'}
-            title={full ? 'Leave full screen (Esc)' : 'Full screen'}
-            className="flex size-8 items-center justify-center rounded-[var(--radius-control)] border border-line text-muted hover:border-line-strong hover:text-strong"
-          >
-            {full ? (
-              <Minimize2 className="size-4" aria-hidden />
-            ) : (
-              <Maximize2 className="size-4" aria-hidden />
-            )}
-          </button>
-        </div>
-
-        {/* The answer to every click, where the click was. */}
-        <ul
-          className="mb-2 flex flex-wrap gap-1.5"
-          aria-live="polite"
-          aria-label="What happens to each wallet"
-        >
-          {verdicts.map(({ wallet, availability, verdict }) => {
-            const style = VERDICT[verdict]
-            const Icon = style.icon
-            const path =
-              availability.paths.find((entry) => entry.pathId === availability.viaPathId) ??
-              availability.paths[0]
-            return (
-              <li
-                key={wallet.id}
-                // The tint and the icon carry the verdict; the words are in
-                // the text ramp, because coloured text on its own tint falls
-                // under 4.5:1 in the light theme.
-                className={cn(
-                  'flex items-center gap-2 rounded-[var(--radius-control)] border px-2.5 py-1.5 text-sm transition-colors duration-300',
-                  style.cell,
-                  'text-strong'
-                )}
-              >
-                <Icon className={cn('size-4', style.ink)} strokeWidth={2.5} aria-hidden />
-                <span className="font-medium">{wallet.label}</span>
-                <span className="font-medium">{style.label}</span>
-                {path ? (
-                  // In words, because "1/2" reads as a score and not as one
-                  // key in reach of the two it takes.
-                  <span className="text-[0.6875rem] text-body">
-                    {path.availableKeyIds.length} in reach, {path.threshold} needed
-                  </span>
-                ) : null}
-              </li>
-            )
-          })}
-        </ul>
-
-        {/* On a phone: every place, device and person as a chip that takes
-            it away, pressed while it is gone. The drawing is too wide for
-            its boxes to be the only way to do it there. */}
-        <div
-          role="group"
-          aria-label="Take something away"
-          className="-mx-4 mb-2 flex items-center gap-1.5 overflow-x-auto px-4 pb-1 no-print [mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)] sm:hidden"
-        >
-          <span className="flex-none text-xs text-faint">Take away:</span>
-          {things.map((thing) => {
-            const gone = knocked.some((entry) => entry.id === thing.id)
-            return (
-              <button
-                key={thing.id}
-                type="button"
-                aria-pressed={gone}
-                onClick={() => toggleThing(thing)}
-                className={cn(
-                  'chip flex-none transition-colors',
-                  gone ? 'border-critical/60 text-strong line-through' : 'hover:border-line-strong'
-                )}
-              >
-                {thing.label}
-              </button>
-            )
-          })}
-        </div>
-
-        {knocked.length > 0 ? (
-          <div className="mb-2 flex flex-wrap items-center gap-1.5 no-print">
-            <span className="text-xs text-faint max-sm:hidden">Taken away:</span>
-            {/* On a phone the row of chips above already shows what is gone,
-                struck through; listing it again here was the same thing twice. */}
-            {knocked.map((entry) => (
-              <button
-                key={entry.id}
-                type="button"
-                onClick={() =>
-                  setKnocked((current) => current.filter((item) => item.id !== entry.id))
-                }
-                className="chip gap-1 border-critical/50 text-body hover:border-critical max-sm:hidden"
-                aria-label={`Put ${entry.label} back`}
-              >
-                {entry.label}
-                <X className="size-3" aria-hidden />
-              </button>
-            ))}
-            <button
-              type="button"
-              onClick={() => setKnocked([])}
-              className="chip gap-1 hover:border-line-strong"
+      <div className="grid gap-5 lg:grid-cols-[17.5rem_minmax(0,1fr)]">
+        {/* What to try: the situations the engine enumerates, then anything
+            in the plan to take away by hand. One column, so choosing is
+            reading down a list rather than scrolling a strip sideways. */}
+        <aside className="order-2 min-w-0 space-y-5 no-print lg:order-1 lg:sticky lg:top-[calc(var(--header-h)+1rem)] lg:max-h-[calc(100dvh-var(--header-h)-2rem)] lg:self-start lg:overflow-y-auto lg:pr-1">
+          <section aria-labelledby="situations">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <h2 id="situations" className="text-sm font-semibold text-strong">
+                Situations
+              </h2>
+              <Segmented
+                value={filter}
+                onChange={setFilter}
+                options={[
+                  { value: 'bad', label: 'What breaks' },
+                  { value: 'all', label: `All ${order.length - 1}` },
+                ]}
+              />
+            </div>
+            <div
+              ref={strip}
+              role="group"
+              aria-label="Worlds"
+              className="space-y-0.5 max-lg:max-h-56 max-lg:overflow-y-auto"
             >
-              <RotateCcw className="size-3" aria-hidden />
-              Put everything back
-            </button>
-          </div>
-        ) : null}
+              <WorldChip
+                label="As it stands"
+                active={asItStands}
+                onClick={() => pickWorld(TODAY)}
+              />
+              {groups.map((group) => (
+                <div key={group.label} className="pt-2">
+                  <p className="eyebrow px-2 pb-1">{group.label}</p>
+                  {group.scenarios.map((scenario) => (
+                    <WorldChip
+                      key={scenario.id}
+                      label={scenario.label}
+                      active={!composed && lensId === scenario.id}
+                      verdicts={byScenario.get(scenario.id)?.wallets.map((outcome) => ({
+                        verdict: outcome.verdict,
+                        wallet:
+                          plan.wallets.find((wallet) => wallet.id === outcome.walletId)?.label ??
+                          'A wallet',
+                      }))}
+                      onClick={() => pickWorld(scenario.id)}
+                    />
+                  ))}
+                </div>
+              ))}
+            </div>
+          </section>
 
-        {graph ? (
-          <div className={cn(full && 'min-h-0 flex-1')}>
-            <PlanDiagram
-              graph={graph}
-              // Never taller than the drawing needs, so a phone is not a
-              // screen of empty grey. Safe because the page reserves its
-              // scrollbar gutter: a height that follows the width, beside a
-              // scrollbar that came and went with the height, was a loop.
-              height={full ? 'calc(100dvh - 11rem)' : CANVAS}
-              minHeight={full ? 'calc(100dvh - 11rem)' : '16rem'}
-              selectedId={mode === 'inspect' ? selectedId : null}
-              onSelectNode={onNode}
-              marked={{ ids: new Set(knocked.map((entry) => entry.id)), label: 'removed' }}
-              className="print-block"
-            />
-          </div>
-        ) : null}
+          <section aria-labelledby="take-away">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <h2 id="take-away" className="text-sm font-semibold text-strong">
+                Take something away
+              </h2>
+              {knocked.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => setKnocked([])}
+                  className="flex items-center gap-1 text-xs text-muted hover:text-strong"
+                >
+                  <RotateCcw className="size-3" aria-hidden />
+                  Put everything back
+                </button>
+              ) : null}
+            </div>
+            {/* Every place, device, key and person, pressed while it is gone:
+                the same as clicking it in the picture, for a keyboard and for
+                a thing that is hard to point at. */}
+            <div role="group" aria-label="Take something away" className="flex flex-wrap gap-1.5">
+              {things.map((thing) => {
+                const gone = knocked.some((entry) => entry.id === thing.id)
+                return (
+                  <button
+                    key={thing.id}
+                    type="button"
+                    aria-pressed={gone}
+                    onClick={() => toggleThing(thing)}
+                    className={cn(
+                      'chip transition-colors',
+                      gone
+                        ? 'border-critical/60 bg-critical/10 text-strong line-through'
+                        : 'hover:border-line-strong hover:text-strong'
+                    )}
+                  >
+                    {thing.label}
+                  </button>
+                )
+              })}
+            </div>
+          </section>
 
-        <p className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.6875rem] text-faint no-print">
-          <span className="flex items-center gap-1">
-            {mode === 'remove' ? (
-              <Eraser className="size-3" aria-hidden />
-            ) : (
-              <MousePointerClick className="size-3" aria-hidden />
+          <Disclosure size="aside" title="Compose a situation by hand">
+            <CustomScenario plan={plan} onChange={onComposed} />
+          </Disclosure>
+        </aside>
+
+        <section className="order-1 min-w-0 lg:order-2" aria-label="The world">
+          <div
+            className={cn(
+              full ? 'fixed inset-0 z-50 flex flex-col overflow-hidden bg-canvas p-3' : 'relative'
             )}
-            {mode === 'remove'
-              ? 'Tap or click a place, device, backup, key or person to take it away. Wallets and paths explain themselves.'
-              : 'Tap or click a box to see what it needs and what this world does to it.'}
-          </span>
-          <span>Drag to move, scroll or pinch to zoom.</span>
-          <span className="max-md:hidden">[ and ] step through worlds.</span>
-        </p>
-      </div>
+          >
+            {/* The answer, above the picture, at a height that does not move
+                when the answer changes. */}
+            <div className="mb-2 flex min-h-[2.5rem] flex-wrap items-center gap-2">
+              <p className="min-w-[12rem] flex-1 text-sm text-body">{caption}</p>
+              <Segmented
+                value={mode}
+                onChange={setMode}
+                className="no-print"
+                options={[
+                  { value: 'remove', label: 'Take away' },
+                  { value: 'inspect', label: 'Explain' },
+                ]}
+              />
+              <button
+                type="button"
+                onClick={() => setFull((value) => !value)}
+                aria-label={full ? 'Leave full screen' : 'Full screen'}
+                title={full ? 'Leave full screen (Esc)' : 'Full screen'}
+                className="flex size-8 items-center justify-center rounded-[var(--radius-control)] border border-line text-muted no-print hover:border-line-strong hover:text-strong"
+              >
+                {full ? (
+                  <Minimize2 className="size-4" aria-hidden />
+                ) : (
+                  <Maximize2 className="size-4" aria-hidden />
+                )}
+              </button>
+            </div>
+            <div className="mb-2">{verdictList}</div>
 
-      <Panel className="mt-4 p-4">
-        {selected && mode === 'inspect' && graph ? (
-          <NodeDetail
-            plan={plan}
-            graph={graph}
-            report={report}
-            node={selected}
-            lens={lens}
-            onEdit={edit}
-            onClear={() => setSelectedId(null)}
-          />
-        ) : world ? (
-          <WalletStanding
-            plan={plan}
-            world={world}
-            onSelect={(id) => {
-              setMode('inspect')
-              setSelectedId(`wallet:${id}`)
-            }}
-          />
-        ) : null}
-        {graph ? (
-          <div className="mt-3 space-y-2 border-t border-line pt-3">
-            <DiagramSummary graph={graph} />
-            <DiagramOmissions graph={graph} narrowed={walletId !== null} />
-            <Disclosure size="aside" title="What the drawing means">
-              <DiagramLegend graph={graph} />
-            </Disclosure>
-            <Disclosure size="aside" title="Compose a situation by hand">
-              <CustomScenario plan={plan} onChange={onComposed} />
-            </Disclosure>
+            {graph ? (
+              <div className={cn(full && 'min-h-0 flex-1')}>
+                <PlanWorld
+                  plan={plan}
+                  graph={worldGraph ?? graph}
+                  verdicts={new Map(verdicts.map((entry) => [entry.wallet.id, entry.verdict]))}
+                  marked={new Set(knocked.map((entry) => entry.id))}
+                  selectedId={mode === 'inspect' ? selectedId : null}
+                  onSelectNode={onNode}
+                  wheel={full ? 'zoom' : 'page'}
+                  // No taller than the plan is deep for the width it has: a phone's
+                  // column is tall and narrow, and the plan is wide.
+                  height={full ? 'calc(100dvh - 8rem)' : 'min(70vh, 46rem, 115vw)'}
+                  label={`The plan as a world: ${caption}`}
+                  fallback={
+                    <PlanDiagram
+                      graph={graph}
+                      // Never taller than the drawing needs, so a phone is not
+                      // a screen of empty grey. Safe because the page reserves
+                      // its scrollbar gutter: a height that follows the width,
+                      // beside a scrollbar that came and went with the height,
+                      // was a loop.
+                      height={full ? 'calc(100dvh - 8rem)' : CANVAS}
+                      minHeight={full ? 'calc(100dvh - 8rem)' : '16rem'}
+                      selectedId={mode === 'inspect' ? selectedId : null}
+                      onSelectNode={onNode}
+                      marked={{ ids: new Set(knocked.map((entry) => entry.id)), label: 'removed' }}
+                      className="print-block"
+                    />
+                  }
+                />
+              </div>
+            ) : null}
+
+            <p className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.6875rem] text-faint no-print">
+              <span className="flex items-center gap-1">
+                {mode === 'remove' ? (
+                  <Eraser className="size-3" aria-hidden />
+                ) : (
+                  <MousePointerClick className="size-3" aria-hidden />
+                )}
+                {mode === 'remove'
+                  ? 'Click a place, a thing, a key or a person to take it away; click it again to put it back. Click a wallet to see why.'
+                  : 'Click anything to see what it needs and what this situation does to it.'}
+              </span>
+              <span>Drag to turn, right drag to move, Ctrl and scroll to zoom.</span>
+              <span className="max-md:hidden">[ and ] step through situations.</span>
+            </p>
           </div>
-        ) : null}
-      </Panel>
+
+          <Panel className="mt-4 p-4">
+            {selected && graph ? (
+              <NodeDetail
+                plan={plan}
+                graph={graph}
+                report={report}
+                node={selected}
+                lens={lens}
+                onEdit={edit}
+                onClear={() => setSelectedId(null)}
+              />
+            ) : world ? (
+              <WalletStanding
+                plan={plan}
+                world={world}
+                onSelect={(id) => setSelectedId(`wallet:${id}`)}
+              />
+            ) : null}
+            {graph ? (
+              <div className="mt-3 space-y-2 border-t border-line pt-3">
+                <DiagramSummary graph={graph} />
+                <DiagramOmissions graph={graph} narrowed={false} />
+                <Disclosure size="aside" title="What the picture means">
+                  <DiagramLegend graph={graph} />
+                </Disclosure>
+              </div>
+            ) : null}
+          </Panel>
+        </section>
+      </div>
 
       <Disclosure
-        className="mt-4"
+        className="mt-6"
         title="The same thing, as numbers"
         hint="How much of each wallet is inside one container, exactly."
       >
@@ -576,6 +588,7 @@ export function MapView() {
   )
 }
 
+/** One situation in the list: its name, and a dot per wallet for what it does. */
 function WorldChip({
   label,
   active,
@@ -598,23 +611,20 @@ function WorldChip({
         ?.map((entry) => `${entry.wallet}: ${VERDICT[entry.verdict].label}`)
         .join(', ')}
       className={cn(
-        'flex flex-none items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs transition-colors',
+        'flex w-full items-center gap-2 rounded-[var(--radius-control)] px-2 py-1.5 text-left text-[0.8125rem] leading-snug transition-colors',
         active
-          ? 'border-accent bg-accent/10 font-medium text-strong'
-          : 'border-line text-body hover:border-line-strong'
+          ? 'bg-accent/12 font-medium text-strong ring-1 ring-inset ring-accent/50'
+          : 'text-body hover:bg-[rgb(var(--tint)/0.05)] hover:text-strong'
       )}
     >
+      <span className="min-w-0 flex-1">{label}</span>
       {verdicts ? (
-        <span className="flex gap-[2px]" aria-hidden>
+        <span className="flex flex-none gap-[3px]" aria-hidden>
           {verdicts.slice(0, 5).map((entry, index) => (
-            <span
-              key={index}
-              className={cn('size-1.5 rounded-[2px]', VERDICT[entry.verdict].tone)}
-            />
+            <span key={index} className={cn('size-2 rounded-[2px]', VERDICT[entry.verdict].tone)} />
           ))}
         </span>
       ) : null}
-      {label}
       {/* The dots in words, for a reader who cannot see them. */}
       {verdicts ? (
         <span className="sr-only">

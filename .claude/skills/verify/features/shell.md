@@ -10,7 +10,8 @@ Three documents joined by page loads: the landing page, the app, the terms; plus
 - worked examples: opening one from `/` loads `/app/#/findings` with that plan.
 - legacy links: `/#/view` forwards to `/app/#/view`, on load and on a later hash change.
 - app: `/app/` draws nothing until storage is read; with no plan it shows the start screen.
-- home: the logo and the sidebar's Home load `/`.
+- home: the logo loads `/`.
+- sidebar: three groups, Your plan (Overview, Describe), What could go wrong (What if, Findings with a count, Compare plans), Put it to work (Build runbook, Do the checks with the number due, Recovery routes, Successor letter); How it reasons, Your plan file and the terms at its foot.
 - terms: `/terms/`, linked from the landing footer, the sidebar and the scope notice.
 - palette: Cmd-K or Ctrl-K opens "Go to" and "Do" (build a new plan, save, print, undo, switch theme); words must begin words; equal matches rank findings by severity; Enter goes.
 - toasts: a change that is one undo step shows Undo in its toast; a toast clears when the view changes; the phone drawer closes on Escape and on any route change.
@@ -21,7 +22,7 @@ Three documents joined by page loads: the landing page, the app, the terms; plus
 
 ## How to reach it
 
-- `http://localhost:$PORT/`, `/app/`, `/terms/`; logo; sidebar Home; Cmd-K inside `/app/`.
+- `http://localhost:$PORT/`, `/app/`, `/terms/`; logo; Cmd-K inside `/app/`.
 - `make offline` then `apps/web/out/index.html` from disk.
 
 ## How to check it

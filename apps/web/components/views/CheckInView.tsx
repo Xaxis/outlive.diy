@@ -118,7 +118,7 @@ export function CheckInView() {
 
   const header = (
     <ViewHeader
-      eyebrow="Check-in"
+      eyebrow="Put it to work"
       title="Do the checks"
       question="One at a time. Done records it today; anything you could not do stays open."
     />

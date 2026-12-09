@@ -53,7 +53,7 @@ export function FileView() {
   return (
     <div className={MEASURE.read}>
       <ViewHeader
-        eyebrow="More"
+        eyebrow="Reference"
         title="Your plan file"
         question="Where this lives, what leaves this browser, and how to erase it."
       />

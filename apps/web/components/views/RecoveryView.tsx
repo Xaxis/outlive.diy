@@ -39,7 +39,7 @@ export function RecoveryView() {
     return (
       <div className={MEASURE.read}>
         <ViewHeader
-          eyebrow="Documents"
+          eyebrow="Put it to work"
           title="Recovery routes"
           question="What to do, in order, for each way this can go wrong."
         />
@@ -61,7 +61,7 @@ export function RecoveryView() {
       <PrintHeader />
 
       <ViewHeader
-        eyebrow="Documents"
+        eyebrow="Put it to work"
         title="Recovery routes"
         question="What to do, in order, for each way this can go wrong. Rehearse one and it stops being an assumption. Print them and keep them with the backups, not on the machine you may have lost."
         actions={

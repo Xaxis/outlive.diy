@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { checksDue, createContext } from '@outlive/core'
 import { useRoute } from '@/lib/router.ts'
 import { useActivePlan, useStore } from '@/lib/store.ts'
 import { useLetters, useReport } from '@/lib/analysis.ts'
@@ -49,6 +50,7 @@ export function App() {
   const plan = useActivePlan()
   const report = useReport(plan)
   const letters = useLetters(plan)
+  const checkCount = useMemo(() => (plan ? checksDue(createContext(plan)).length : 0), [plan])
   const [route] = useRoute()
   const [drawerOpen, setDrawerOpen] = useState(false)
   const main = useRef<HTMLElement>(null)
@@ -144,6 +146,7 @@ export function App() {
               route={route}
               report={report}
               letterCount={letters.length}
+              checkCount={checkCount}
               onNavigate={() => setDrawerOpen(false)}
             />
           </div>

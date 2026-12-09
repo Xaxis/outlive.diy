@@ -219,9 +219,9 @@ describe('every view renders', () => {
     ['#/design/checks', /^checks$/i],
     ['#/design/profile', /^purpose$/i],
     ['#/findings', /^findings$/i],
-    ['#/map', /^map$/i],
+    ['#/map', /^what if$/i],
     // The stress test was folded into the map, and its links still land there.
-    ['#/scenarios', /^map$/i],
+    ['#/scenarios', /^what if$/i],
     ['#/runbook', /build runbook/i],
     ['#/recovery', /recovery routes/i],
     ['#/letter', /successor letter/i],
@@ -1009,7 +1009,7 @@ describe('a plan built from nothing', () => {
 
     goto('#/map')
 
-    expect(await screen.findByRole('heading', { name: /^map$/i })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: /^what if$/i })).toBeInTheDocument()
     expect(screen.queryByText(/not in the drawing/i)).not.toBeInTheDocument()
   })
 })
@@ -1639,7 +1639,7 @@ describe('a finding and its picture', () => {
     await user.click(within(card).getByRole('button', { name: /draw this on the map/i }))
 
     // Not the default view of the map: the one where Site A is gone.
-    expect(await screen.findByRole('heading', { name: /^map$/i })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: /^what if$/i })).toBeInTheDocument()
     expect(
       screen.getByText(/Site A is destroyed or emptied\. Can you still spend/i)
     ).toBeInTheDocument()
@@ -1742,11 +1742,20 @@ describe('the map, as one instrument', () => {
     await user.click(screen.getByRole('button', { name: /^Site A.*place\./i }))
     // The answer is on the drawing, not below it.
     expect(verdicts).toHaveTextContent(/Vault\s*unspendable/)
-    expect(screen.getByText(/^Taken away:/)).toBeInTheDocument()
+    // What is gone is shown pressed in the list of things to take away, so the
+    // list and the picture are one control.
+    const takeAway = screen.getByRole('group', { name: 'Take something away' })
+    expect(within(takeAway).getByRole('button', { name: 'Site A' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    )
 
     // And several at once, which no single world in the list is.
     await user.click(screen.getByRole('button', { name: /^Site C.*place\./i }))
-    expect(screen.getByRole('button', { name: 'Put Site C back' })).toBeInTheDocument()
+    expect(within(takeAway).getByRole('button', { name: 'Site C' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    )
 
     await user.click(screen.getByRole('button', { name: /put everything back/i }))
     expect(verdicts).toHaveTextContent(/Vault\s*survives/)
@@ -1759,11 +1768,11 @@ describe('the map, as one instrument', () => {
     await user.click(await screen.findByText('Two of three, three sites'))
 
     goto('#/map')
-    await user.click(await screen.findByRole('button', { name: /^click explains$/i }))
+    await user.click(await screen.findByRole('button', { name: /^explain$/i }))
     await user.click(screen.getByRole('button', { name: /^Site A.*place\./i }))
 
     // Still on the map, now with an answer about that one box.
-    expect(screen.getByRole('heading', { name: /^map$/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /^what if$/i })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Site A', level: 3 })).toBeInTheDocument()
     expect(screen.getByText(/what is kept here/i)).toBeInTheDocument()
     expect(screen.getByText(/Site A alone is enough to spend Daily/i)).toBeInTheDocument()
@@ -1776,10 +1785,10 @@ describe('the map, as one instrument', () => {
     await user.click(await screen.findByText('Two of three, three sites'))
 
     goto('#/map')
-    await user.click(await screen.findByRole('button', { name: /^click explains$/i }))
+    await user.click(await screen.findByRole('button', { name: /^explain$/i }))
     await user.click(screen.getByRole('button', { name: /^Key A.*key\./i }))
     // Clicking the node did not navigate anywhere.
-    expect(screen.getByRole('heading', { name: /^map$/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /^what if$/i })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: /^edit$/i }))
     expect(await screen.findByRole('heading', { name: /^keys$/i })).toBeInTheDocument()

@@ -14,6 +14,13 @@ const config = [
     },
   },
   {
+    // A 3D scene is driven imperatively: a camera, a light and a mesh are
+    // mutable objects that a frame loop moves sixty times a second, which is
+    // the whole contract of the renderer and not a React value being edited.
+    files: ['components/world/**'],
+    rules: { 'react-hooks/immutability': 'off' },
+  },
+  {
     ignores: ['.next/**', '.next-dev/**', 'out/**', 'node_modules/**', 'next-env.d.ts'],
   },
 ]

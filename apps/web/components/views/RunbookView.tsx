@@ -64,7 +64,7 @@ export function RunbookView() {
     return (
       <div className={MEASURE.read}>
         <ViewHeader
-          eyebrow="Documents"
+          eyebrow="Put it to work"
           title="Build runbook"
           question="Ordered steps from nothing to the plan you designed."
         />
@@ -78,7 +78,7 @@ export function RunbookView() {
       <PrintHeader />
 
       <ViewHeader
-        eyebrow="Documents"
+        eyebrow="Put it to work"
         title="Build runbook"
         question="Ordered steps from nothing to the plan you designed. The gates are the ones everybody skips."
         actions={

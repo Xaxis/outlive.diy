@@ -2,18 +2,17 @@
 
 import {
   BookOpenCheck,
+  Box,
+  CalendarCheck,
   FileJson,
-  Home,
   GitCompareArrows,
   LayoutGrid,
   LifeBuoy,
   ListChecks,
   Mail,
   Scale,
-  Shapes,
+  ScrollText,
   SlidersHorizontal,
-  TableProperties,
-  Wand2,
 } from 'lucide-react'
 import type { AnalysisReport } from '@outlive/core'
 import { href, type Route, type ViewId } from '@/lib/router.ts'
@@ -33,21 +32,29 @@ interface Group {
   items: Item[]
 }
 
-export function navigation(report: AnalysisReport | null, letterCount: number): Group[] {
+/**
+ * The sections, in the order somebody needs them: say what the plan is, find
+ * out what could go wrong with it, then put it to work. Each group is a
+ * question the reader has, not a kind of screen the program happens to have.
+ */
+export function navigation(
+  report: AnalysisReport | null,
+  letterCount: number,
+  checkCount = 0
+): Group[] {
   const critical = report ? report.counts.critical + report.counts.high : 0
   return [
     {
-      title: 'Plan',
+      title: 'Your plan',
       items: [
-        { view: 'home', label: 'Home', icon: Home },
         { view: 'overview', label: 'Overview', icon: LayoutGrid },
-        { view: 'build', label: 'Builder', icon: Wand2 },
-        { view: 'design', label: 'Design', icon: SlidersHorizontal },
+        { view: 'design', label: 'Describe', icon: SlidersHorizontal },
       ],
     },
     {
-      title: 'Diagnosis',
+      title: 'What could go wrong',
       items: [
+        { view: 'map', label: 'What if', icon: Box },
         {
           view: 'findings',
           label: 'Findings',
@@ -55,23 +62,22 @@ export function navigation(report: AnalysisReport | null, letterCount: number): 
           badge: report?.findings.length,
           badgeTone: critical > 0 ? 'critical' : 'muted',
         },
-        { view: 'map', label: 'Map', icon: TableProperties },
+        { view: 'compare', label: 'Compare plans', icon: GitCompareArrows },
       ],
     },
     {
-      title: 'Documents',
+      title: 'Put it to work',
       items: [
         { view: 'runbook', label: 'Build runbook', icon: BookOpenCheck },
+        {
+          view: 'checkin',
+          label: 'Do the checks',
+          icon: CalendarCheck,
+          badge: checkCount || undefined,
+          badgeTone: 'muted',
+        },
         { view: 'recovery', label: 'Recovery routes', icon: LifeBuoy },
         { view: 'letter', label: 'Successor letter', icon: Mail, badge: letterCount || undefined },
-      ],
-    },
-    {
-      title: 'More',
-      items: [
-        { view: 'compare', label: 'Compare plans', icon: GitCompareArrows },
-        { view: 'reasoning', label: 'How it reasons', icon: Scale },
-        { view: 'file', label: 'Your plan file', icon: FileJson },
       ],
     },
   ]
@@ -81,11 +87,13 @@ export function Sidebar({
   route,
   report,
   letterCount,
+  checkCount = 0,
   onNavigate,
 }: {
   route: Route
   report: AnalysisReport | null
   letterCount: number
+  checkCount?: number
   onNavigate?: () => void
 }) {
   return (
@@ -93,7 +101,7 @@ export function Sidebar({
       aria-label="Sections"
       className="flex min-h-[calc(100dvh-var(--header-h))] flex-col gap-5 p-3 lg:min-h-0 lg:flex-1"
     >
-      {navigation(report, letterCount).map((group) => (
+      {navigation(report, letterCount, checkCount).map((group) => (
         <div key={group.title}>
           <p className="eyebrow px-2 pb-1.5">{group.title}</p>
           <ul className="space-y-0.5">
@@ -138,21 +146,31 @@ export function Sidebar({
         </div>
       ))}
 
-      <div className="mt-auto border-t border-line px-2 pt-3">
-        <a
-          href={href('reasoning')}
-          className="flex items-center gap-1.5 text-[0.6875rem] text-faint no-underline transition-colors hover:text-muted"
-        >
-          <Shapes className="size-3" aria-hidden />
-          Read the rules it applies
-        </a>
-        <a
-          href={href('terms')}
-          className="mt-1.5 flex items-center gap-1.5 text-[0.6875rem] text-faint no-underline transition-colors hover:text-muted"
-        >
-          <Scale className="size-3" aria-hidden />
-          Terms and disclaimer
-        </a>
+      {/* Reference, not work: what the program assumes, the file the plan
+          lives in, and the terms. Quiet, at the foot, where they are found
+          when wanted and not walked past every day. */}
+      <div className="mt-auto space-y-1.5 border-t border-line px-2 pt-3">
+        {(
+          [
+            ['reasoning', 'How it reasons', Scale],
+            ['file', 'Your plan file', FileJson],
+            ['terms', 'Terms and disclaimer', ScrollText],
+          ] as const
+        ).map(([view, label, Icon]) => (
+          <a
+            key={view}
+            href={href(view)}
+            onClick={onNavigate}
+            aria-current={route.view === view ? 'page' : undefined}
+            className={cn(
+              'flex items-center gap-1.5 text-[0.75rem] no-underline transition-colors',
+              route.view === view ? 'text-strong' : 'text-faint hover:text-muted'
+            )}
+          >
+            <Icon className="size-3.5" aria-hidden />
+            {label}
+          </a>
+        ))}
       </div>
     </nav>
   )

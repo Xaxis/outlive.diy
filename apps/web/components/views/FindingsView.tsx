@@ -73,7 +73,7 @@ export function FindingsView() {
       <PrintHeader />
 
       <ViewHeader
-        eyebrow="Diagnosis"
+        eyebrow="What could go wrong"
         title="Findings"
         question="Ranked worst first, each with one thing to do about it. There is no score, because a custody plan that gets a B is not a thing."
         actions={

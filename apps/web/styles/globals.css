@@ -715,6 +715,16 @@ body {
   background: var(--c-line);
 }
 
+/* Names in the 3D world are page text laid over the canvas. A halo in the
+   page's own colour keeps them readable over whatever stands behind them. */
+.world-tag {
+  text-shadow:
+    0 0 3px var(--c-canvas),
+    0 0 3px var(--c-canvas),
+    0 0 6px var(--c-canvas),
+    0 1px 2px var(--c-canvas);
+}
+
 /* --- print -----------------------------------------------------------------
    These documents are meant to end up on paper next to the backups. That is
    not a nice-to-have: a recovery document that only exists on the machine you

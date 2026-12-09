@@ -40,7 +40,11 @@ const { chromium } = createRequire(`${pw}/`)('playwright')
 const base = (args.base ?? 'http://localhost:4732').replace(/\/$/, '')
 const origin = new URL(base).origin
 
-const browser = await chromium.launch()
+// WebGL through SwiftShader, so the 3D world is what gets checked rather than
+// the flat drawing a browser without WebGL is given.
+const browser = await chromium.launch({
+  args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'],
+})
 const page = await browser.newPage({
   viewport: { width: Number(args.width ?? 1440), height: 1000 },
 })

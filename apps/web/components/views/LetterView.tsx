@@ -24,7 +24,7 @@ export function LetterView() {
   if (letters.length === 0) {
     return (
       <div className={MEASURE.read}>
-        <ViewHeader eyebrow="Documents" title="Successor letter" />
+        <ViewHeader eyebrow="Put it to work" title="Successor letter" />
         <Callout tone="warn" title="Nobody is described who could act">
           A letter needs somebody to be addressed to. Add a person with the role of successor or
           executor under{' '}
@@ -42,7 +42,7 @@ export function LetterView() {
       <PrintHeader />
 
       <ViewHeader
-        eyebrow="Documents"
+        eyebrow="Put it to work"
         title="Successor letter"
         question="One per successor, containing nothing worth stealing. Print it, seal it, and tell them where it is."
         actions={

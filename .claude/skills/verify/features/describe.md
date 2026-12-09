@@ -18,7 +18,7 @@ Build a plan by its shape in one screen, or describe it step by step with templa
 
 ## How to reach it
 
-- `/app/#/build`, landing "Build a plan", sidebar Builder, plan menu "Build a new plan".
+- `/app/#/build`, landing "Build a plan", plan menu "Build a new plan".
 - `/app/#/design/profile` … `locations`, `people`, `devices`, `keys`, `wallets`, `checks`; landing "Describe one by hand".
 
 ## How to check it

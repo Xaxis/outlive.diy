@@ -252,6 +252,23 @@ into the map and not a second answer: every cell is a scenario the engine
 enumerated, and clicking one draws it. A summary that computed its own
 verdicts would be the second evaluator the engine exists to prevent.
 
+**The plan is a world, and it says only what the engine says.** The What if
+page draws the plan in WebGL (`components/world/`, three.js through React Three
+Fiber): each place a plinth, places that fail together on one base, what is kept
+there standing on it in a shape that says what it is, each key floating above
+its forms, the wallets as safes in front and the people behind.
+`lib/world-layout.ts` decides every position from `buildGraph` and is tested;
+every state is a node's own `available` and every wallet's light is its verdict
+from `lib/verdict.ts`, so the world cannot disagree with the findings. A lost
+thing sinks and greys, a thing somebody else can reach glows red, and an exposed
+safe's door swings open, the same inversion as the colours. The canvas is a
+picture: every action in it has a button beside it ("Take something away"),
+which is what keyboards, screen readers, the browser's agent and the tests use,
+and without WebGL, with the flat preference, and on paper the flat diagram
+stands in. The renderer is its own chunk, loaded only where a world is shown,
+and nothing it uses may fetch: the lighting is `RoomEnvironment`, built in code,
+and the names are page text laid over the canvas, not fonts loaded into it.
+
 **Pictures stand on a floor, and height means one thing.** The map, the
 failure matrix and the recovery chart are laid out flat, in pixels, exactly
 as they would be in two dimensions, then tipped back and turned with CSS
@@ -261,7 +278,7 @@ flat when they cannot, and stands tallest and red when somebody else can:
 the same inversion as the colours, and on the matrix it comes from the one
 verdict table. Every block is still a named button, so tests, screen readers,
 the browser's agent and print read what the eye does, and nothing is added
-to what the page downloads; that is why this is not WebGL. Flat is the same
+to what the page downloads. Flat is the same
 scene seen from above (`--depth: 0`), it is one preference for every picture,
 and it is how paper sees them. Three things will bite: the 3D class is `cube`
 because `block` is Tailwind's display utility, and a class of that name
