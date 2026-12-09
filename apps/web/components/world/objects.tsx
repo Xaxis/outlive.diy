@@ -558,6 +558,7 @@ export function Arc({
   palette,
   thin = false,
   rise = 0.32,
+  faded = false,
 }: {
   from: [number, number, number]
   to: [number, number, number]
@@ -568,6 +569,8 @@ export function Arc({
   thin?: boolean
   /** How far the arc bows up, as a share of its length. */
   rise?: number
+  /** Another wallet's chain is being pointed at. */
+  faded?: boolean
 }) {
   const [ax, ay, az] = from
   const [bx, by, bz] = to
@@ -600,11 +603,11 @@ export function Arc({
         <meshBasicMaterial
           color={live ? colour : palette.lineStrong}
           transparent
-          opacity={live ? 0.85 : 0.45}
+          opacity={faded ? 0.08 : live ? 0.85 : 0.45}
           depthWrite={false}
         />
       </mesh>
-      {flow && live
+      {flow && live && !faded
         ? [0, 1].map((index) => (
             <mesh key={index} ref={(mesh) => void (pulses.current[index] = mesh)}>
               <sphereGeometry args={[0.055, 12, 8]} />

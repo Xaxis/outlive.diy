@@ -172,6 +172,21 @@ export default function World({
     })),
   ]
 
+  // Pointing at a safe lights its own chain, its keys and the forms they
+  // exist as, and fades every other line: which of a dozen lines belong to
+  // one wallet is the question a pointer at a wallet is asking.
+  const chain = useMemo(() => {
+    if (!hovered?.startsWith('wallet:')) return null
+    const mine = layout.links.filter((link) => link.from === hovered)
+    const keys = new Set(mine.filter((link) => link.kind === 'key').map((link) => link.to))
+    return new Set([
+      ...mine.map((link) => link.id),
+      ...layout.links
+        .filter((link) => link.kind === 'form' && keys.has(link.from))
+        .map((link) => link.id),
+    ])
+  }, [hovered, layout.links])
+
   const pick = (id: string) => ({
     id,
     hovered: hovered === id || selectedId === id,
@@ -323,6 +338,7 @@ export default function World({
               flow={flow && link.kind !== 'opens'}
               thin={link.kind === 'opens' || link.kind === 'form'}
               rise={link.kind === 'form' ? 0 : link.kind === 'opens' ? 0.25 : 0.18}
+              faded={chain !== null && !chain.has(link.id)}
               palette={palette}
             />
           )
