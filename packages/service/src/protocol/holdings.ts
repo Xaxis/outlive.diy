@@ -35,8 +35,13 @@ export const HOLDINGS: Holding[] = [
   },
   {
     what: 'Your account’s key',
-    kept: 'Not kept where it can be read. It lives in your browsers and inside the tokens of the assistants you connect. The service holds it only sealed under keys that live there, and, for ten minutes while you add a browser, sealed under a code you carry between them.',
+    kept: 'Not kept where it can be read. It lives in your browsers and inside the tokens of the assistants you connect. The service holds it only sealed: under keys that live there, under the passkeys you add, and, for ten minutes while you add a browser, under a code you carry between them.',
     tables: ['links', 'oauth_codes'],
+  },
+  {
+    what: 'Passkeys you added',
+    kept: 'For each, its public id, which passkey manager made it (“iCloud Keychain”), when, and your account’s key sealed under a secret only that passkey can produce after you unlock it. The passkey itself stays in your passkey manager.',
+    tables: ['passkeys'],
   },
   {
     what: 'Assistants you connected',

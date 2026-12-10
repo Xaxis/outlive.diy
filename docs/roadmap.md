@@ -25,32 +25,31 @@ item here serves that, and none of them weakens either of the two rules in
 - **The account** (`packages/service`): sign-in by mailed code with the address
   kept only as a keyed hash, plans sealed in the browser under a key the
   service never holds, and a published list of every stored column with a test
-  that keeps it true (`docs/accounts.md`).
+  that keeps it true (`docs/accounts.md`). A passkey (iCloud Keychain, Google
+  Password Manager, Windows Hello, a security key) opens the account in a new
+  browser through WebAuthn's PRF extension, and the service still never holds
+  the key.
 
 ## Next, in order
 
-1. **Opening the account without a code.** A passkey with the PRF extension
-   can give a browser the account's key from the device's own authenticator,
-   so a new browser opens the account without a code typed from another. The
-   code stays as the fallback, and the service still never holds the key.
-2. **The picture inside the conversation.** The what-if world and the verdicts
+1. **The picture inside the conversation.** The what-if world and the verdicts
    rendered inside Claude and ChatGPT (MCP Apps), so "what if the house burns
    down" is answered with the same drawing the page shows.
-3. **Wallet policies in, keys out.** Read a wallet's shape (thresholds,
+2. **Wallet policies in, keys out.** Read a wallet's shape (thresholds,
    timelocks, which keys are in which path) from a miniscript policy or a
    coordinator's export with every key stripped, refusing anything that still
    carries key material, so describing a Liana, Nunchuk, Sparrow or Keeper
    setup takes a paste rather than seven steps.
-4. **A successor's reading.** A version of the plan for the person who
+3. **A successor's reading.** A version of the plan for the person who
    inherits it: what exists, what to do first, what never to do, in order and
    on paper, with no account and nothing to install.
-5. **Translations,** starting with Spanish and Portuguese, with every finding's
+4. **Translations,** starting with Spanish and Portuguese, with every finding's
    wording still from one source.
-6. **An independent review** of the input guard, the sealing format and the
+5. **An independent review** of the input guard, the sealing format and the
    account service, published with the fixes it leads to.
-7. **Reproducible releases** of the offline copy, signed, so anybody can check
+6. **Reproducible releases** of the offline copy, signed, so anybody can check
    that the file they open is built from this repository.
-8. **A self-hosting kit** for the account service (a container with Postgres
+7. **A self-hosting kit** for the account service (a container with Postgres
    and the setup script), for collaborative custody companies, estate lawyers
    and others who would rather run their own.
 

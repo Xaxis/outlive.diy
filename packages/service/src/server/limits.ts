@@ -28,9 +28,12 @@ function windowStart(now: Date, rule: Rule): Date {
 }
 
 /**
- * Count one against each rule and refuse with 429 if any is over. Counting
- * before refusing means a client that keeps hammering stays refused, rather
- * than getting through each time a window turns.
+ * Count one against each rule, in order, and refuse with 429 at the first
+ * that is over. Counting before refusing means a client that keeps hammering
+ * stays refused, rather than getting through each time a window turns.
+ * Stopping there means a refused request never reaches the rules after it, so
+ * list the caller's own rules first and shared ones last: otherwise one caller
+ * hammering could fill a counter every other caller shares.
  */
 export async function spend(
   db: Db,
@@ -38,7 +41,6 @@ export async function spend(
   now: Date,
   checks: { rule: Rule; who: string }[]
 ): Promise<void> {
-  let wait = 0
   for (const { rule, who } of checks) {
     const start = windowStart(now, rule)
     const rows = await db.query<{ count: number }>(
@@ -47,17 +49,45 @@ export async function spend(
        returning count`,
       [await bucket(indexKey, rule, who), start]
     )
-    if ((rows[0]?.count ?? 0) > rule.limit) {
-      const ends = start.getTime() + rule.windowSeconds * 1000
-      wait = Math.max(wait, Math.ceil((ends - now.getTime()) / 1000))
-    }
+    if ((rows[0]?.count ?? 0) > rule.limit) slowDown(now, rule)
   }
-  if (wait > 0)
-    throw new HttpError(
-      429,
-      'slow_down',
-      `Too many tries. Try again in ${wait < 120 ? `${wait} seconds` : `${Math.ceil(wait / 60)} minutes`}.`,
-      { 'Retry-After': String(wait) }
+}
+
+function slowDown(now: Date, rule: Rule): never {
+  const wait = Math.ceil(
+    (windowStart(now, rule).getTime() + rule.windowSeconds * 1000 - now.getTime()) / 1000
+  )
+  throw new HttpError(
+    429,
+    'slow_down',
+    `Too many tries. Try again in ${wait < 120 ? `${wait} seconds` : `${Math.ceil(wait / 60)} minutes`}.`,
+    { 'Retry-After': String(wait) }
+  )
+}
+
+/** Refuse if any rule is already at its limit, without counting this one. */
+export async function refuse(
+  db: Db,
+  indexKey: Uint8Array<ArrayBuffer>,
+  now: Date,
+  checks: { rule: Rule; who: string }[]
+): Promise<void> {
+  for (const { rule, who } of checks)
+    if ((await count(db, indexKey, now, rule, who)) >= rule.limit) slowDown(now, rule)
+}
+
+/** Count one against each rule without refusing. */
+export async function tally(
+  db: Db,
+  indexKey: Uint8Array<ArrayBuffer>,
+  now: Date,
+  checks: { rule: Rule; who: string }[]
+): Promise<void> {
+  for (const { rule, who } of checks)
+    await db.query(
+      `insert into rate_limits (key, window_start, count) values ($1, $2, 1)
+       on conflict (key, window_start) do update set count = rate_limits.count + 1`,
+      [await bucket(indexKey, rule, who), windowStart(now, rule)]
     )
 }
 

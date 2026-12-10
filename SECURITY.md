@@ -48,6 +48,21 @@ Anything that breaks one of the claims the project makes about itself:
 - Missing security headers on `*.vercel.app` preview deployments, which hold
   no accounts.
 
+## Reviews so far
+
+- **December 2026, adversarial review of the account service.** Done by a
+  separate AI agent briefed only with the code and these documents, not an
+  independent human review; that is still the first item on the roadmap. It
+  found one high-severity hole (a sign-in code could be sent to a web page
+  through a scheme that opens a browser, such as `microsoft-edge:https://…`),
+  two of medium severity (one network could use up the sign-in mail every
+  browser shares; one account could fill the database) and three low (wrong
+  guesses at an address were counted only after they were checked; a forged
+  refresh token could end a connection; a browser would open an older copy
+  of a plan the service offered again). All six are fixed, and each has a test
+  that proves it in `packages/service/src/server/abuse.test.ts` and
+  `apps/web/lib/account/account.test.ts`.
+
 ## Supported versions
 
 Only what is deployed at https://outlive.diy and the `main` branch. The copy

@@ -123,6 +123,10 @@ All of it is in `docs/accounts.md`; the short version:
   return. It cannot see your email address. Disconnect it to end that.
 - Your browser holds the data key beside the plans, so anybody who can read
   this origin's local storage can read both, as they already could the plans.
+- A passkey you add can open the data key on any device your passkey manager
+  syncs it to. Somebody who can both unlock that passkey and sign in to your
+  email can open your plans; either alone cannot. Remove a passkey on the
+  account page and its sealed copy of the key is deleted.
 
 ## What it will not accept
 

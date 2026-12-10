@@ -7,9 +7,11 @@ import {
   keyCheck,
   open,
   openPlan,
+  openWithPasskey,
   randomCode,
   randomKey,
   seal,
+  sealForPasskey,
   sealPlan,
   sha256,
   stretchCode,
@@ -17,6 +19,7 @@ import {
   utf8,
 } from '@outlive/service/protocol'
 import { AccountError, accountApi, type AccountSummary, type RemotePlan } from './client.ts'
+import { createPasskey, forgetPasskey, PasskeyError, passkeySecret } from './passkey.ts'
 import { readAccount, writeAccount, type StoredAccount } from '@/lib/storage.ts'
 import { useStore } from '@/lib/store.ts'
 
@@ -69,6 +72,11 @@ interface AccountState {
   cancelOffer: () => Promise<void>
   /** Take the key another browser offered, opening it with the code it shows. */
   redeem: (code: string) => Promise<void>
+  /** Make a passkey that can open the account's key in a new browser. */
+  addPasskey: () => Promise<{ provider: string | null }>
+  /** Open the account's key in this browser by unlocking a passkey. */
+  unlockWithPasskey: () => Promise<void>
+  removePasskey: (id: string) => Promise<void>
   /** Start the key over, dropping what the account held under the old one. */
   resetKey: (confirmEmail: string) => Promise<void>
   deleteAccount: (confirmEmail: string) => Promise<void>
@@ -157,9 +165,16 @@ export const useAccount = create<AccountState>()((set, get) => {
       const { plans: remote } = await accountApi.plans()
       const sync = { ...stored.sync }
       const store = useStore.getState()
+      const older: string[] = []
       for (const entry of remote) {
         const known = sync[entry.id]
         const here = useStore.getState().plans.find((plan) => plan.id === entry.id)
+        if (known && entry.version < known.version) {
+          // A sealed copy cannot be forged, but an old one can be offered
+          // again: keep what this browser has, and say so.
+          older.push(here?.name ?? entry.id)
+          continue
+        }
         if (known && entry.version === known.version) {
           if (!here) {
             // Removed from this browser after it was kept: remove it from the account too.
@@ -237,7 +252,9 @@ export const useAccount = create<AccountState>()((set, get) => {
             name: plans.find((plan) => plan.id === entry.id)?.name ?? null,
           })),
         lastSyncAt: Date.now(),
-        problem: null,
+        problem: older.length
+          ? `Your account offered an older copy of ${older.join(', ')} than this browser has already seen, so it was not opened. The copy here is unchanged.`
+          : null,
       })
     } catch (error) {
       if (error instanceof AccountError && error.status === 401) set({ status: 'signed-out' })
@@ -354,7 +371,7 @@ export const useAccount = create<AccountState>()((set, get) => {
       if (!stored?.key) throw new Error('This browser does not hold the key.')
       const code = randomCode(10)
       const sealed = await seal(
-        await stretchCode(code, 'link'),
+        await stretchCode(code, `link ${stored.id}`),
         fromBase64Url(stored.key),
         `link ${stored.id}`
       )
@@ -375,7 +392,7 @@ export const useAccount = create<AccountState>()((set, get) => {
       let key: Uint8Array<ArrayBuffer>
       try {
         key = await open(
-          await stretchCode(code, 'link'),
+          await stretchCode(code, `link ${stored.id}`),
           fromBase64Url(sealedKey),
           `link ${stored.id}`
         )
@@ -391,12 +408,69 @@ export const useAccount = create<AccountState>()((set, get) => {
       await get().refresh()
     },
 
+    addPasskey: async () => {
+      const stored = readAccount()
+      if (!stored?.key) throw new PasskeyError('This browser does not hold the key.')
+      const { passkeys } = await accountApi.passkeys()
+      const made = await createPasskey(
+        stored.id,
+        passkeys.map((entry) => entry.credentialId)
+      )
+      const key = fromBase64Url(stored.key)
+      const sealed = await sealForPasskey(made.secret, key, stored.id, made.credentialId)
+      try {
+        const added = await accountApi.addPasskey({
+          credentialId: made.credentialId,
+          salt: made.salt,
+          sealedKey: toBase64Url(sealed),
+          provider: made.provider,
+          keyCheck: await keyCheck(key),
+        })
+        await load()
+        return { provider: added.provider }
+      } catch (error) {
+        await forgetPasskey(made.credentialId)
+        throw error
+      }
+    },
+
+    unlockWithPasskey: async () => {
+      const stored = readAccount()
+      if (!stored) throw new PasskeyError('Sign in first.')
+      const { passkeys } = await accountApi.passkeys()
+      if (!passkeys.length) throw new PasskeyError('This account has no passkeys yet.')
+      const { credentialId, secret } = await passkeySecret(passkeys)
+      const entry = passkeys.find((passkey) => passkey.credentialId === credentialId)
+      if (!entry) throw new PasskeyError('That passkey does not open this account.')
+      let key: Uint8Array<ArrayBuffer>
+      try {
+        key = await openWithPasskey(secret, fromBase64Url(entry.sealedKey), stored.id, credentialId)
+      } catch {
+        throw new PasskeyError('That passkey does not open this account’s key.')
+      }
+      if ((await keyCheck(key)) !== get().summary?.keyCheck)
+        throw new PasskeyError(
+          'That passkey holds a key this account has since replaced. Remove it and add a new one.'
+        )
+      save({ ...stored, key: toBase64Url(key), sync: {} })
+      await get().refresh()
+    },
+
+    removePasskey: async (id) => {
+      const { credentialId } = await accountApi.removePasskey(id)
+      if (credentialId) await forgetPasskey(credentialId)
+      await load()
+    },
+
     resetKey: async (confirmEmail) => {
       const stored = readAccount()
       if (!stored) return
       const key = randomKey()
+      const { passkeys } = await accountApi.passkeys().catch(() => ({ passkeys: [] }))
       await accountApi.resetKey(confirmEmail, await keyCheck(key))
       save({ id: stored.id, key: toBase64Url(key), sync: {} })
+      // The passkeys held the old key, and the account has dropped them.
+      for (const passkey of passkeys) await forgetPasskey(passkey.credentialId)
       await get().refresh()
     },
 

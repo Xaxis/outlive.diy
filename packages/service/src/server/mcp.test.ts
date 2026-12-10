@@ -3,7 +3,8 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { EXAMPLES, type Plan } from '@outlive/core'
 import { browser, connect, keyedBrowser, kit, ORIGIN, type Kit } from './test-kit.ts'
-import { openPlan, sealPlan, toBase64Url, utf8 } from '../protocol/crypto.ts'
+import { keyCheck, openPlan, randomBytes, sealPlan, toBase64Url, utf8 } from '../protocol/crypto.ts'
+import { sealForPasskey } from '../protocol/passkey.ts'
 
 let k: Kit
 beforeEach(async () => {
@@ -342,6 +343,19 @@ describe('the guarantee', () => {
       label: 'Grandmother cellar',
       placeKind: 'concealed',
     })
+    // A passkey, whose secret only its authenticator could compute.
+    const passkeySecret = randomBytes(32)
+    const credentialId = toBase64Url(randomBytes(32))
+    const added = await b.post('/api/passkeys', {
+      credentialId,
+      salt: toBase64Url(randomBytes(32)),
+      sealedKey: toBase64Url(
+        await sealForPasskey(passkeySecret, dataKey, account.id, credentialId)
+      ),
+      provider: 'iCloud Keychain',
+      keyCheck: await keyCheck(dataKey),
+    })
+    expect(added.status).toBe(200)
     await browser(k, { ip: '198.51.100.77' }).post('/api/auth/code', { email })
     const code = k.mailer.sent.at(-1)!.code
 
@@ -379,6 +393,7 @@ describe('the guarantee', () => {
       'the refresh token': tokens.refresh_token,
       'the data key': toBase64Url(dataKey),
       'the grant key': tokens.access_token.split('.').at(-1)!,
+      'the passkey’s secret': toBase64Url(passkeySecret),
     }
     for (const [what, secret] of Object.entries(secrets))
       expect(dump.includes(secret), what).toBe(false)

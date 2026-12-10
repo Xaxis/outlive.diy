@@ -25,8 +25,9 @@ out and each is fenced:
   (`docs/accounts.md`). A plan they choose to keep in it is sealed in their
   browser under the account's data key before it leaves, and the service
   stores it without being able to open it: the data key lives in their
-  browsers and inside the tokens of the assistants they approve, never in the
-  database. That request lives in `apps/web/lib/account/client.ts`, to this
+  browsers and inside the tokens of the assistants they approve, and is kept
+  only sealed under secrets the service never sees (a passkey's PRF output, a
+  code carried between browsers), never readable in the database. That request lives in `apps/web/lib/account/client.ts`, to this
   site's own `/api/` by relative path, and a browser that never signed in never
   makes it. The service keeps an email only as a keyed hash, and sends one
   thing out, the sign-in code, through Resend, from
@@ -158,8 +159,10 @@ and the next change then names keys that do not exist.
 
 **The account holds nothing it can open, and says exactly what it holds.**
 Each account's data key is made in a browser and kept there and, sealed under
-a grant key written only into an assistant's tokens, in the grant row; the
-database alone, or with every deployed secret, opens nothing. A plan is sealed
+a grant key written only into an assistant's tokens, in the grant row, and
+sealed under a passkey's PRF secret in the passkey row; the database alone, or
+with every deployed secret, opens nothing. The service verifies nothing a
+passkey says, because nothing it holds depends on it. A plan is sealed
 with the account, plan and version bound in, so the service cannot replay an
 old copy as new. `protocol/holdings.ts` is the list of what is kept, in the
 words the account and consent pages show, and `schema.test.ts` fails if a

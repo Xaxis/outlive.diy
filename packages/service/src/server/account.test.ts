@@ -14,6 +14,17 @@ import {
   utf8,
 } from '../protocol/crypto.ts'
 import { KEEP_VERSIONS } from './account.ts'
+import { MAX_PASSKEYS, openWithPasskey, sealForPasskey } from '../protocol/passkey.ts'
+import { randomBytes } from '../protocol/crypto.ts'
+
+/** What a passkey's authenticator would give for one salt: here, just random bytes per passkey. */
+async function passkeyFor(dataKey: Uint8Array<ArrayBuffer>, accountId: string) {
+  const credentialId = toBase64Url(randomBytes(32))
+  const secret = randomBytes(32)
+  const salt = toBase64Url(randomBytes(32))
+  const sealedKey = toBase64Url(await sealForPasskey(secret, dataKey, accountId, credentialId))
+  return { credentialId, secret, salt, sealedKey }
+}
 
 let k: Kit
 beforeEach(async () => {
@@ -66,6 +77,109 @@ describe('an account’s key', () => {
     await b.post('/api/link', { sealedKey: toBase64Url(await seal(randomKey(), dataKey, 'link')) })
     k.advance(601)
     expect((await b.post('/api/link/fetch')).status).toBe(410)
+  })
+})
+
+describe('passkeys', () => {
+  it('open the key in a browser that has only signed in, and nothing else can', async () => {
+    const { b: first, account, dataKey } = await keyedBrowser(k)
+    const made = await passkeyFor(dataKey, account.id)
+    const added = await first.post('/api/passkeys', {
+      credentialId: made.credentialId,
+      salt: made.salt,
+      sealedKey: made.sealedKey,
+      provider: 'iCloud Keychain',
+      keyCheck: await keyCheck(dataKey),
+    })
+    expect(added.status).toBe(200)
+    expect(added.body.provider).toBe('iCloud Keychain')
+    expect((await first.get('/api/account')).body.passkeys).toMatchObject([
+      { id: added.body.id, provider: 'iCloud Keychain' },
+    ])
+
+    const second = browser(k, { ip: '198.51.100.30' })
+    await second.signIn('owner@example.com')
+    const [stored] = (await second.get('/api/passkeys')).body.passkeys
+    expect(stored).toMatchObject({ credentialId: made.credentialId, salt: made.salt })
+    const opened = await openWithPasskey(
+      made.secret,
+      fromBase64Url(stored.sealedKey),
+      account.id,
+      made.credentialId
+    )
+    expect(toBase64Url(opened)).toBe(toBase64Url(dataKey))
+    // Another passkey's secret, or the same copy moved to another account, opens nothing.
+    await expect(
+      openWithPasskey(
+        randomBytes(32),
+        fromBase64Url(stored.sealedKey),
+        account.id,
+        made.credentialId
+      )
+    ).rejects.toThrow()
+    await expect(
+      openWithPasskey(made.secret, fromBase64Url(stored.sealedKey), 'acc_other', made.credentialId)
+    ).rejects.toThrow()
+
+    const stranger = browser(k, { ip: '198.51.100.31' })
+    await stranger.signIn('stranger@example.com')
+    expect((await stranger.get('/api/passkeys')).body.passkeys).toEqual([])
+    expect((await stranger.del(`/api/passkeys/${added.body.id}`)).status).toBe(200)
+    expect((await first.get('/api/passkeys')).body.passkeys).toHaveLength(1)
+  })
+
+  it('are refused for a key the account has replaced, twice for one passkey, and past the limit', async () => {
+    const { b, account, dataKey } = await keyedBrowser(k)
+    const made = await passkeyFor(dataKey, account.id)
+    const body = { ...made, secret: undefined, provider: 'Something I typed' }
+    expect(
+      (await b.post('/api/passkeys', { ...body, keyCheck: await keyCheck(randomKey()) })).status
+    ).toBe(409)
+    const first = await b.post('/api/passkeys', { ...body, keyCheck: await keyCheck(dataKey) })
+    expect(first.status).toBe(200)
+    // A name that is not on the list is not kept.
+    expect(first.body.provider).toBeNull()
+    expect(
+      (await b.post('/api/passkeys', { ...body, keyCheck: await keyCheck(dataKey) })).status
+    ).toBe(409)
+    for (let index = 1; index < MAX_PASSKEYS; index++) {
+      const another = await passkeyFor(dataKey, account.id)
+      expect(
+        (await b.post('/api/passkeys', { ...another, keyCheck: await keyCheck(dataKey) })).status
+      ).toBe(200)
+    }
+    const extra = await passkeyFor(dataKey, account.id)
+    expect(
+      (await b.post('/api/passkeys', { ...extra, keyCheck: await keyCheck(dataKey) })).status
+    ).toBe(409)
+    expect(
+      (
+        await b.post('/api/passkeys', {
+          ...extra,
+          salt: 'short',
+          keyCheck: await keyCheck(dataKey),
+        })
+      ).status
+    ).toBe(400)
+  })
+
+  it('are removed one at a time, and all at once when the key starts over', async () => {
+    const { b, account, dataKey } = await keyedBrowser(k)
+    const ids: string[] = []
+    for (let index = 0; index < 2; index++) {
+      const made = await passkeyFor(dataKey, account.id)
+      ids.push(
+        (await b.post('/api/passkeys', { ...made, keyCheck: await keyCheck(dataKey) })).body.id
+      )
+    }
+    const removed = await b.del(`/api/passkeys/${ids[0]}`)
+    expect(removed.body.credentialId).toEqual(expect.any(String))
+    expect((await b.get('/api/passkeys')).body.passkeys).toHaveLength(1)
+    await b.post('/api/account/reset-key', {
+      confirm: 'owner@example.com',
+      keyCheck: await keyCheck(randomKey()),
+    })
+    expect((await b.get('/api/passkeys')).body.passkeys).toEqual([])
   })
 })
 
@@ -141,6 +255,8 @@ describe('deleting', () => {
       baseVersion: 0,
       sealed: await sealPlan(dataKey, account.id, plan.id, 1, JSON.stringify(plan)),
     })
+    const made = await passkeyFor(dataKey, account.id)
+    await b.post('/api/passkeys', { ...made, keyCheck: await keyCheck(dataKey) })
     expect((await b.del('/api/account', { confirm: 'someone@else.com' })).status).toBe(400)
     k.advance(16 * 60)
     expect((await b.del('/api/account', { confirm: 'owner@example.com' })).status).toBe(403)
@@ -154,6 +270,7 @@ describe('deleting', () => {
       'grants',
       'links',
       'activity',
+      'passkeys',
     ]) {
       const rows = await k.db.query<{ count: number }>(
         `select count(*)::int as count from ${table}`

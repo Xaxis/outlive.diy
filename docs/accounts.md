@@ -22,7 +22,7 @@ that signs in. Every plan in the account is sealed with it (AES-256-GCM, a
 fresh nonce each time, and the account, the plan and the version bound in as
 additional data, so a copy cannot be replayed under another account, plan or
 version). The data key itself is never stored where the service can read it.
-It exists in three places:
+It exists in four places:
 
 1. **Your browsers.** In local storage, beside the plans that are already
    there in the clear. A browser that holds it seals a plan before sending it
@@ -37,6 +37,18 @@ It exists in three places:
    that has the key seals it under a ten-character code (PBKDF2-SHA256,
    600,000 rounds) and you type the code into the other. The service never sees
    the code.
+4. **Sealed under a passkey's secret.** A passkey you add (in iCloud
+   Keychain, Google Password Manager, Windows Hello, 1Password, a security
+   key) is asked, through WebAuthn's PRF extension, for a secret computed from
+   its own private secret and a random salt. Only that authenticator can
+   compute it, after you unlock it, and passkey managers sync it with the
+   passkey. The data key is sealed under HKDF of that secret, with the account
+   and the passkey's id bound in. A new browser that has signed in fetches the
+   sealed copy, you unlock the passkey, and the browser opens the key itself,
+   with no code from another browser. The service stores the passkey's public
+   id, the salt and the sealed copy, and checks nothing about the passkey,
+   because nothing it holds depends on it: without the authenticator the
+   sealed copy is 32 bytes of AES-GCM nobody can open.
 
 So the service can open your plans only while an assistant is calling it with
 a token, for the length of that call, in memory. A copy of the database opens
@@ -71,10 +83,13 @@ A code mailed to an address, after the owner's other projects (Overhead's
   account.
 - Rate limits per browser and address (1 per 30 seconds, 5 an hour, 10 a day),
   per network (20 codes an hour, 50 guesses an hour), per address (5 codes an
-  hour, 10 a day, and 10 wrong guesses an hour, 20 a day) and across all mail
-  (`MAIL_PER_HOUR`). A browser that signed in to the address before carries a
-  device cookie (`__Host-outlive_device`, signed, stored nowhere else) and is
-  counted on its own, so strangers cannot lock the owner out.
+  hour, 10 a day, and 10 wrong guesses an hour, 20 a day, checked before a
+  guess is) and across all mail (`MAIL_PER_HOUR`). The shared count is
+  reached only by a request every narrower rule let through, so one caller
+  hammering cannot use it up for everyone. A browser that signed in to the
+  address before carries a device cookie (`__Host-outlive_device`, signed,
+  stored nowhere else) and is counted on its own, so strangers cannot lock the
+  owner out.
 - Requests that change anything must come from this site's own pages
   (`Origin`, `Sec-Fetch-Site`).
 
@@ -104,15 +119,23 @@ you to `https://outlive.diy/connect/` to sign in and approve it.
   `/.well-known/oauth-protected-resource/mcp` and
   `/.well-known/oauth-authorization-server`.
 - A code may only be sent to Claude's or ChatGPT's callback, Visual Studio
-  Code's, or a program on your own computer (a loopback address or an app's
-  own scheme). The consent page names the destination from that address, not
-  from anything the client claims.
+  Code's, or a program on your own computer: a loopback address, a named
+  program's scheme (`cursor:`, `vscode:` and a few more), or a reverse-domain
+  scheme (`com.example.app:/callback`, RFC 8252). Any other scheme is refused,
+  because some open a web page (`microsoft-edge:https://…`), and so is any
+  address with another URL inside it. The consent page names the destination
+  from that address, not from anything the client claims. Registration is
+  limited to 60 programs an hour and 200 a day from one network.
 - You choose on the consent page whether the assistant may change plans. A
   read-only connection is not offered the tools that change anything.
 - Access tokens last an hour. Refresh tokens rotate on every use; one that
   comes back after it was replaced ends the connection, because somebody has a
-  copy. A connection unused for 90 days ends.
+  copy. Only a real one can: a token whose grant key does not open the
+  connection's sealed key is refused before anything else is looked at. A
+  connection unused for 90 days ends.
 - Each connection may make 240 calls a minute and 20,000 a day.
+- An account holds up to 50 plans and 25 MB in all, the versions kept for
+  undo included, and a browser may write 600 times an hour.
 
 The tools are in `packages/service/src/server/mcp/tools.ts`. Every one is the
 engine's own answer: `review_plan`, `list_findings`, `explain_finding`,
@@ -155,6 +178,12 @@ Every table, every column, and what it reveals. The schema is
 | `links`             | `account_id`                                                                | Whose.                                                                                                                               |
 |                     | `sealed_key`                                                                | The data key sealed under a stretched code the service never sees. Ten minutes.                                                      |
 |                     | `attempts`, `expires_at`                                                    | Five fetches at most.                                                                                                                |
+| `passkeys`          | `id`, `account_id`                                                          | Random, and whose.                                                                                                                   |
+|                     | `credential_id`                                                             | The passkey's public id, which a browser names to the authenticator.                                                                 |
+|                     | `salt`                                                                      | 32 random bytes the passkey's secret is computed from. Not secret.                                                                   |
+|                     | `sealed_key`                                                                | The data key sealed under HKDF of the passkey's PRF secret, which only the authenticator can compute.                                |
+|                     | `provider`                                                                  | "iCloud Keychain" or another name from a fixed list, by the authenticator's AAGUID, or nothing.                                      |
+|                     | `created_at`                                                                | When.                                                                                                                                |
 | `oauth_clients`     | `id`, `name`, `redirect_uris`, `auth_method`, `secret_hash`, `created_at`   | A registered program, about itself.                                                                                                  |
 | `oauth_codes`       | `code_hash`                                                                 | SHA-256 of the code. Five minutes.                                                                                                   |
 |                     | `client_id`, `account_id`, `redirect_uri`, `challenge`, `scope`, `resource` | The request it answers.                                                                                                              |

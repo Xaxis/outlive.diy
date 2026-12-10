@@ -4,7 +4,7 @@ import { bytes, one } from './db.ts'
 import type { Config } from './env.ts'
 import type { Mailer } from './mail.ts'
 import { MailFailed } from './mail.ts'
-import { DAY, HOUR, MINUTE, network, spend, type Rule } from './limits.ts'
+import { DAY, HOUR, MINUTE, network, refuse, spend, tally, type Rule } from './limits.ts'
 import { HttpError, clientAddress, cookie, deviceLabel } from './http.ts'
 import { hmac, randomBytes, sha256, toBase64Url, utf8, randomCode } from '../protocol/crypto.ts'
 
@@ -232,8 +232,14 @@ export async function checkCode(
       'no_code',
       'Ask for a code in this browser first. A code only works where it was asked for.'
     )
-  if (!device)
+  if (!device) {
     await spend(ctx.db, ctx.config.emailIndexKey, now, [{ rule: RULES.networkGuesses, who: net }])
+    // Wrong guesses at this address, however many codes they were spread over.
+    await refuse(ctx.db, ctx.config.emailIndexKey, now, [
+      { rule: RULES.wrongHour, who: toBase64Url(index) },
+      { rule: RULES.wrongDay, who: toBase64Url(index) },
+    ])
+  }
 
   const askerHash = await sha256(utf8(askerToken))
   const outcome = await ctx.db.transaction(async (db) => {
@@ -287,7 +293,7 @@ export async function checkCode(
     // A wrong guess at a code that exists counts against the address too, so
     // nobody spreads guesses across fresh codes.
     if (!device)
-      await spend(ctx.db, ctx.config.emailIndexKey, now, [
+      await tally(ctx.db, ctx.config.emailIndexKey, now, [
         { rule: RULES.wrongHour, who: toBase64Url(index) },
         { rule: RULES.wrongDay, who: toBase64Url(index) },
       ])

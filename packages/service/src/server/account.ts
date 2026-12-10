@@ -2,7 +2,9 @@ import type { Ctx, Session } from './auth.ts'
 import { emailIndex, normaliseEmail, requireFresh } from './auth.ts'
 import { bytes, one, type Db } from './db.ts'
 import { HttpError } from './http.ts'
-import { equalBytes } from '../protocol/crypto.ts'
+import { HOUR, spend } from './limits.ts'
+import { equalBytes, randomCode } from '../protocol/crypto.ts'
+import { MAX_PASSKEYS, PASSKEY_PROVIDER_NAMES } from '../protocol/passkey.ts'
 
 /**
  * Everything a signed-in browser can do to its own account. None of it sees a
@@ -15,6 +17,14 @@ export const KEEP_VERSIONS = 20
 export const MAX_PLANS = 50
 /** A sealed plan is base64 of a JSON file; a megabyte is far past any real plan. */
 const MAX_SEALED = 1_400_000
+/**
+ * What one account may hold in all, current copies and the versions kept for
+ * undo together. A real plan seals to tens of kilobytes, so this is room for
+ * fifty large plans and their history, and it stops one mailbox from filling
+ * the database.
+ */
+export const MAX_ACCOUNT_BYTES = 25_000_000
+const WRITES_PER_HOUR = 600
 const LINK_LIFE_SECONDS = 10 * 60
 const LINK_TRIES = 5
 
@@ -48,7 +58,7 @@ export async function summary(ctx: Ctx, session: Session) {
     [session.accountId]
   )
   if (!account) throw new HttpError(401, 'signed_out', 'Sign in first.')
-  const [sessions, grants, activity, link] = await Promise.all([
+  const [sessions, grants, activity, link, passkeys] = await Promise.all([
     db.query<{ id: string; label: string; created_at: Date; last_used_at: Date }>(
       `select id, label, created_at, last_used_at from sessions where account_id = $1 order by last_used_at desc`,
       [account.id]
@@ -72,6 +82,10 @@ export async function summary(ctx: Ctx, session: Session) {
     one<{ expires_at: Date }>(db, `select expires_at from links where account_id = $1`, [
       account.id,
     ]),
+    db.query<{ id: string; provider: string | null; created_at: Date }>(
+      `select id, provider, created_at from passkeys where account_id = $1 order by created_at`,
+      [account.id]
+    ),
   ])
   return {
     id: account.id,
@@ -99,6 +113,11 @@ export async function summary(ctx: Ctx, session: Session) {
       at: row.at,
     })),
     linkWaitingUntil: link && new Date(link.expires_at) > ctx.now() ? link.expires_at : null,
+    passkeys: passkeys.map((row) => ({
+      id: row.id,
+      provider: row.provider,
+      createdAt: row.created_at,
+    })),
   }
 }
 
@@ -202,6 +221,18 @@ export async function writePlan(
       if ((held?.count ?? 0) >= MAX_PLANS)
         throw new HttpError(409, 'too_many_plans', `An account holds up to ${MAX_PLANS} plans.`)
     }
+    const used = await one<{ bytes: number }>(
+      tx,
+      `select (coalesce((select sum(octet_length(sealed)) from plans where account_id = $1), 0)
+             + coalesce((select sum(octet_length(sealed)) from plan_versions where account_id = $1), 0))::bigint as bytes`,
+      [accountId]
+    )
+    if (Number(used?.bytes ?? 0) + 2 * sealed.length > MAX_ACCOUNT_BYTES)
+      throw new HttpError(
+        413,
+        'account_full',
+        'The account is full. Remove a plan from it, or keep fewer versions of very large ones.'
+      )
     const version = baseVersion + 1
     await tx.query(
       `insert into plans (account_id, id, version, sealed, updated_at, updated_by)
@@ -231,6 +262,12 @@ export async function putPlan(
   body: { baseVersion?: unknown; sealed?: unknown }
 ) {
   const id = planId(idValue)
+  await spend(ctx.db, ctx.config.emailIndexKey, ctx.now(), [
+    {
+      rule: { name: 'plan-writes', limit: WRITES_PER_HOUR, windowSeconds: HOUR },
+      who: session.accountId,
+    },
+  ])
   const base = body.baseVersion
   if (typeof base !== 'number' || !Number.isInteger(base) || base < 0)
     throw new HttpError(400, 'bad_version', 'baseVersion is the version this was made from, or 0.')
@@ -333,6 +370,104 @@ export async function cancelOffer(ctx: Ctx, session: Session) {
   return { cancelled: true }
 }
 
+const CREDENTIAL_ID = /^[A-Za-z0-9_-]{16,1366}$/
+const SALT = /^[A-Za-z0-9_-]{43}$/
+
+/**
+ * The passkeys that can open this account's key, with what a browser needs
+ * to ask one for its secret. Useless without the authenticator, which is the
+ * point: a browser that has only signed in fetches these, the reader unlocks
+ * a passkey, and the browser opens the key itself.
+ */
+export async function listPasskeys(ctx: Ctx, session: Session) {
+  const rows = await ctx.db.query<{
+    id: string
+    credential_id: string
+    salt: string
+    sealed_key: string
+    provider: string | null
+    created_at: Date
+  }>(
+    `select id, credential_id, salt, sealed_key, provider, created_at from passkeys
+     where account_id = $1 order by created_at`,
+    [session.accountId]
+  )
+  return rows.map((row) => ({
+    id: row.id,
+    credentialId: row.credential_id,
+    salt: row.salt,
+    sealedKey: row.sealed_key,
+    provider: row.provider,
+    createdAt: row.created_at,
+  }))
+}
+
+/**
+ * Keep a passkey's sealed copy of the key. The browser says which key it
+ * sealed, by its check, so one that holds a key the account has since
+ * replaced cannot leave a passkey that opens nothing.
+ */
+export async function addPasskey(
+  ctx: Ctx,
+  session: Session,
+  body: {
+    credentialId?: unknown
+    salt?: unknown
+    sealedKey?: unknown
+    provider?: unknown
+    keyCheck?: unknown
+  }
+) {
+  const { credentialId, salt, provider } = body
+  if (typeof credentialId !== 'string' || !CREDENTIAL_ID.test(credentialId))
+    throw new HttpError(400, 'bad_credential', 'That is not a passkey id.')
+  if (typeof salt !== 'string' || !SALT.test(salt))
+    throw new HttpError(400, 'bad_salt', 'A salt is 32 bytes, base64url.')
+  const sealed = sealedText(body.sealedKey)
+  if (sealed.length > 200) throw new HttpError(400, 'bad_sealed', 'That is not a sealed key.')
+  const named =
+    typeof provider === 'string' && PASSKEY_PROVIDER_NAMES.has(provider) ? provider : null
+  const check = keyCheck(body.keyCheck)
+  return ctx.db.transaction(async (tx) => {
+    const account = await one<{ key_check: string | null }>(
+      tx,
+      `select key_check from accounts where id = $1 for update`,
+      [session.accountId]
+    )
+    if (account?.key_check !== check)
+      throw new HttpError(409, 'other_key', 'That is not this account’s key.')
+    const held = await one<{ count: number }>(
+      tx,
+      `select count(*)::int as count from passkeys where account_id = $1`,
+      [session.accountId]
+    )
+    if ((held?.count ?? 0) >= MAX_PASSKEYS)
+      throw new HttpError(
+        409,
+        'too_many_passkeys',
+        `An account holds up to ${MAX_PASSKEYS} passkeys.`
+      )
+    const id = `pk_${randomCode(16).toLowerCase()}`
+    const rows = await tx.query<{ id: string }>(
+      `insert into passkeys (id, account_id, credential_id, salt, sealed_key, provider, created_at)
+       values ($1, $2, $3, $4, $5, $6, $7)
+       on conflict (account_id, credential_id) do nothing returning id`,
+      [id, session.accountId, credentialId, salt, sealed, named, ctx.now()]
+    )
+    if (!rows.length)
+      throw new HttpError(409, 'passkey_exists', 'That passkey already opens this account.')
+    return { id, provider: named }
+  })
+}
+
+export async function removePasskey(ctx: Ctx, session: Session, id: string) {
+  const rows = await ctx.db.query<{ credential_id: string }>(
+    `delete from passkeys where account_id = $1 and id = $2 returning credential_id`,
+    [session.accountId, id]
+  )
+  return { removed: id, credentialId: rows[0]?.credential_id ?? null }
+}
+
 export async function endSession(ctx: Ctx, session: Session, id: string) {
   await ctx.db.query(`delete from sessions where account_id = $1 and id = $2`, [
     session.accountId,
@@ -377,6 +512,7 @@ export async function resetKey(
     await tx.query(`delete from plans where account_id = $1`, [session.accountId])
     await tx.query(`delete from grants where account_id = $1`, [session.accountId])
     await tx.query(`delete from links where account_id = $1`, [session.accountId])
+    await tx.query(`delete from passkeys where account_id = $1`, [session.accountId])
     await tx.query(`update accounts set key_check = $2 where id = $1`, [session.accountId, check])
   })
   return { keyCheck: check }

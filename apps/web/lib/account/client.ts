@@ -67,6 +67,16 @@ export interface AccountSummary {
   }[]
   activity: { assistant: string | null; tool: string; changed: boolean; at: string }[]
   linkWaitingUntil: string | null
+  passkeys: { id: string; provider: string | null; createdAt: string }[]
+}
+
+export interface StoredPasskey {
+  id: string
+  credentialId: string
+  salt: string
+  sealedKey: string
+  provider: string | null
+  createdAt: string
 }
 
 export interface RemotePlan {
@@ -114,6 +124,19 @@ export const accountApi = {
   cancelOffer: () => call<{ cancelled: true }>('DELETE', '/api/link'),
   fetchOffer: () => call<{ sealedKey: string; triesLeft: number }>('POST', '/api/link/fetch'),
   finishOffer: (keyCheck: string) => call<{ linked: true }>('POST', '/api/link/done', { keyCheck }),
+  passkeys: () => call<{ passkeys: StoredPasskey[] }>('GET', '/api/passkeys'),
+  addPasskey: (passkey: {
+    credentialId: string
+    salt: string
+    sealedKey: string
+    provider: string | null
+    keyCheck: string
+  }) => call<{ id: string; provider: string | null }>('POST', '/api/passkeys', passkey),
+  removePasskey: (passkeyId: string) =>
+    call<{ removed: string; credentialId: string | null }>(
+      'DELETE',
+      `/api/passkeys/${id(passkeyId)}`
+    ),
   endSession: (sessionId: string) =>
     call<{ ended: string }>('DELETE', `/api/sessions/${id(sessionId)}`),
   disconnect: (grantId: string) =>

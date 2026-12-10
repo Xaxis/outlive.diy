@@ -79,19 +79,25 @@ export const PINNED_CLIENTS: Record<string, { redirectUris: string[] }> = {
 }
 
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]'])
-const BLOCKED_SCHEMES = new Set([
-  'javascript:',
-  'data:',
-  'file:',
-  'vbscript:',
-  'blob:',
-  'about:',
-  'http:',
-  'https:',
-  'ws:',
-  'wss:',
-  'ftp:',
+/**
+ * Programs that answer their own scheme, named. A scheme is otherwise only
+ * accepted in the reverse-domain form RFC 8252 §7.1 asks native apps to use
+ * (com.example.app:/callback). Anything else is refused, because some
+ * schemes are browsers in disguise: microsoft-edge:https://… on Windows and
+ * x-safari-https://… on iOS open a web page, and a code sent there is a code
+ * sent to whoever runs that page.
+ */
+const NAMED_SCHEMES = new Set([
+  'cursor:',
+  'vscode:',
+  'vscode-insiders:',
+  'windsurf:',
+  'zed:',
+  'raycast:',
 ])
+const REVERSE_DOMAIN = /^[a-z][a-z0-9-]*(\.[a-z0-9-]+)+:$/
+/** A URL inside the address, which a launcher scheme would open. */
+const EMBEDDED_URL = /[a-z][a-z0-9+.-]*:\/\//i
 
 function parse(uri: string): URL | null {
   try {
@@ -114,14 +120,11 @@ export function isLoopback(uri: string): boolean {
 }
 
 /** An app's own scheme (cursor://, com.example.app:/), which only an installed program answers. */
-function isAppScheme(uri: string): boolean {
+export function isAppScheme(uri: string): boolean {
   const url = parse(uri)
-  return (
-    !!url &&
-    !BLOCKED_SCHEMES.has(url.protocol) &&
-    /^[a-z][a-z0-9+.-]*:$/.test(url.protocol) &&
-    !url.hash
-  )
+  if (!url || url.hash || url.username || url.password) return false
+  if (!NAMED_SCHEMES.has(url.protocol) && !REVERSE_DOMAIN.test(url.protocol)) return false
+  return !EMBEDDED_URL.test(uri.slice(url.protocol.length))
 }
 
 export function redirectAllowed(uri: string): boolean {
@@ -220,7 +223,8 @@ export async function register(
 ): Promise<Response> {
   const net = network(clientAddress(request))
   await spend(ctx.db, ctx.config.emailIndexKey, ctx.now(), [
-    { rule: { name: 'register-network', limit: 1000, windowSeconds: HOUR }, who: net },
+    { rule: { name: 'register-network', limit: 60, windowSeconds: HOUR }, who: net },
+    { rule: { name: 'register-network-day', limit: 200, windowSeconds: DAY }, who: net },
     { rule: { name: 'register-all', limit: 20_000, windowSeconds: DAY }, who: 'all' },
   ])
   const uris = body.redirect_uris
@@ -626,6 +630,14 @@ async function refresh(ctx: Ctx, client: Client, form: Record<string, string>): 
     if (!grant) return { error: 'That connection has ended. Connect again.' }
     if (grant.client_id !== client.id)
       return { error: 'That refresh token belongs to another client.' }
+    // The key inside the token must open the grant's sealed key, or the token
+    // was forged. This comes before the reuse check, so that ending a
+    // connection takes one of its real tokens and not just its id.
+    try {
+      await open(parsed.grantKey, fromBase64Url(grant.sealed_key), grantContext(parsed.grantId))
+    } catch {
+      return { error: 'That refresh token is not this connection’s.' }
+    }
     const current = equalBytes(bytes(grant.refresh_hash), presented)
     const retried =
       !current &&
@@ -647,12 +659,6 @@ async function refresh(ctx: Ctx, client: Client, form: Record<string, string>): 
     if (now.getTime() - new Date(grant.refreshed_at).getTime() > REFRESH_IDLE_SECONDS * 1000) {
       await db.query(`delete from grants where id = $1`, [parsed.grantId])
       return { error: 'That connection went unused too long. Connect again.' }
-    }
-    // The key inside the token must open the grant's sealed key, or the token was forged.
-    try {
-      await open(parsed.grantKey, fromBase64Url(grant.sealed_key), grantContext(parsed.grantId))
-    } catch {
-      return { error: 'That refresh token is not this connection’s.' }
     }
     const { tokens, refreshHash, record } = await issue(
       ctx,

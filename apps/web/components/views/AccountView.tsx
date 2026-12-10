@@ -18,7 +18,12 @@ import { Disclosure } from '@/components/ui/Disclosure.tsx'
 import { MEASURE, Callout, Panel, SectionHeading, ViewHeader } from '@/components/ui/Surface.tsx'
 import { SignIn } from '@/components/account/SignIn.tsx'
 import { Holdings } from '@/components/account/Holdings.tsx'
-import { OfferKey, RedeemKey } from '@/components/account/AddBrowser.tsx'
+import {
+  OfferKey,
+  Passkeys,
+  RedeemKey,
+  UnlockWithPasskey,
+} from '@/components/account/AddBrowser.tsx'
 import { keptPlanIds, useAccount } from '@/lib/account/account.ts'
 import { AccountError } from '@/lib/account/client.ts'
 import { useStore } from '@/lib/store.ts'
@@ -144,6 +149,7 @@ function NeedsKey() {
     <div className="space-y-5">
       <Panel className="p-4">
         <SectionHeading title="Open your account in this browser" />
+        <UnlockWithPasskey />
         <RedeemKey />
         <div className="mt-5 border-t border-line pt-4">
           <Disclosure title="No browser has the key any more?" size="aside">
@@ -409,7 +415,7 @@ function Browsers() {
     <Panel className="p-4">
       <SectionHeading
         title="Where you are signed in"
-        hint="A browser you add gets the key from this one under a code you type, which the service never sees."
+        hint="A new browser opens your plans with a passkey, or with a code this one shows. The service never sees the key either way."
       />
       <ul className="mb-4 divide-y divide-line rounded-[var(--radius-card)] border border-line">
         {summary.sessions.map((session) => (
@@ -435,7 +441,13 @@ function Browsers() {
           </li>
         ))}
       </ul>
-      <OfferKey />
+      <div className="space-y-5">
+        <Passkeys />
+        <div className="space-y-2 border-t border-line pt-4">
+          <h3 className="text-[0.8125rem] font-medium text-strong">A code instead</h3>
+          <OfferKey />
+        </div>
+      </div>
     </Panel>
   )
 }
