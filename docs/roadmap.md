@@ -12,8 +12,9 @@ item here serves that, and none of them weakens either of the two rules in
   material; 67 rules across loss, compromise, coercion, succession, structure
   and staleness; every failure situation enumerated and evaluated by one
   function; recovery timing measured only from what the plan records; fixes
-  found by trying them against the whole analysis. About 330 tests, including
-  ten thousand generated mnemonics the guard must refuse.
+  found by trying them against the whole analysis. About 330 tests of its
+  own, including ten thousand generated mnemonics the guard must refuse, and
+  about 290 more across the account service and the interface.
 - **The planner** (`apps/web`): a guided description of a plan; a 3D world of
   it in which anything can be taken away to see what survives; findings worst
   first; a build runbook, recovery routes and a successor letter that print

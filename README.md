@@ -209,9 +209,10 @@ headers that make the no-network claim enforceable, are in
 ## Status, and who runs it
 
 outlive.diy is free software, MIT licensed, built and run by Wil Neeley
-([@Xaxis](https://github.com/Xaxis)). The planner is complete and in use; the
-account and the assistant connector are new (December 2026). The hosted
-service is free. What is planned, and what funding would pay for, is in
+([@Xaxis](https://github.com/Xaxis)). It is young: started in September 2026,
+one maintainer, no outside contributors yet, and no independent review yet.
+The planner does everything described above; the account, passkeys and the
+assistant connector are new (December 2026). The hosted service is free. What is planned, and what funding would pay for, is in
 [`docs/roadmap.md`](docs/roadmap.md).
 
 - Found a way to get key material past the guard, to read a sealed plan, or to
