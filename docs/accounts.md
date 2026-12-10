@@ -128,6 +128,12 @@ you to `https://outlive.diy/connect/` to sign in and approve it.
   limited to 60 programs an hour and 200 a day from one network.
 - You choose on the consent page whether the assistant may change plans. A
   read-only connection is not offered the tools that change anything.
+- In a host that supports MCP Apps (Claude, ChatGPT, Visual Studio Code and
+  others), `review_plan` and `what_if` come with a drawing of the plan: the What
+  if page's columns, each wallet's verdict, and a button for every place,
+  device, key and person to take away, each press answered by `what_if`. The
+  drawing runs inside the host's sandboxed frame, is given only the tool's
+  answer, and makes no request of its own.
 - Access tokens last an hour. Refresh tokens rotate on every use; one that
   comes back after it was replaced ends the connection, because somebody has a
   copy. Only a real one can: a token whose grant key does not open the

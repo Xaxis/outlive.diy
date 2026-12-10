@@ -6,7 +6,9 @@ import type { Ctx } from '../auth.ts'
 import { HttpError } from '../http.ts'
 import { DAY, MINUTE, spend } from '../limits.ts'
 import { grantFor, type Grant } from '../oauth.ts'
-import { TOOLS, type Call } from './tools.ts'
+import { PICTURE, TOOLS, type Call } from './tools.ts'
+import { VIEW_HTML } from './view.generated.ts'
+import { PICTURE_META, PICTURE_MIME, PICTURE_URI } from '../../protocol/picture.ts'
 import { Refused, openAll, type Held } from './vault.ts'
 import { letterMarkdown, recoveryMarkdown, runbookMarkdown } from './documents.ts'
 
@@ -82,7 +84,10 @@ function buildServer(ctx: Ctx, grant: Grant): McpServer {
           idempotentHint: !tool.writes,
           openWorldHint: false,
         },
-        ...(tool.alwaysLoad ? { _meta: { 'anthropic/alwaysLoad': true } } : {}),
+        _meta: {
+          ...(tool.alwaysLoad ? { 'anthropic/alwaysLoad': true } : {}),
+          ...(tool.picture ? { ui: { resourceUri: PICTURE_URI } } : {}),
+        },
       },
       async (input: Record<string, unknown>) => {
         try {
@@ -95,9 +100,11 @@ function buildServer(ctx: Ctx, grant: Grant): McpServer {
             tool.writes && result.did !== null && result.did !== undefined
           )
           const clean = JSON.parse(JSON.stringify(result)) as Record<string, unknown>
+          const drawn = (result as { [PICTURE]?: unknown })[PICTURE]
           return {
             content: [{ type: 'text' as const, text: JSON.stringify(clean, null, 1) }],
             structuredContent: clean,
+            ...(drawn ? { _meta: { [PICTURE_META]: drawn } } : {}),
           }
         } catch (error) {
           if (error instanceof Refused)
@@ -107,6 +114,30 @@ function buildServer(ctx: Ctx, grant: Grant): McpServer {
       }
     )
   }
+
+  // The drawing a host shows beside review_plan and what_if (MCP Apps). The
+  // page is built from apps/web/mcp-view/ by tools/mcp-view.mjs; it asks for
+  // nothing from the network and is given nothing but the tool results.
+  server.registerResource(
+    'picture',
+    PICTURE_URI,
+    {
+      title: 'The plan, drawn',
+      description:
+        'The What if drawing of a plan, with each wallet’s verdict; press a place, key or person to take it away.',
+      mimeType: PICTURE_MIME,
+    },
+    async () => ({
+      contents: [
+        {
+          uri: PICTURE_URI,
+          mimeType: PICTURE_MIME,
+          text: VIEW_HTML,
+          _meta: { ui: { prefersBorder: true } },
+        },
+      ],
+    })
+  )
 
   const plansTemplate = (suffix: string, mimeType: string, describe: (name: string) => string) =>
     new ResourceTemplate(`outlive://plans/{id}${suffix}`, {

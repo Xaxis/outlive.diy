@@ -5,6 +5,7 @@ import { EXAMPLES, type Plan } from '@outlive/core'
 import { browser, connect, keyedBrowser, kit, ORIGIN, type Kit } from './test-kit.ts'
 import { keyCheck, openPlan, randomBytes, sealPlan, toBase64Url, utf8 } from '../protocol/crypto.ts'
 import { sealForPasskey } from '../protocol/passkey.ts'
+import { PICTURE_META, PICTURE_MIME, PICTURE_URI, type Picture } from '../protocol/picture.ts'
 
 let k: Kit
 beforeEach(async () => {
@@ -225,6 +226,48 @@ describe('the MCP tools', () => {
     expect(rows[0]!.version).toBe(1)
     expect((await callJson(client, 'what_if', { takeAway: ['Nowhere at all'] })).error).toMatch(
       /Nothing called/
+    )
+  })
+
+  it('hands the host a drawing of the answer, and keeps it out of what the model reads', async () => {
+    const { b, dataKey, plan } = await withPlan()
+    const client = await assistant((await connect(k, b, dataKey)).tokens.access_token)
+    const { tools } = await client.listTools()
+    for (const name of ['review_plan', 'what_if'])
+      expect(tools.find((tool) => tool.name === name)?._meta, name).toMatchObject({
+        ui: { resourceUri: PICTURE_URI },
+      })
+    expect(tools.find((tool) => tool.name === 'get_plan')?._meta?.ui).toBeUndefined()
+
+    const page = await client.readResource({ uri: PICTURE_URI })
+    const [html] = page.contents as { mimeType: string; text: string }[]
+    expect(html!.mimeType).toBe(PICTURE_MIME)
+    expect(html!.text).toMatch(/^<!doctype html>/)
+    expect(html!.text).not.toMatch(/\bfetch\(|XMLHttpRequest|WebSocket|sendBeacon|<script src/)
+
+    const review = await client.callTool({ name: 'review_plan', arguments: {} })
+    const drawn = review._meta?.[PICTURE_META] as Picture
+    expect(drawn.plan.name).toBe(plan.name)
+    expect(drawn.graph.nodes.length).toBeGreaterThan(5)
+    expect(drawn.breaks.length).toBeGreaterThan(0)
+    expect(drawn.wallets.map((wallet) => wallet.word)).toEqual(
+      (review.structuredContent as { walletsToday: { today: string }[] }).walletsToday.map(
+        (wallet) => wallet.today
+      )
+    )
+    const text = (review.content as { text: string }[])[0]!.text
+    expect(text).not.toContain('layerLabels')
+    expect(text).not.toContain('"edges"')
+
+    const place = plan.locations[0]!.label
+    const without = await client.callTool({ name: 'what_if', arguments: { takeAway: [place] } })
+    const after = without._meta?.[PICTURE_META] as Picture
+    expect(after.takenAway).toEqual([place])
+    expect(after.graph.nodes.find((node) => node.label === place)?.available).toBe(false)
+    expect(after.wallets.map((wallet) => wallet.word)).toEqual(
+      (without.structuredContent as { wallets: { verdict: string }[] }).wallets.map(
+        (wallet) => wallet.verdict
+      )
     )
   })
 

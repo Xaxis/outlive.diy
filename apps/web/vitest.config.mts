@@ -28,7 +28,7 @@ export default defineConfig({
     // is enough on an idle machine and not on a loaded one, and a timeout is
     // not a finding about the interface.
     testTimeout: 20_000,
-    include: ['**/*.test.tsx', 'lib/**/*.test.ts'],
+    include: ['**/*.test.tsx', 'lib/**/*.test.ts', 'mcp-view/**/*.test.ts'],
     exclude: ['node_modules/**', '.next/**', '.next-dev/**', 'out/**'],
   },
 })

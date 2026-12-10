@@ -82,7 +82,10 @@ function barycentre(ids: string[], positions: Map<string, number>): number | nul
  */
 export type ColumnOrders = ReadonlyMap<number, readonly string[]>
 
-export function layoutGraph(graph: PlanGraph, orders?: ColumnOrders): Layout {
+export function layoutGraph(
+  graph: Pick<PlanGraph, 'nodes' | 'edges' | 'layers'>,
+  orders?: ColumnOrders
+): Layout {
   const layers = graph.layers
   const byLayer = new Map<number, GraphNode[]>()
   for (const layer of layers) {

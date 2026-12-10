@@ -134,7 +134,10 @@ The assistant can then review the plan, answer "what if the house burns down
 while my sister is abroad", find and apply the fixes the engine has tested,
 record checks you tell it you did, and draft the runbook, the recovery routes
 and the successor letter, all with the same engine the page uses. Every change
-it makes lands in your browser as one step you can undo.
+it makes lands in your browser as one step you can undo. Where the assistant's
+app supports MCP Apps, the review and every what if come with the drawing the
+What if page shows, and pressing a place, a key or a person in it takes it
+away.
 
 The account cannot read your plans. They are sealed in your browser under a
 key that lives in your browsers and inside the tokens of the assistants you

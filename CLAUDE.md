@@ -186,6 +186,18 @@ assistant to say the reader told it so. A read-only connection is not offered
 the tools that write. All four tool hints are always set: ChatGPT treats a
 missing `readOnlyHint` as a write.
 
+**The picture inside a conversation is the What if page's.** `review_plan`
+and `what_if` carry `_meta.ui.resourceUri` (MCP Apps), and a host that
+supports it shows `ui://outlive/picture.html` beside the answer: the flat
+diagram from the same `buildGraph` and the same `layoutGraph`, each wallet's
+verdict, and a button for everything that can be taken away. Pressing one asks
+the host to call `what_if`, so every answer drawn is the engine's. The drawing's
+data rides in the result's `_meta` under `outlive/picture`, which hosts give the
+page and not the model. The page is `apps/web/mcp-view/view.ts`, built by
+`tools/mcp-view.mjs` into `packages/service/src/server/mcp/view.generated.ts`;
+run `make mcp-view` after changing it, and `make mcp-view-check` fails when the
+checked-in page is stale. It makes no request: it posts only to its host.
+
 **The service is one function beside the static site.** `tools/vercel-output.mjs`
 writes Vercel's Build Output: `apps/web/out` as static files and the service,
 bundled by esbuild, as `api/service.func`, with `/api`, `/mcp`, `/oauth` and

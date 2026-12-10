@@ -1,9 +1,11 @@
 import { z } from 'zod'
 import {
+  LAYER_LABELS,
   PRESETS,
   VERDICT_WORD,
   analyze,
   baseWorld,
+  buildGraph,
   buildRunbook,
   checksDue,
   createBackup,
@@ -39,7 +41,9 @@ import {
   type Ref,
   type ScenarioResult,
   type VerificationKind,
+  type World,
 } from '@outlive/core'
+import type { Picture } from '../../protocol/picture.ts'
 import type { Db } from '../db.ts'
 import type { Grant } from '../oauth.ts'
 import { Refused, choose, create, previous, save, type Held } from './vault.ts'
@@ -78,6 +82,8 @@ export interface ToolDef {
   destructive?: boolean
   /** Shown to Claude without a tool search. */
   alwaysLoad?: boolean
+  /** The host draws the answer (MCP Apps), from what is under PICTURE in the result. */
+  picture?: boolean
   run: (call: Call, input: Record<string, unknown>) => Promise<Record<string, unknown>>
 }
 
@@ -130,6 +136,51 @@ function labelOf(plan: Plan, ref: Ref): string {
 }
 
 const named = (held: Held) => ({ id: held.id, name: held.plan.name })
+
+/**
+ * The drawing's data rides under a symbol, which JSON leaves out: the server
+ * moves it into the result's `_meta` for the host to draw, and the model's
+ * context gets the answer without the coordinates.
+ */
+export const PICTURE = Symbol('picture')
+
+function picture(
+  held: Held,
+  world: World,
+  extra: { situation?: string | null; takenAway?: string[]; breaks?: Picture['breaks'] }
+): Picture {
+  const { plan } = held
+  const perspective = world.actor === 'adversary' ? 'adversary' : 'availability'
+  const graph = buildGraph(plan, world, { includePeople: true })
+  const report = extra.breaks ? analyze(plan, { includeScenarios: false }) : null
+  return {
+    plan: named(held),
+    world: world.label,
+    situation: extra.situation ?? null,
+    adversary: perspective === 'adversary',
+    takenAway: extra.takenAway ?? [],
+    wallets: plan.wallets.map((wallet) => {
+      const availability = evaluateWallet(plan, wallet, world)
+      const verdict = verdictFor(perspective, availability)
+      return {
+        label: wallet.label,
+        verdict,
+        word: VERDICT_WORD[verdict],
+        waitDays: availability.waitDays || null,
+      }
+    }),
+    graph: { nodes: graph.nodes, edges: graph.edges, layers: graph.layers },
+    layerLabels: [...LAYER_LABELS],
+    things: [
+      ...plan.locations.map((entry) => ({ kind: 'place' as const, label: entry.label })),
+      ...plan.devices.map((entry) => ({ kind: 'device' as const, label: entry.label })),
+      ...plan.keys.map((entry) => ({ kind: 'key' as const, label: entry.label })),
+      ...plan.people.map((entry) => ({ kind: 'person' as const, label: entry.label })),
+    ],
+    breaks: extra.breaks ?? [],
+    counts: report?.counts ?? null,
+  }
+}
 
 function findingOut(plan: Plan, finding: Finding) {
   return {
@@ -351,6 +402,7 @@ export const TOOLS: ToolDef[] = [
     input: { plan: planInput },
     writes: false,
     alwaysLoad: true,
+    picture: true,
     run: async (call, input) => {
       const held = choose(await call.plans(), input.plan)
       const { plan } = held
@@ -395,6 +447,9 @@ export const TOOLS: ToolDef[] = [
         errandsOpen: plan.changes
           .filter((entry) => entry.doneAt === null)
           .map((entry) => ({ id: entry.id, errand: entry.text })),
+        [PICTURE]: picture(held, baseWorld(plan), {
+          breaks: breaks.map((result) => ({ id: result.scenario.id, what: result.scenario.label })),
+        }),
       }
     },
   },
@@ -537,6 +592,7 @@ export const TOOLS: ToolDef[] = [
         .describe('A situation id to start from. Leave out to start from today.'),
     },
     writes: false,
+    picture: true,
     run: async (call, input) => {
       const held = choose(await call.plans(), input.plan)
       const { plan } = held
@@ -587,6 +643,11 @@ export const TOOLS: ToolDef[] = [
           }
         }),
         note: 'Nothing in the plan changed. The reader can draw the same thing on the What if page.',
+        [PICTURE]: picture(held, world, {
+          situation:
+            typeof input.situation === 'string' && input.situation ? input.situation : null,
+          takenAway: removed.map((entry) => entry.label),
+        }),
       }
     },
   },

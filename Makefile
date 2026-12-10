@@ -12,7 +12,7 @@ SHELL := /bin/bash
 
 .PHONY: help install dev build start offline clean \
         check check-fast test coverage lint type-check format format-check \
-        guard-data guard-check fonts fonts-check no-network prose deploy preview \
+        guard-data guard-check fonts fonts-check mcp-view mcp-view-check no-network prose deploy preview \
         test-service setup-db
 
 help: ## List available targets
@@ -85,13 +85,19 @@ fonts: ## Copy the checked-in fonts from their packages
 fonts-check: ## The checked-in fonts match the packages they came from
 	@node tools/sync-fonts.mjs --check
 
+mcp-view: ## Rebuild the drawing assistants' hosts show (apps/web/mcp-view) into the service
+	@node tools/mcp-view.mjs
+
+mcp-view-check: ## The drawing the service serves is built from its source
+	@node tools/mcp-view.mjs --check
+
 no-network: ## No way out but the reader's account, asking Claude and the visit counter
 	@node tools/check-no-network.mjs
 
 prose: ## The house style holds: no em dashes, no emoji
 	@node tools/check-prose.mjs
 
-check-fast: guard-check fonts-check no-network prose type-check lint format-check test ## Everything except the site build
+check-fast: guard-check fonts-check mcp-view-check no-network prose type-check lint format-check test ## Everything except the site build
 
 # CI starts from a clean checkout and asserts `git diff --exit-code` after the
 # build. Locally there is usually work in progress, so the same claim is made by
