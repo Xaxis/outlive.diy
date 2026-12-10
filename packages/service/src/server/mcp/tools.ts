@@ -304,16 +304,26 @@ function describePlan(plan: Plan) {
   }
 }
 
-/** A change made: what it was, what it asks somebody to go and do, and what the analysis says now. */
-async function change(call: Call, held: Held, next: Plan, did: string) {
+/**
+ * A change made: what it was, what it asks somebody to go and do, and what the
+ * analysis says now. `idle` says why the findings did not move, when the
+ * change added something nothing depends on yet, so an assistant does not have
+ * to guess.
+ */
+async function change(call: Call, held: Held, next: Plan, did: string, idle?: string) {
   const before = analyze(held.plan, { includeScenarios: false }).counts
   const { errands } = await save(call.db, call.grant, held, next, call.now)
   const after = analyze(held.plan, { includeScenarios: false }).counts
+  // An info note about the new thing itself ("nothing is kept here") is not a change in standing.
+  const same = (['critical', 'high', 'medium', 'low'] as const).every(
+    (severity) => before[severity] === after[severity]
+  )
   return {
     plan: named(held),
     did,
     errands,
     findings: { before, after },
+    whyTheFindingsDidNotChange: same && idle ? idle : undefined,
     note: 'Saved as a new version. The reader sees it in outlive.diy and can undo it there, or ask you to undo it.',
   }
 }
@@ -1078,7 +1088,13 @@ export const TOOLS: ToolDef[] = [
             'what is one of place, person, device, key, backup, wallet, descriptor-copy.'
           )
       }
-      return change(call, held, next, did)
+      const idle: Partial<Record<string, string>> = {
+        place: `Nothing is kept at ${label} yet, so no finding depends on it. Keep something there with move_to: a key's device, one of its backups, or a copy of a wallet's descriptor.`,
+        person: `${label} has no part in the plan yet. They count once they hold a key, can get into a place, or are named as a successor.`,
+        device: `No key is on ${label} yet. Add one with add_to_plan (what: key) naming this device.`,
+        key: `${label} is in no wallet's spend path yet, so nothing can spend with it. It counts once a wallet uses it.`,
+      }
+      return change(call, held, next, did, idle[input.what as string])
     },
   },
   {

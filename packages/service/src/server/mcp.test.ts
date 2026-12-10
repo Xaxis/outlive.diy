@@ -271,6 +271,18 @@ describe('the MCP tools', () => {
     )
   })
 
+  it('says why the findings did not move when what was added is not used yet', async () => {
+    const { b, dataKey } = await withPlan()
+    const client = await assistant((await connect(k, b, dataKey)).tokens.access_token)
+    const added = await callJson(client, 'add_to_plan', {
+      what: 'place',
+      label: 'Bank box',
+      placeKind: 'bank-vault',
+    })
+    expect({ ...added.findings.before, info: 0 }).toEqual({ ...added.findings.after, info: 0 })
+    expect(added.whyTheFindingsDidNotChange).toMatch(/Nothing is kept at Bank box yet.*move_to/)
+  })
+
   it('makes a change the browser can open, with its errands, and can undo it', async () => {
     const { b, account, dataKey, plan } = await withPlan()
     const client = await assistant((await connect(k, b, dataKey)).tokens.access_token)
