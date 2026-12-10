@@ -16,7 +16,7 @@ Three documents joined by page loads: the landing page, the app, the terms; plus
 - palette: Cmd-K or Ctrl-K opens "Go to" and "Do" (build a new plan, save, print, undo, switch theme); words must begin words; equal matches rank findings by severity; Enter goes.
 - toasts: a change that is one undo step shows Undo in its toast; a toast clears when the view changes; the phone drawer closes on Escape and on any route change.
 - no-overwrite: any store action that writes reads storage first, so the landing page cannot replace saved plans.
-- offline: `make offline` output opens from disk and works end to end.
+- offline: `make offline` output opens from disk and works end to end. `make release` packs it into `dist/release/outlive-diy-offline-<tag or commit>.tar.gz` with `SHA256SUMS` (`tools/release.mjs`); the build id is the commit (`next.config.ts`), so two builds of one commit, even from a worktree at another path with its own `yarn install --frozen-lockfile`, print the same SHA-256. Proves it when: both builds print the same line, and the unpacked archive opens from `file://` with no request off the disk.
 - visit counter: every hosted document loads Overlook's `https://overlook.technology/s.js` (`data-site="ws_y77tp7lzb4"`, `data-outbound="false"`, no `data-hash`) from `app/layout.tsx` after hydration; it reports the path and never the fragment, so `/app/` and never a view. Quiet under automation and on localhost, so a driver sees only `GET overlook.technology/s.js`. Left out of `make offline`.
 - no-network: `make no-network` allows the SDK in one file, the counter's one tag in `app/layout.tsx` with its attributes pinned, no `data-ov-*` or `window.ov` anywhere, and in the policy only `api.anthropic.com` and the counter's `s.js`, `v.js` and `/e`.
 

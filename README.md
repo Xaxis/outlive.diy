@@ -183,6 +183,11 @@ Node 24 or newer, Yarn 1.
 
 ## Running it with no server
 
+Each release on GitHub carries the offline copy as an archive, with its
+SHA-256. The archive rebuilds to the same bytes from its tag on any machine,
+so you can build it yourself and compare before opening it: `make release`,
+then `docs/releases.md` says what to compare.
+
 `make offline` builds `apps/web/out` with relative asset paths, so
 `apps/web/out/index.html` opens directly in a browser from the filesystem, with
 no server of any kind. The planner needs no back end: it is one document, some

@@ -31,6 +31,9 @@ item here serves that, and none of them weakens either of the two rules in
   Password Manager, Windows Hello, a security key) opens the account in a new
   browser through WebAuthn's PRF extension, and the service still never holds
   the key.
+- **Releases you can check.** The offline copy is published as an archive
+  that rebuilds to the same SHA-256 from its tag on any machine
+  (`docs/releases.md`).
 
 ## Next, in order
 
@@ -46,8 +49,9 @@ item here serves that, and none of them weakens either of the two rules in
    wording still from one source.
 4. **An independent review** of the input guard, the sealing format and the
    account service, published with the fixes it leads to.
-5. **Reproducible releases** of the offline copy, signed, so anybody can check
-   that the file they open is built from this repository.
+5. **Signed releases.** Releases already rebuild byte for byte from their tag
+   (`docs/releases.md`); a signature would let somebody who does not build
+   check that a release came from this repository's owner.
 6. **A self-hosting kit** for the account service (a container with Postgres
    and the setup script), for collaborative custody companies, estate lawyers
    and others who would rather run their own.
