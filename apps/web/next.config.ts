@@ -1,4 +1,20 @@
+import { execFileSync } from 'node:child_process'
 import type { NextConfig } from 'next'
+
+/**
+ * The commit a build is made from names it, so two builds of one commit are
+ * the same bytes and anybody can rebuild a release and compare
+ * (docs/releases.md). Next would otherwise pick a random id each time and
+ * write it into every page.
+ */
+function commit(): string | null {
+  if (process.env.VERCEL_GIT_COMMIT_SHA) return process.env.VERCEL_GIT_COMMIT_SHA.slice(0, 12)
+  try {
+    return execFileSync('git', ['rev-parse', '--short=12', 'HEAD'], { encoding: 'utf8' }).trim()
+  } catch {
+    return null
+  }
+}
 
 const nextConfig: NextConfig = {
   /**
@@ -12,6 +28,7 @@ const nextConfig: NextConfig = {
    * the visit counter's endpoint, which hears the page's path and no more.
    */
   output: 'export',
+  generateBuildId: async () => commit(),
   // Each document is a folder with an index, so `/app/` and `/terms/` are
   // served as themselves by any static host and open from a disk as folders.
   trailingSlash: true,

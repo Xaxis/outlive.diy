@@ -12,7 +12,7 @@ SHELL := /bin/bash
 
 .PHONY: help install dev build start offline clean \
         check check-fast test coverage lint type-check format format-check \
-        guard-data guard-check fonts fonts-check mcp-view mcp-view-check no-network prose deploy preview \
+        guard-data guard-check fonts fonts-check mcp-view mcp-view-check no-network prose deploy preview release \
         test-service setup-db
 
 help: ## List available targets
@@ -35,6 +35,9 @@ offline: ## Build a copy that opens from disk with no server: apps/web/out/index
 	@node tools/relative-assets.mjs
 	@echo
 	@echo "Open apps/web/out/index.html directly in a browser. Nothing else is needed."
+
+release: offline ## The offline copy as an archive anybody can rebuild byte for byte: dist/release
+	@node tools/release.mjs
 
 start: ## Serve the built static site
 	@yarn workspace @outlive/web start
