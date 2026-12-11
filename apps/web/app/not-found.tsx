@@ -23,9 +23,7 @@ export default function NotFound() {
     >
       <Logo size={36} className="text-accent" />
 
-      <h1 className="mt-7 text-3xl font-semibold leading-tight tracking-[-0.02em] text-strong">
-        Nothing here.
-      </h1>
+      <h1 className="display mt-7 text-[2.5rem] leading-[1.08]">Nothing here.</h1>
 
       <p className="mt-4 text-[0.95rem] leading-relaxed text-muted">
         Not because a page is missing. This application is one document, and every view of it lives

@@ -159,7 +159,7 @@ export function FindingsView() {
 
           {visible.length === 0 ? (
             <div className="card max-w-2xl border-dashed p-6">
-              <h2 className="text-sm font-semibold text-strong">
+              <h2 className="display text-[1.2rem] leading-tight">
                 {report.findings.length === 0 ? 'Nothing found' : 'Nothing in that filter'}
               </h2>
               <p className="mt-1.5 text-sm leading-relaxed text-muted">
@@ -169,7 +169,7 @@ export function FindingsView() {
               </p>
             </div>
           ) : (
-            <div className="space-y-1.5">
+            <div className="divide-y divide-line overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface print-unframed">
               {visible.map((finding) => (
                 <FindingCard
                   key={finding.id}

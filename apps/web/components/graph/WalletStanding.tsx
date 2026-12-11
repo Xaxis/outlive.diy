@@ -112,7 +112,7 @@ export function WalletStanding({
                 <span className="block text-[0.8125rem] font-medium text-strong">
                   {wallet.label}
                 </span>
-                <span className="mono block text-[0.6875rem] text-faint">
+                <span className="block text-xs text-faint">
                   {wallet.tier}
                   {wallet.decoy ? ' · decoy' : ''}
                 </span>
@@ -146,7 +146,7 @@ export function WalletStanding({
                 {/* Time only means anything when the answer is that you can get
                   there. For an adversary it is not a comfort worth printing. */}
                 {!adversary && timing.possible ? (
-                  <span className="flex items-center gap-1.5 text-[0.75rem] text-muted">
+                  <span className="flex items-center gap-1.5 text-xs text-muted">
                     <Clock className="size-3.5 flex-none text-faint" aria-hidden />
                     {describeDuration(timing.days, timing.travelMinutes)}
                     {/* Separated, because the duration ends in a clause: "no

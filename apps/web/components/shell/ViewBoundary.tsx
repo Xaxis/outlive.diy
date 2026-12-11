@@ -35,7 +35,7 @@ function Broken({ error }: { error: Error }) {
   return (
     <div role="alert" className="card max-w-2xl p-6">
       <LifeBuoy className="size-5 text-medium" aria-hidden />
-      <h1 className="mt-3 text-base font-semibold text-strong">This view could not be drawn</h1>
+      <h1 className="display mt-3 text-[1.5rem] leading-tight">This view could not be drawn</h1>
       <p className="mt-1.5 text-sm leading-relaxed text-muted">
         Your plan is untouched: it is still in this browser, and every other view still works. Keep
         a copy of the file before anything else, then carry on from the overview.
@@ -50,7 +50,7 @@ function Broken({ error }: { error: Error }) {
         </Button>
         <Button onClick={() => navigateTo('overview')}>Go to the overview</Button>
       </div>
-      <p className="mono mt-4 break-words text-[0.6875rem] text-faint">
+      <p className="mono mt-4 break-words text-xs text-faint">
         {error.name}: {error.message}
       </p>
     </div>

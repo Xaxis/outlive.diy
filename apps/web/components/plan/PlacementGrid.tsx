@@ -32,14 +32,14 @@ export function PlacementGrid({ plan }: { plan: Plan }) {
   return (
     <div className="card p-4 no-print">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-sm font-semibold text-strong">What goes where</h2>
+        <h2 className="display text-[1.2rem] leading-tight">What goes where</h2>
         {/* The consequence of a click, beside the click. */}
         {report ? (
           <div aria-live="polite" className="w-full">
             <SeverityBar counts={report.counts} />
           </div>
         ) : null}
-        <p className="flex flex-wrap gap-x-3 text-[0.6875rem] text-faint">
+        <p className="flex flex-wrap gap-x-3 text-xs text-faint">
           <span className="flex items-center gap-1">
             <CircleDot className="size-3" aria-hidden /> device
           </span>
@@ -68,7 +68,7 @@ export function PlacementGrid({ plan }: { plan: Plan }) {
                   key={location.id}
                   scope="col"
                   title={location.label}
-                  className="max-w-[7rem] truncate px-1 pb-1.5 text-center text-[0.6875rem] font-medium text-muted"
+                  className="max-w-[7rem] truncate px-1 pb-1.5 text-center text-xs font-medium text-muted"
                 >
                   {location.label}
                 </th>

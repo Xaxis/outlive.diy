@@ -37,7 +37,7 @@ export interface Preferences {
 export type Depth = '3d' | 'flat'
 
 export const defaultPreferences: Preferences = {
-  theme: 'dark',
+  theme: 'system',
   persistence: 'local',
   scopeAcknowledged: false,
   depth: '3d',

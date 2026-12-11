@@ -14,7 +14,7 @@ import { href } from '@/lib/router.ts'
 export function NothingYet({ what }: { what: string }) {
   return (
     <div className="card max-w-2xl border-dashed p-6">
-      <h2 className="text-sm font-semibold text-strong">Nothing to work from yet</h2>
+      <h2 className="display text-[1.2rem] leading-tight">Nothing to work from yet</h2>
       <p className="mt-1.5 text-sm leading-relaxed text-muted">
         This plan is empty, so {what} Describe the places, the keys and the wallets first, and this
         page writes itself.

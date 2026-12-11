@@ -7,6 +7,8 @@ Three documents joined by page loads: the landing page, the app, the terms; plus
 ## Sub-features
 
 - landing: `/` is always the landing page; with plans stored it lists them under "Your plans" with a Continue button each.
+- landing below the picture: the first lines of the worked example's runbook, recovery route and successor letter, written by `buildRunbook`, `recoveryRoutes` and `lettersFor` on the page, then the three worked examples as cards with their key, place and critical counts from `analyze`.
+- look: paper by day and green-black by night, following the system until the sun or moon button in the top bar picks one; that button and the command palette's "Switch to the dark theme" both repaint at once through `applyTheme` in `lib/store.ts`. Headings in Newsreader, the rest in Inter, both self-hosted (`make fonts-check`). Proves it when: a screenshot in each theme shows the serif headings, and pressing the button flips `data-theme` on `<html>` without a reload.
 - worked examples: opening one from `/` loads `/app/#/findings` with that plan.
 - legacy links: `/#/view` forwards to `/app/#/view`, on load and on a later hash change.
 - app: `/app/` draws nothing until storage is read; with no plan it shows the start screen.

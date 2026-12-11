@@ -49,7 +49,7 @@ export function QuorumBar({
           )
         })}
       </span>
-      <span className="mono text-[0.6875rem] text-muted">
+      <span className="text-xs tabular-nums text-muted">
         {path.threshold} needed
         {!path.open
           ? ', locked'

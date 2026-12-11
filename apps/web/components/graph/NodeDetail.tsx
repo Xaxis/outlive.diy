@@ -94,7 +94,7 @@ function Names({ nodes }: { nodes: GraphNode[] }) {
           <span className={node.available ? 'text-body' : 'text-muted line-through'}>
             {node.label}
           </span>
-          <span className="text-[0.6875rem] text-faint">
+          <span className="text-xs text-faint">
             {(KIND_NOUN[node.kind] ?? node.kind).toLowerCase()}
           </span>
         </li>
@@ -219,7 +219,7 @@ export function NodeDetail({
               }))}
             />
             {timing?.possible ? (
-              <p className="mt-2 text-[0.75rem] text-muted">
+              <p className="mt-2 text-xs text-muted">
                 Getting there: {describeDuration(timing.days, timing.travelMinutes)}
                 {timing.unknowns.length > 0 ? ', at least' : ''}.
               </p>
@@ -250,7 +250,7 @@ export function NodeDetail({
                 </li>
               ))}
               {findings.length > 5 ? (
-                <li className="text-[0.75rem] text-faint">and {findings.length - 5} more.</li>
+                <li className="text-xs text-faint">and {findings.length - 5} more.</li>
               ) : null}
             </ul>
           )}

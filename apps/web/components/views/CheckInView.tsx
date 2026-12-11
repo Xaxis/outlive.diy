@@ -207,7 +207,7 @@ export function CheckInView() {
         <p className="eyebrow">
           {at + 1} of {items.length} · {current.eyebrow}
         </p>
-        <h2 className="mt-1 text-lg font-semibold text-strong">
+        <h2 className="display mt-1 text-[1.5rem] leading-tight">
           {current.title}
           {current.subject ? <span className="text-muted"> · {current.subject}</span> : null}
         </h2>

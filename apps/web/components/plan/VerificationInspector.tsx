@@ -155,7 +155,7 @@ export function VerificationInspector({
               Everything else in this program writes a date one way, so the
               value is said back that way. */}
           {verification.lastVerifiedAt ? (
-            <p className="mono text-[0.6875rem] text-faint">
+            <p className="mono text-xs text-faint">
               {verification.lastVerifiedAt} · {describeAgo(verification.lastVerifiedAt)}
             </p>
           ) : null}

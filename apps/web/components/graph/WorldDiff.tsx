@@ -110,7 +110,7 @@ export function WorldDiff({
                     key={wallet.id}
                     scope="col"
                     title={wallet.label}
-                    className="max-w-[8rem] truncate px-1 pb-1 text-center text-[0.6875rem] font-medium text-muted"
+                    className="max-w-[8rem] truncate px-1 pb-1 text-center text-xs font-medium text-muted"
                   >
                     {wallet.label}
                   </th>

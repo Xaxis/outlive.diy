@@ -89,7 +89,6 @@ export function Card({
     <div
       className={cn(
         'card relative overflow-hidden transition-colors',
-        severity && 'sev-edge',
         interactive && 'cursor-pointer hover:border-line-strong',
         selected && 'border-accent ring-1 ring-accent/40',
         className
@@ -131,10 +130,10 @@ export function ViewHeader({
   actions?: ReactNode
 }) {
   return (
-    <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <header className="mb-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
       <div className="min-w-0">
-        {eyebrow ? <p className="eyebrow no-print mb-1">{eyebrow}</p> : null}
-        <h1 className="text-[1.35rem] font-semibold tracking-[-0.01em] text-strong">{title}</h1>
+        {eyebrow ? <p className="eyebrow no-print mb-2">{eyebrow}</p> : null}
+        <h1 className="display text-[2.125rem] leading-[1.08] sm:text-[2.5rem]">{title}</h1>
         {question ? <Lede text={question} /> : null}
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-2 no-print">{actions}</div> : null}
@@ -145,7 +144,7 @@ export function ViewHeader({
 function Lede({ text }: { text: string }) {
   const [first, rest] = splitSentence(text)
   return (
-    <div className="no-print mt-1 max-w-2xl text-sm text-muted">
+    <div className="no-print mt-2.5 max-w-2xl text-[0.9375rem] leading-relaxed text-muted">
       {first}
       {rest ? <Info>{rest}</Info> : null}
     </div>
@@ -162,9 +161,9 @@ export function SectionHeading({
   actions?: ReactNode
 }) {
   return (
-    <div className="mb-3 flex flex-wrap items-baseline justify-between gap-3">
+    <div className="mb-4 flex flex-wrap items-baseline justify-between gap-3">
       <div>
-        <h2 className="text-[0.95rem] font-semibold text-strong">
+        <h2 className="display text-[1.3rem] leading-tight">
           {title}
           {hint ? <Info label={`About ${title.toLowerCase()}`}>{hint}</Info> : null}
         </h2>
@@ -186,10 +185,10 @@ export function EmptyState({
   icon?: ReactNode
 }) {
   return (
-    <div className="card flex max-w-2xl flex-col items-start gap-3 border-dashed p-6">
+    <div className="flex max-w-2xl flex-col items-start gap-3 rounded-[var(--radius-card)] bg-sunken p-7">
       {icon ? <div className="text-faint">{icon}</div> : null}
       <div>
-        <h3 className="text-sm font-semibold text-strong">{title}</h3>
+        <h3 className="display text-[1.25rem]">{title}</h3>
         <p className="mt-1 max-w-prose text-sm text-muted">{body}</p>
       </div>
       {action}
@@ -207,10 +206,10 @@ export function Callout({
   children: ReactNode
 }) {
   const tones = {
-    neutral: 'border-line bg-raised',
-    accent: 'border-accent/40 bg-accent/[0.06]',
-    warn: 'border-medium/40 bg-medium/[0.07]',
-    danger: 'border-critical/40 bg-critical/[0.07]',
+    neutral: 'border-transparent bg-sunken',
+    accent: 'border-transparent bg-accent/[0.08]',
+    warn: 'border-transparent bg-medium/[0.1]',
+    danger: 'border-transparent bg-critical/[0.08]',
   }
   return (
     <div className={cn('rounded-[var(--radius-card)] border p-4 text-sm', tones[tone])}>

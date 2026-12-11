@@ -62,7 +62,7 @@ export function OverviewView() {
         />
         <Card className="p-6">
           <Compass className="size-5 text-accent" aria-hidden />
-          <h2 className="mt-3 text-sm font-semibold text-strong">Describe what you have</h2>
+          <h2 className="mt-3 display text-[1.2rem] leading-tight">Describe what you have</h2>
           <p className="mt-1.5 max-w-prose text-sm leading-relaxed text-muted">
             Seven steps, in an order that makes the answers mean something: what you are protecting
             against, the places, the people, the devices, the keys, the wallets and the checks. Each
@@ -272,7 +272,7 @@ export function OverviewView() {
           ) : null}
 
           {report.findings.length > 0 ? (
-            <Panel className="border-accent/40 p-4">
+            <Panel className="border-transparent bg-accent/[0.07] p-5 shadow-none">
               <SectionHeading
                 title="Your next move"
                 hint="Every change this program knows how to make, tried against the whole analysis. This is the one that closes the most without opening anything critical."

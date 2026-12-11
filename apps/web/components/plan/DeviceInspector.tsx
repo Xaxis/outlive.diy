@@ -126,7 +126,7 @@ export function DeviceInspector({ plan, device }: { plan: Plan; device: Device }
                   })
                 }
                 className={cn(
-                  'flex flex-col items-center gap-1.5 rounded-[var(--radius-control)] border px-1 py-2.5 text-center text-[0.6875rem] leading-tight transition-colors',
+                  'flex flex-col items-center gap-1.5 rounded-[var(--radius-control)] border px-1 py-2.5 text-center text-xs leading-tight transition-colors',
                   on
                     ? 'border-accent bg-accent/10 text-strong'
                     : 'border-line text-muted hover:border-line-strong hover:text-strong'
@@ -272,7 +272,7 @@ export function DeviceInspector({ plan, device }: { plan: Plan; device: Device }
             ))}
             {vendorEntry.notes ? <li>{vendorEntry.notes}</li> : null}
           </ul>
-          <p className="mt-2 border-t border-line pt-2 text-[0.6875rem] leading-relaxed text-faint">
+          <p className="mt-2 border-t border-line pt-2 text-xs leading-relaxed text-faint">
             Claims from a file you loaded, not conclusions this program reached.{' '}
             <a href={href('file')} className="link">
               Manage the file

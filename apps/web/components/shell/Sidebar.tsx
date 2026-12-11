@@ -104,11 +104,11 @@ export function Sidebar({
   return (
     <nav
       aria-label="Sections"
-      className="flex min-h-[calc(100dvh-var(--header-h))] flex-col gap-5 p-3 lg:min-h-0 lg:flex-1"
+      className="flex min-h-[calc(100dvh-var(--header-h))] flex-col gap-6 px-3 py-5 lg:min-h-0 lg:flex-1"
     >
       {navigation(report, letterCount, checkCount).map((group) => (
         <div key={group.title}>
-          <p className="eyebrow px-2 pb-1.5">{group.title}</p>
+          <p className="px-2.5 pb-1.5 text-xs font-medium text-faint">{group.title}</p>
           <ul className="space-y-0.5">
             {group.items.map((item) => {
               const active = route.view === item.view
@@ -120,10 +120,10 @@ export function Sidebar({
                     onClick={onNavigate}
                     aria-current={active ? 'page' : undefined}
                     className={cn(
-                      'flex items-center gap-2.5 rounded-[var(--radius-control)] px-2 py-1.5 text-[0.8125rem] no-underline transition-colors',
+                      'flex items-center gap-2.5 rounded-[var(--radius-control)] px-2.5 py-[0.4375rem] text-[0.875rem] no-underline transition-colors',
                       active
-                        ? 'bg-accent/10 font-medium text-strong shadow-[inset_2px_0_0_0_var(--c-accent)]'
-                        : 'text-muted hover:bg-[rgb(var(--tint)/0.05)] hover:text-strong'
+                        ? 'bg-accent/10 font-medium text-strong'
+                        : 'text-body hover:bg-[rgb(var(--tint)/0.05)] hover:text-strong'
                     )}
                   >
                     <Icon
@@ -134,7 +134,7 @@ export function Sidebar({
                     {item.badge ? (
                       <span
                         className={cn(
-                          'mono rounded-full px-1.5 text-[0.6875rem]',
+                          'rounded-full px-1.5 text-xs font-medium tabular-nums',
                           item.badgeTone === 'critical'
                             ? 'bg-critical/15 text-critical'
                             : 'bg-[rgb(var(--tint)/0.07)] text-muted'
@@ -154,7 +154,7 @@ export function Sidebar({
       {/* Reference, not work: what the program assumes, the file the plan
           lives in, and the terms. Quiet, at the foot, where they are found
           when wanted and not walked past every day. */}
-      <div className="mt-auto space-y-1.5 border-t border-line px-2 pt-3">
+      <div className="mt-auto space-y-2 border-t border-line px-2.5 pt-4">
         {(
           [
             ['reasoning', 'How it reasons', Scale],
@@ -168,7 +168,7 @@ export function Sidebar({
             onClick={onNavigate}
             aria-current={route.view === view ? 'page' : undefined}
             className={cn(
-              'flex items-center gap-1.5 text-[0.75rem] no-underline transition-colors',
+              'flex items-center gap-2 text-[0.8125rem] no-underline transition-colors',
               route.view === view ? 'text-strong' : 'text-faint hover:text-muted'
             )}
           >

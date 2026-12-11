@@ -45,7 +45,7 @@ export function Dialog({
       >
         <div className="flex items-start justify-between gap-4 border-b border-line p-4">
           <div>
-            <h2 className="text-sm font-semibold text-strong">{title}</h2>
+            <h2 className="display text-[1.2rem] leading-tight">{title}</h2>
             {description ? <p className="mt-1 text-xs text-muted">{description}</p> : null}
           </div>
           <Button variant="ghost" size="sm" onClick={onClose} aria-label="Close">

@@ -68,7 +68,7 @@ export function QuorumTable({ plan }: { plan: Plan }) {
                     <span className="block text-[0.8125rem] font-semibold text-strong">
                       {location.label}
                     </span>
-                    <span className="mt-0.5 block text-[0.6875rem] font-normal leading-tight text-faint">
+                    <span className="mt-0.5 block text-xs font-normal leading-tight text-faint">
                       {describeTravel(location.travelMinutes)}
                       {location.disasterGroup ? (
                         <>
@@ -91,7 +91,7 @@ export function QuorumTable({ plan }: { plan: Plan }) {
                   className="sticky left-0 z-10 bg-surface p-3 text-left text-[0.8125rem] font-medium text-strong"
                 >
                   {key.label}
-                  <span className="mono block text-[0.6875rem] font-normal text-faint">
+                  <span className="block text-xs font-normal text-faint">
                     {plan.wallets
                       .filter((wallet) => wallet.paths.some((path) => path.keyIds.includes(key.id)))
                       .map((wallet) => wallet.label)
@@ -153,7 +153,7 @@ export function QuorumTable({ plan }: { plan: Plan }) {
                   className="sticky left-0 z-10 bg-sunken p-3 text-left text-[0.8125rem] font-medium text-strong"
                 >
                   {wallet.label}
-                  <span className="mono block text-[0.6875rem] font-normal text-faint">
+                  <span className="block text-xs font-normal text-faint">
                     {TIER[wallet.tier].toLowerCase()}
                     {wallet.decoy ? ' · decoy' : ''}
                   </span>
@@ -178,7 +178,7 @@ export function QuorumTable({ plan }: { plan: Plan }) {
                     >
                       <span
                         className={cn(
-                          'mono inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[0.6875rem]',
+                          'mono inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs',
                           // The one thing on this table that should shout gets
                           // a solid ground rather than a tint, which also puts
                           // it well clear of the contrast floor in both themes.

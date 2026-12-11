@@ -197,6 +197,30 @@ function persist(state: StoreState): void {
   if (state.dirty) writeUnsaved(true)
 }
 
+/**
+ * Paint the chosen theme now. The script in the document's head paints it
+ * before first paint and follows the system while the choice is "system";
+ * this is the same decision for a choice made while the page is open, so
+ * every place that changes the theme changes what is on the screen.
+ */
+/** The theme painted now: light or dark, whatever was chosen to get there. */
+export function shownTheme(): 'light' | 'dark' {
+  if (typeof document === 'undefined') return 'light'
+  return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'
+}
+
+export function applyTheme(theme: Preferences['theme']): void {
+  if (typeof document === 'undefined') return
+  const resolved =
+    theme === 'system'
+      ? typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-color-scheme: dark)').matches
+        ? 'dark'
+        : 'light'
+      : theme
+  document.documentElement.setAttribute('data-theme', resolved)
+}
+
 export const useStore = create<StoreState>()(
   immer((set, get) => ({
     ready: false,
@@ -741,6 +765,7 @@ export const useStore = create<StoreState>()(
         state.preferences.theme = theme
       })
       writePreferences(get().preferences)
+      applyTheme(theme)
     },
 
     setDepth: (depth) => {

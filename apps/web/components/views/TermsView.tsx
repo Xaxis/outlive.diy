@@ -17,7 +17,7 @@ export function TermsView() {
   return (
     <main id="main" className="mx-auto w-full max-w-2xl px-5 py-12 lg:py-16">
       <p className="eyebrow mb-1">outlive.diy</p>
-      <h1 className="text-2xl font-semibold tracking-[-0.015em] text-strong">
+      <h1 className="display text-[2.25rem] leading-[1.08] sm:text-[2.75rem]">
         Terms of use and disclaimer
       </h1>
       <p className="mt-2 text-sm text-muted">

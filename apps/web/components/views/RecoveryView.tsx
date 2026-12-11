@@ -209,14 +209,14 @@ function Route({
                   className="absolute bottom-0 left-[0.6875rem] top-6 w-px bg-line-strong"
                 />
               ) : null}
-              <span className="mono relative z-[1] mt-0.5 flex size-[1.375rem] flex-none items-center justify-center rounded-full border border-line-strong bg-surface text-[0.6875rem] text-muted">
+              <span className="relative z-[1] tabular-nums mt-0.5 flex size-[1.375rem] flex-none items-center justify-center rounded-full border border-line-strong bg-surface text-xs text-muted">
                 {position + 1}
               </span>
               <div className="min-w-0">
                 <p className="text-[0.875rem] font-medium text-strong">{step.title}</p>
                 <p className="mt-0.5 text-[0.8125rem] leading-relaxed text-muted">{step.detail}</p>
                 {step.locationId ? (
-                  <p className="mt-1.5 inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5 text-[0.6875rem] text-muted">
+                  <p className="mt-1.5 inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5 text-xs text-muted">
                     <MapPin className="size-3 text-accent" aria-hidden />
                     {labelFor(step.locationId)}
                   </p>
@@ -228,7 +228,7 @@ function Route({
       ) : null}
 
       {route.possible && route.walletIds.length > 0 ? (
-        <p className="mt-3 border-t border-line pt-3 text-[0.75rem] text-faint">
+        <p className="mt-3 border-t border-line pt-3 text-xs text-faint">
           This route recovers: {route.walletIds.map(walletLabel).join(', ')}.
         </p>
       ) : null}

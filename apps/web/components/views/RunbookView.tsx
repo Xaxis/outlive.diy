@@ -102,7 +102,7 @@ export function RunbookView() {
               {gatesDone} of {runbook.gates.length} verification gates passed
             </p>
           </div>
-          <div className="mono text-xs text-faint no-print">{plan.name}</div>
+          <div className="text-xs text-faint no-print">{plan.name}</div>
         </div>
       </Panel>
 
@@ -127,7 +127,7 @@ export function RunbookView() {
         <Panel className="mb-6 border-accent/30 p-4 print-block">
           <div className="mb-2 flex items-center gap-2">
             <ShieldCheck className="size-4 text-accent" aria-hidden />
-            <h2 className="text-sm font-semibold text-strong">The gates</h2>
+            <h2 className="display text-[1.2rem] leading-tight">The gates</h2>
           </div>
           <p className="mb-3 text-sm leading-relaxed text-muted">
             These produce evidence rather than progress. Nothing after them is safe until they pass,
@@ -187,7 +187,7 @@ export function RunbookView() {
             <header className="mb-3 flex break-inside-avoid break-after-avoid items-end justify-between gap-3 border-b border-line pb-2">
               <div>
                 <p className="eyebrow">Phase {phaseIndex + 1}</p>
-                <h2 className="text-base font-semibold text-strong">{PHASE_TITLE[group.phase]}</h2>
+                <h2 className="display text-[1.4rem] leading-tight">{PHASE_TITLE[group.phase]}</h2>
                 <p className="mt-0.5 text-sm text-muted">{PHASE_PURPOSE[group.phase]}</p>
               </div>
               {/* A phase is often done in one sitting, and ticking eight
@@ -265,7 +265,7 @@ export function RunbookView() {
                                 <span className="chip border-accent/50 text-accent">gate</span>
                               ) : null}
                               {done(step) ? (
-                                <span className="mono text-[0.6875rem] font-normal text-faint">
+                                <span className="mono text-xs font-normal text-faint">
                                   {plan.progress[step.id] ?? 'recorded as a check'}
                                 </span>
                               ) : null}
@@ -309,7 +309,7 @@ function PendingChanges({
   return (
     <Panel className="mb-6 border-medium/40 p-4 print-block">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold text-strong">
+        <h2 className="display text-[1.2rem] leading-tight">
           Changes to make{' '}
           <span className="font-normal text-muted">
             {open.length} open{done.length > 0 ? `, ${done.length} done` : ''}

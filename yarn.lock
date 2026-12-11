@@ -482,6 +482,16 @@
   resolved "https://registry.npmjs.org/@fontsource-variable/jetbrains-mono/-/jetbrains-mono-5.3.0.tgz#5738dedd3af40606b0d9b7626f4ba7c4586cb39b"
   integrity sha512-F32xpS2NsGYoQi2ADSkKTgpJj7ozajsGgDJ8woTnqjmIB+dxDIqImjl4pXZVEExu8UFZ2ndhmX18EBS/hdz3Lw==
 
+"@fontsource-variable/newsreader@^5.3.1":
+  version "5.3.1"
+  resolved "https://registry.yarnpkg.com/@fontsource-variable/newsreader/-/newsreader-5.3.1.tgz#2bc89e4d0021f68a0b460a84d19cc57a0f74609d"
+  integrity sha512-4Q0C5ZKVhL2s6H89ZGsbqdSkA7mc4mcbjw1281TLggSU5ukNrCmF4Ut+4FQmirV/uXzqJ8bw68oe6xRs+tDf3A==
+
+"@fontsource/newsreader@^5":
+  version "5.3.1"
+  resolved "https://registry.yarnpkg.com/@fontsource/newsreader/-/newsreader-5.3.1.tgz#6fe84a9ca1f22e05a871980b454ace7686ae5fce"
+  integrity sha512-J5p6/1kMOBRwz09Jg+7S2TI3nIe/zYrIIW9ZK1LA4Xm2onRR2vd5BYMoisQ3/jeu/i9bzbTuf6i8b6BJCrdRdw==
+
 "@hono/node-server@^1.19.9 || ^2.0.5":
   version "2.1.11"
   resolved "https://registry.yarnpkg.com/@hono/node-server/-/node-server-2.1.11.tgz#cfc6266cd3389925acaf5a6ec5d8ed4b66990d53"

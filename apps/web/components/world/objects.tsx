@@ -139,7 +139,7 @@ export function RegionBase({
   return (
     <mesh geometry={geometry} position={[x, REGION_H / 2, z]} receiveShadow castShadow>
       <meshStandardMaterial
-        color={palette.dark ? (shared ? '#1c212a' : '#171b22') : shared ? '#dfe4eb' : '#e8ecf1'}
+        color={palette.dark ? (shared ? '#1a2729' : '#152123') : shared ? '#e2e5df' : '#ebede8'}
         roughness={0.92}
         metalness={0}
       />
@@ -162,12 +162,12 @@ export function Plinth({
   const colour =
     look === 'lost'
       ? palette.dark
-        ? '#1a1416'
-        : '#e9dfe1'
+        ? '#1d1618'
+        : '#ecdfe0'
       : look === 'taken'
         ? palette.critical
         : palette.dark
-          ? '#2b313c'
+          ? '#26363a'
           : '#ffffff'
   // The colour it starts in; later ones are eased to, never jumped to.
   const [initial] = useState(colour)
@@ -465,7 +465,7 @@ export function Vault({
     <group ref={group} position={[x, 0, z]} {...pickHandlers(pick)}>
       <mesh geometry={geometry} position-y={0.5} castShadow receiveShadow>
         <meshStandardMaterial
-          color={palette.dark ? '#3a414c' : '#8d96a3'}
+          color={palette.dark ? '#36464a' : '#8e9792'}
           roughness={0.35}
           metalness={0.75}
           transparent={dim}
@@ -477,7 +477,7 @@ export function Vault({
         <mesh position={[0.36, 0, 0.02]} castShadow>
           <boxGeometry args={[0.72, 0.82, 0.05]} />
           <meshStandardMaterial
-            color={palette.dark ? '#4a525e' : '#a3abb6'}
+            color={palette.dark ? '#465659' : '#a4aca7'}
             roughness={0.3}
             metalness={0.8}
           />

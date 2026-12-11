@@ -66,7 +66,7 @@ export function FindingsField({
         title={CATEGORY_QUESTION[cat]}
         aria-label={`${CATEGORY_LABEL[cat]}: ${total}`}
         className={cn(
-          'truncate rounded-[5px] px-1 py-1 text-[0.6875rem] font-semibold transition-colors',
+          'truncate rounded-[5px] px-1 py-1 text-xs font-semibold transition-colors',
           narrow ? 'text-right' : 'text-center',
           category === cat ? 'bg-accent/15 text-strong' : 'text-muted hover:text-strong'
         )}
@@ -82,7 +82,7 @@ export function FindingsField({
       data-sev={sev}
       aria-hidden
       className={cn(
-        'sev-text truncate px-1 py-1 text-[0.6875rem] font-semibold',
+        'sev-text truncate px-1 py-1 text-xs font-semibold',
         narrow ? 'text-center' : 'text-right'
       )}
     >

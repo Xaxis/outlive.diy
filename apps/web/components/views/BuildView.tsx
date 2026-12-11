@@ -158,14 +158,14 @@ export function BuildView() {
       />
 
       <Panel className="mb-4 p-4">
-        <h2 className="mb-2 text-sm font-semibold text-strong">Describe it, or click it below</h2>
+        <h2 className="mb-2 display text-[1.2rem] leading-tight">Describe it, or click it below</h2>
         <DescribeShape shape={shape} onShape={setShape} />
       </Panel>
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
         <div className="space-y-4">
           <Panel className="p-4">
-            <h2 className="mb-3 text-sm font-semibold text-strong">Keys</h2>
+            <h2 className="mb-3 display text-[1.2rem] leading-tight">Keys</h2>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {PRESETS.map((preset) => {
                 const active =
@@ -270,7 +270,7 @@ export function BuildView() {
 
           <Panel className="p-4">
             <div className="mb-3 flex items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold text-strong">Places</h2>
+              <h2 className="display text-[1.2rem] leading-tight">Places</h2>
               <Button
                 size="sm"
                 icon={<Plus className="size-3.5" aria-hidden />}
@@ -366,7 +366,7 @@ export function BuildView() {
 
           <Panel className="p-4">
             <div className="mb-3 flex items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold text-strong">What goes where</h2>
+              <h2 className="display text-[1.2rem] leading-tight">What goes where</h2>
               <Button
                 size="sm"
                 icon={<Shuffle className="size-3.5" aria-hidden />}
@@ -393,7 +393,7 @@ export function BuildView() {
                       <th
                         key={index}
                         scope="col"
-                        className="mono px-1 pb-1.5 text-center text-[0.6875rem] font-medium text-muted"
+                        className="mono px-1 pb-1.5 text-center text-xs font-medium text-muted"
                       >
                         {placeLabel(index)}
                       </th>
@@ -481,7 +481,7 @@ export function BuildView() {
                       {/* The one row filled in for the reader rather than by
                           them, so it says it is an assumption. */}
                       {shape.successorPlaces.length > 0 ? (
-                        <span className="block text-[0.6875rem] font-normal text-faint">
+                        <span className="block text-xs font-normal text-faint">
                           assumed; untick if none
                         </span>
                       ) : null}
@@ -509,7 +509,7 @@ export function BuildView() {
                 </tbody>
               </table>
             </div>
-            <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[0.6875rem] text-faint">
+            <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-faint">
               <span className="flex items-center gap-1">
                 <CircleDot className="size-3" aria-hidden /> signing device
               </span>
@@ -540,7 +540,7 @@ export function BuildView() {
         <div className="space-y-4 xl:sticky xl:top-16 xl:self-start">
           <Panel className="p-4">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold text-strong">What the analysis says, live</h2>
+              <h2 className="display text-[1.2rem] leading-tight">What the analysis says, live</h2>
               <SeverityBar counts={report.counts} />
             </div>
             <PlanWorld
@@ -565,7 +565,7 @@ export function BuildView() {
             ) : null}
           </Panel>
           <Panel className="p-4">
-            <h2 className="mb-3 text-sm font-semibold text-strong">What breaks it</h2>
+            <h2 className="mb-3 display text-[1.2rem] leading-tight">What breaks it</h2>
             <WhatBreaks results={results} wallets={plan.wallets} />
           </Panel>
         </div>

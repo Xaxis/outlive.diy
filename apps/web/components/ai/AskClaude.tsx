@@ -170,7 +170,7 @@ export function AskClaude({
           ) : (
             <p className="text-xs text-faint">Claude is reading the plan…</p>
           )}
-          <p className="mt-2 border-t border-line pt-1.5 text-[0.6875rem] text-faint">
+          <p className="mt-2 border-t border-line pt-1.5 text-xs text-faint">
             From Claude, not from this program&apos;s rules. Check it against the findings.
           </p>
         </div>
@@ -178,7 +178,7 @@ export function AskClaude({
 
       {sent ? (
         <Disclosure size="aside" title="Exactly what was sent" className="mt-1.5">
-          <pre className="mt-2 max-h-60 overflow-auto whitespace-pre-wrap break-all rounded bg-sunken p-2 text-[0.6875rem] text-muted">
+          <pre className="mt-2 max-h-60 overflow-auto whitespace-pre-wrap break-all rounded bg-sunken p-2 text-xs text-muted">
             {sent}
           </pre>
         </Disclosure>

@@ -171,7 +171,7 @@ export function EntityWorkbench({
             <div className="mb-4 flex items-start justify-between gap-3 border-b border-line pb-3">
               <div>
                 <p className="eyebrow">{singular}</p>
-                <h2 className="text-base font-semibold text-strong">{labelOf(kind, selected)}</h2>
+                <h2 className="display text-[1.3rem] leading-tight">{labelOf(kind, selected)}</h2>
               </div>
               <Button
                 variant="danger"

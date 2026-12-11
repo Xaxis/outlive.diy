@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Copy the two font files the app uses into apps/web/public/fonts.
+ * Copy the three font files the app uses into apps/web/public/fonts.
  *
  * The fonts are self-hosted because the app must not reach a third party, and
  * they are checked in rather than fetched at build time because a build that
@@ -23,6 +23,10 @@ const FONTS = [
   {
     from: 'node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2',
     to: 'inter-variable-latin.woff2',
+  },
+  {
+    from: 'node_modules/@fontsource-variable/newsreader/files/newsreader-latin-opsz-normal.woff2',
+    to: 'newsreader-variable-latin.woff2',
   },
   {
     from: 'node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2',

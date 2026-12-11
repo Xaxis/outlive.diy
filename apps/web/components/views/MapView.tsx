@@ -344,7 +344,7 @@ export function MapView() {
             {path ? (
               // In words, because "1/2" reads as a score and not as one key
               // in reach of the two it takes.
-              <span className="text-[0.6875rem] text-body">
+              <span className="text-xs text-body">
                 {path.availableKeyIds.length} in reach, {path.threshold} needed
               </span>
             ) : null}
@@ -369,7 +369,7 @@ export function MapView() {
         <aside className="order-2 min-w-0 space-y-5 no-print lg:order-1 lg:sticky lg:top-[calc(var(--header-h)+1rem)] lg:max-h-[calc(100dvh-var(--header-h)-2rem)] lg:self-start lg:overflow-y-auto lg:pr-1">
           <section aria-labelledby="situations">
             <div className="mb-2 flex items-center justify-between gap-2">
-              <h2 id="situations" className="text-sm font-semibold text-strong">
+              <h2 id="situations" className="display text-[1.2rem] leading-tight">
                 Situations
               </h2>
               <Segmented
@@ -416,7 +416,7 @@ export function MapView() {
 
           <section aria-labelledby="take-away">
             <div className="mb-2 flex items-center justify-between gap-2">
-              <h2 id="take-away" className="text-sm font-semibold text-strong">
+              <h2 id="take-away" className="display text-[1.2rem] leading-tight">
                 Take something away
               </h2>
               {knocked.length > 0 ? (
@@ -530,7 +530,7 @@ export function MapView() {
               </div>
             ) : null}
 
-            <p className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.6875rem] text-faint no-print">
+            <p className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-faint no-print">
               <span className="flex items-center gap-1">
                 {mode === 'remove' ? (
                   <Eraser className="size-3" aria-hidden />

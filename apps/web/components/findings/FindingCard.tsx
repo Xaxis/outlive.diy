@@ -43,19 +43,19 @@ export function FindingCard({
   }, [defaultOpen])
 
   return (
-    <article ref={article} data-sev={finding.severity} className="card sev-edge print-block">
+    <article ref={article} data-sev={finding.severity} className="print-block">
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
-        className="flex w-full items-start gap-3 px-3.5 py-2.5 text-left"
+        className="flex w-full items-start gap-3.5 px-5 py-4 text-left transition-colors hover:bg-[rgb(var(--tint)/0.03)]"
       >
         <SeverityDot severity={finding.severity} className="mt-[0.45rem]" />
         <span className="basis-full">
-          <span className="block text-[0.875rem] font-medium leading-snug text-strong">
+          <span className="block text-[0.9375rem] font-medium leading-snug text-strong">
             {finding.title}
           </span>
-          <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875rem] text-faint">
+          <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-faint">
             <span className="mono">{finding.rule}</span>
             <span aria-hidden>·</span>
             {/* Named, not only coloured. A dot is no encoding at all on a mono
@@ -87,7 +87,7 @@ export function FindingCard({
           remediation is the part worth carrying to a desk. */}
       <div
         className={cn(
-          'border-t border-line px-3.5 py-3 text-[0.8125rem] leading-relaxed',
+          'px-5 pb-5 pl-[2.6rem] text-sm leading-relaxed',
           !open && 'hidden print:block'
         )}
       >
@@ -95,7 +95,7 @@ export function FindingCard({
 
         <div
           className={cn(
-            'mt-3 flex gap-2.5 rounded-[var(--radius-control)] border border-line bg-sunken p-3',
+            'mt-3 flex gap-2.5 rounded-[var(--radius-control)] bg-sunken p-3.5',
             open && tested && 'hidden print:flex'
           )}
         >
@@ -115,7 +115,7 @@ export function FindingCard({
             <button
               type="button"
               onClick={() => navigateTo('map', finding.scenarioId)}
-              className="inline-flex items-center gap-1.5 text-[0.75rem] text-accent underline underline-offset-2"
+              className="inline-flex items-center gap-1.5 text-xs text-accent underline underline-offset-2"
             >
               <Network className="size-3.5" aria-hidden />
               Draw this on the map
@@ -124,7 +124,7 @@ export function FindingCard({
 
           {finding.subjects.length > 0 ? (
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[0.6875rem] uppercase tracking-wider text-faint">About</span>
+              <span className="text-xs text-faint">About</span>
               {finding.subjects.map((subject) => {
                 const label = labelOf(subject)
                 if (!label) return null
@@ -156,13 +156,13 @@ export function FindingCard({
             />
           ) : null}
           <Disclosure size="aside" title="Why this rule" className="basis-full">
-            <p className="text-[0.75rem] leading-relaxed text-faint">
+            <p className="text-xs leading-relaxed text-faint">
               <span className="mono">{rule.id}</span> looks for: {rule.looksFor.toLowerCase()}.{' '}
               {rule.because}
             </p>
           </Disclosure>
         </div>
-        <p className="mt-3 hidden border-t border-line pt-2.5 text-[0.75rem] leading-relaxed text-faint print:block">
+        <p className="mt-3 hidden border-t border-line pt-2.5 text-xs leading-relaxed text-faint print:block">
           <span className="mono">{rule.id}</span> looks for: {rule.looksFor.toLowerCase()}.{' '}
           {rule.because}
         </p>

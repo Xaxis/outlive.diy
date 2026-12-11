@@ -19,10 +19,12 @@ export function OpenFileButton({
   children,
   icon,
   variant = 'default',
+  className,
 }: {
   children: ReactNode
   icon?: ReactNode
   variant?: 'primary' | 'default' | 'ghost'
+  className?: string
 }) {
   const input = useRef<HTMLInputElement>(null)
   const importFile = useStore((state) => state.importFile)
@@ -63,7 +65,12 @@ export function OpenFileButton({
           }
         }}
       />
-      <Button variant={variant} icon={icon} onClick={() => input.current?.click()}>
+      <Button
+        variant={variant}
+        icon={icon}
+        className={className}
+        onClick={() => input.current?.click()}
+      >
         {children}
       </Button>
 

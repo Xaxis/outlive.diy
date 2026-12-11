@@ -56,7 +56,7 @@ export function FindingPicture({ plan, finding }: { plan: Plan; finding: Finding
         // the box can be taken apart. The picture here is for reading.
         onSelectNode={() => navigateTo('map', finding.scenarioId ?? undefined)}
       />
-      <figcaption className="mt-1.5 text-[0.6875rem] leading-relaxed text-faint">
+      <figcaption className="mt-1.5 text-xs leading-relaxed text-faint">
         {finding.world
           ? `Drawn in the world it came from: ${finding.world}. `
           : 'Drawn as the plan stands. '}

@@ -34,8 +34,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: dark)', color: '#08090b' },
-    { media: '(prefers-color-scheme: light)', color: '#f6f7f9' },
+    { media: '(prefers-color-scheme: dark)', color: '#0c1315' },
+    { media: '(prefers-color-scheme: light)', color: '#fbfbf9' },
   ],
   width: 'device-width',
   initialScale: 1,
@@ -44,15 +44,17 @@ export const viewport: Viewport = {
 /**
  * Applied before first paint so the page never flashes the wrong theme.
  *
- * Dark is the default rather than the system preference: this interface is
- * dense, mostly dark-adapted, and the user who wants light asks for it once.
+ * The system's preference until the reader picks one, and followed while it
+ * changes: a page set as paper by day and as night after dark is what the
+ * operating system was asked for.
  */
-const THEME_SCRIPT = `(function(){try{
+const THEME_SCRIPT = `(function(){var d=document.documentElement;function pick(){try{
 var p=JSON.parse(localStorage.getItem('outlive.diy/preferences/v1')||'{}');
-var t=p.theme||'dark';
-if(t==='system'){t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'}
-document.documentElement.setAttribute('data-theme',t);
-}catch(e){document.documentElement.setAttribute('data-theme','dark')}})()`
+var t=p.theme||'system';
+if(t==='system'){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}
+d.setAttribute('data-theme',t);
+}catch(e){d.setAttribute('data-theme','light')}}
+pick();try{window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',pick)}catch(e){}})()`
 
 /**
  * The visit counter, and the only script this site loads from anywhere else.
@@ -76,7 +78,7 @@ const COUNTED = process.env.OUTLIVE_RELATIVE_ASSETS !== '1' && !operator
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-theme="dark" suppressHydrationWarning>
+    <html lang="en" data-theme="light" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>

@@ -551,8 +551,8 @@ function SceneLight({ palette, layout }: { palette: Palette; layout: WorldLayout
     <>
       <hemisphereLight
         args={[
-          palette.dark ? '#d8e2f0' : '#ffffff',
-          palette.dark ? '#10131a' : '#d9dee6',
+          palette.dark ? '#dcebe7' : '#ffffff',
+          palette.dark ? '#0c1315' : '#dfe2dc',
           palette.dark ? 0.9 : 1.0,
         ]}
       />
@@ -561,7 +561,7 @@ function SceneLight({ palette, layout }: { palette: Palette; layout: WorldLayout
       <directionalLight
         position={[cx + span * 0.6, span * 0.5, cz - span * 0.8]}
         intensity={palette.dark ? 0.7 : 0.5}
-        color={palette.dark ? '#9fd8ff' : '#ffffff'}
+        color={palette.dark ? '#b4ebe2' : '#ffffff'}
       />
       <directionalLight
         position={[cx - span * 0.35, span * 0.9, cz + span * 0.55]}

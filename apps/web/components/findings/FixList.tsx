@@ -70,7 +70,7 @@ export function FixList({
               <span className="block text-[0.8125rem] leading-snug text-body">
                 {result.fix.label}
               </span>
-              <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[0.6875rem] text-faint">
+              <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-faint">
                 <span className="text-ok">closes {result.closes.length}</span>
                 {result.shifts.some(
                   (pair) =>

@@ -13,7 +13,7 @@ import { navigation } from '@/components/shell/Sidebar.tsx'
 import { SEVERITY_LABEL } from '@/components/ui/Severity.tsx'
 import { navigateTo, type ViewId } from '@/lib/router.ts'
 import { SECTIONS, SECTION_FOR } from '@/lib/sections.ts'
-import { useStore } from '@/lib/store.ts'
+import { shownTheme, useStore } from '@/lib/store.ts'
 import { cn } from '@/lib/cn.ts'
 
 /**
@@ -117,10 +117,13 @@ function Palette({
       ['save', 'Save this plan to a file', () => void save()],
       ['print', 'Print this view', () => window.setTimeout(() => window.print(), 50)],
       ['undo', 'Undo the last change', undo],
+      // The theme on the screen, which is the system's until one is picked.
       [
         'theme',
-        theme === 'light' ? 'Switch to the dark theme' : 'Switch to the light theme',
-        () => setTheme(theme === 'light' ? 'dark' : 'light'),
+        (theme === 'system' ? shownTheme() : theme) === 'light'
+          ? 'Switch to the dark theme'
+          : 'Switch to the light theme',
+        () => setTheme(shownTheme() === 'light' ? 'dark' : 'light'),
       ],
       [
         'depth',
@@ -339,7 +342,7 @@ function Palette({
                       {entry.hint ? (
                         <span
                           className={cn(
-                            'max-w-[45%] flex-none truncate text-[0.6875rem]',
+                            'max-w-[45%] flex-none truncate text-xs',
                             current ? 'text-muted' : 'text-faint'
                           )}
                         >

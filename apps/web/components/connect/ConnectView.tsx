@@ -64,7 +64,7 @@ export function ConnectView() {
   return (
     <main id="main" className="mx-auto w-full max-w-2xl px-5 py-10 lg:py-14">
       <p className="eyebrow mb-1">outlive.diy</p>
-      <h1 className="text-2xl font-semibold tracking-[-0.015em] text-strong">
+      <h1 className="display text-[2.25rem] leading-[1.08] sm:text-[2.75rem]">
         {request ? `Connect ${request.client.destination} to your plans` : 'Connect an assistant'}
       </h1>
       <OperatorNote className="mt-2 text-sm text-muted" />
@@ -218,7 +218,7 @@ function Consent({ params, request }: { params: Record<string, string>; request:
                         }
                       />
                       <span className="text-strong">{plan.name}</span>
-                      <span className="text-[0.75rem] text-faint">
+                      <span className="text-xs text-faint">
                         {isKept
                           ? 'in your account'
                           : toKeep.has(plan.id)

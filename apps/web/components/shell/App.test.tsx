@@ -1993,3 +1993,29 @@ describe('the plan running ahead of the world', () => {
     ).toBe(today())
   }, 30000)
 })
+
+describe('the theme', () => {
+  it('starts as the system has it, and repaints the moment one is picked', async () => {
+    reset()
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(await screen.findByText('Two of three, three sites'))
+    expect(useStore.getState().preferences.theme).toBe('system')
+
+    // The head script painted the system's choice before the app ran.
+    act(() => document.documentElement.setAttribute('data-theme', 'light'))
+    await user.click(await screen.findByRole('button', { name: /^Theme: light\. Switch to dark/ }))
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
+    expect(useStore.getState().preferences.theme).toBe('dark')
+
+    // The palette names the theme on the screen and changes it the same way.
+    await user.keyboard('{Control>}k{/Control}')
+    await user.type(
+      await screen.findByRole('combobox', { name: /go to/i }),
+      'switch to the light theme'
+    )
+    await user.keyboard('{Enter}')
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light')
+    expect(useStore.getState().preferences.theme).toBe('light')
+  })
+})

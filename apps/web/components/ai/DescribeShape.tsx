@@ -114,7 +114,7 @@ export function DescribeShape({
           {busy ? 'Reading…' : 'Fill it in'}
         </Button>
       </form>
-      <p className="mt-1 text-[0.6875rem] text-faint">
+      <p className="mt-1 text-xs text-faint">
         With your Anthropic key. Use roles, not addresses or names. Never type seed words here.
       </p>
       {needKey && !key ? (

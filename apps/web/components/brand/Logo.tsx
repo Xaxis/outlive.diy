@@ -58,8 +58,8 @@ export function Wordmark({ size = 20 }: { size?: number }) {
       <Logo size={size} className="text-accent" />
       {/* The name is the first thing that can go when a phone's top row runs
           out of space. The mark alone still says where you are. */}
-      <span className="mono hidden text-[0.95rem] font-bold tracking-[-0.03em] text-strong xs:inline">
-        outlive<span className="text-accent">.diy</span>
+      <span className="hidden font-display text-[1.3rem] font-[480] leading-none tracking-[-0.015em] text-strong [font-optical-sizing:auto] xs:inline">
+        outlive<span className="text-muted">.diy</span>
       </span>
     </span>
   )

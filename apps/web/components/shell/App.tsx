@@ -144,7 +144,7 @@ export function App() {
       <div className="mx-auto flex w-full max-w-[1600px] items-start">
         <aside
           className={cn(
-            'no-print z-30 w-60 shrink-0 border-r border-line bg-surface',
+            'no-print z-30 w-64 shrink-0 border-r border-line bg-canvas',
             'fixed inset-y-0 left-0 top-[var(--header-h)] -translate-x-full transition-transform lg:sticky lg:top-[var(--header-h)] lg:h-[calc(100dvh-var(--header-h))] lg:translate-x-0',
             drawerOpen && 'translate-x-0'
           )}
@@ -173,7 +173,7 @@ export function App() {
           id="main"
           ref={main}
           tabIndex={-1}
-          className="min-w-0 flex-1 px-4 py-6 outline-none lg:px-8 lg:py-8"
+          className="min-w-0 flex-1 px-4 py-8 outline-none sm:px-6 lg:px-12 lg:py-12"
         >
           {/* One column for every view, so the left edge and the top of the
               heading are in the same place whichever one you are on. */}

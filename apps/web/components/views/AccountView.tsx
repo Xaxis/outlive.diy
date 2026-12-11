@@ -239,7 +239,7 @@ function ConnectAssistant() {
         </li>
         <li>
           <p className="font-medium text-strong">Claude Code and others</p>
-          <code className="mono text-[0.75rem] text-body">
+          <code className="mono text-xs text-body">
             claude mcp add --transport http outlive {MCP_URL}
           </code>
           , or this address in any MCP client.
@@ -282,7 +282,7 @@ function KeptPlans() {
         title="Plans in your account"
         hint="A plan you keep here is sealed in this browser and copied to your account, where your assistants and your other browsers can open it. A change made in either place reaches the other."
         actions={
-          <span className="flex items-center gap-1.5 text-[0.75rem] text-faint" aria-live="polite">
+          <span className="flex items-center gap-1.5 text-xs text-faint" aria-live="polite">
             {syncing ? (
               <RefreshCw className="size-3 animate-spin motion-reduce:animate-none" aria-hidden />
             ) : null}
@@ -315,7 +315,7 @@ function KeptPlans() {
                     <CloudOff className="size-4 shrink-0 text-faint" aria-hidden />
                   )}
                   <span className="truncate text-strong">{plan.name}</span>
-                  <span className="text-[0.75rem] text-faint">
+                  <span className="text-xs text-faint">
                     {isKept ? 'in your account' : 'this browser only'}
                   </span>
                 </span>
@@ -372,7 +372,7 @@ function Assistants() {
                   <PlugZap className="size-3.5 text-accent" aria-hidden />
                   {assistant.name}
                 </span>
-                <span className="text-[0.75rem] text-faint">
+                <span className="text-xs text-faint">
                   {assistant.canChange ? 'Can read and change plans' : 'Can read plans'} · connected{' '}
                   {ago(assistant.connectedAt)} · last used {ago(assistant.lastUsedAt)}
                 </span>
@@ -427,7 +427,7 @@ function Browsers() {
           >
             <span>
               <span className="text-strong">{session.label}</span>
-              <span className="ml-2 text-[0.75rem] text-faint">
+              <span className="ml-2 text-xs text-faint">
                 {session.current ? 'this browser' : `last used ${ago(session.lastUsedAt)}`}
               </span>
             </span>

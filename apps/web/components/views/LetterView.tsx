@@ -62,7 +62,7 @@ export function LetterView() {
             <Panel className="p-6">
               <header className="border-b border-line pb-4">
                 <p className="eyebrow">To be opened after my death</p>
-                <h2 className="mt-1 text-lg font-semibold text-strong">For {letter.to}</h2>
+                <h2 className="display mt-1 text-[1.6rem] leading-tight">For {letter.to}</h2>
               </header>
 
               {/* A letter read under grief, once, by somebody who did not
@@ -80,7 +80,7 @@ export function LetterView() {
                       <ol className="mt-3 space-y-2">
                         {section.steps.map((step, position) => (
                           <li key={step} className="flex gap-3">
-                            <span className="mono mt-0.5 flex size-5 flex-none items-center justify-center rounded-full border border-line-strong text-[0.6875rem] text-faint">
+                            <span className="mt-0.5 flex tabular-nums size-5 flex-none items-center justify-center rounded-full border border-line-strong text-xs text-faint">
                               {position + 1}
                             </span>
                             <span className="text-[0.875rem] leading-relaxed text-body">

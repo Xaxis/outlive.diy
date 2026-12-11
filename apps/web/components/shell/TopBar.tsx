@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   Box,
   Square,
@@ -8,7 +8,6 @@ import {
   ChevronDown,
   HardDriveDownload,
   Menu,
-  MonitorCog,
   Moon,
   Plus,
   Redo2,
@@ -22,7 +21,7 @@ import { sitePath } from '@/lib/site.ts'
 import type { Plan } from '@outlive/core'
 import { Button } from '@/components/ui/Button.tsx'
 import { Wordmark } from '@/components/brand/Logo.tsx'
-import { useStore } from '@/lib/store.ts'
+import { shownTheme, useStore } from '@/lib/store.ts'
 import { href } from '@/lib/router.ts'
 import { cn } from '@/lib/cn.ts'
 import { useDepth } from '@/lib/depth.ts'
@@ -123,28 +122,31 @@ function DepthToggle() {
   )
 }
 
+/**
+ * Day or night. The page starts as the system has it; one press picks the
+ * other one and keeps it.
+ */
 function ThemeToggle() {
   const theme = useStore((state) => state.preferences.theme)
   const setTheme = useStore((state) => state.setTheme)
-  const next = theme === 'dark' ? 'light' : theme === 'light' ? 'system' : 'dark'
-  const Icon = theme === 'dark' ? Moon : theme === 'light' ? Sun : MonitorCog
+  const [shown, setShown] = useState<'dark' | 'light'>('light')
+  useEffect(() => {
+    const read = () => setShown(shownTheme())
+    read()
+    const observer = new MutationObserver(read)
+    observer.observe(document.documentElement, { attributeFilter: ['data-theme'] })
+    return () => observer.disconnect()
+  }, [theme])
+  const next = shown === 'dark' ? 'light' : 'dark'
+  const Icon = shown === 'dark' ? Moon : Sun
 
   return (
     <Button
       variant="ghost"
       size="sm"
-      aria-label={`Theme: ${theme}. Switch to ${next}.`}
-      title={`Theme: ${theme}. Switch to ${next}.`}
-      onClick={() => {
-        setTheme(next)
-        const resolved =
-          next === 'system'
-            ? window.matchMedia('(prefers-color-scheme: light)').matches
-              ? 'light'
-              : 'dark'
-            : next
-        document.documentElement.setAttribute('data-theme', resolved)
-      }}
+      aria-label={`Theme: ${shown}. Switch to ${next}.`}
+      title={`Theme: ${shown}. Switch to ${next}.`}
+      onClick={() => setTheme(next)}
     >
       <Icon className="size-4" aria-hidden />
     </Button>
@@ -175,7 +177,7 @@ export function TopBar({
     // long view the sidebar slid down four pixels and on a short one it could
     // not, and moving between them jumped.
     <header className="sticky top-0 z-40 h-[var(--header-h)] border-b border-line bg-canvas/85 backdrop-blur no-print">
-      <div className="flex h-full min-w-0 items-center gap-2 px-3 sm:gap-3">
+      <div className="flex h-full min-w-0 items-center gap-2 px-3 sm:gap-3 sm:px-5">
         {onToggleSidebar ? (
           <Button
             variant="ghost"
@@ -214,7 +216,7 @@ export function TopBar({
                 onClick={() => window.dispatchEvent(new Event(OPEN_PALETTE))}
                 aria-keyshortcuts="Meta+K Control+K"
                 title="Go to anything (Cmd-K or Ctrl-K)"
-                className="mr-1 flex h-7 items-center gap-2 rounded-[var(--radius-control)] border border-line px-2 text-xs text-faint transition-colors hover:border-line-strong hover:text-muted"
+                className="mr-1 flex h-8 items-center gap-2 rounded-[var(--radius-control)] border border-line bg-surface px-2.5 text-[0.8125rem] text-faint transition-colors hover:border-line-strong hover:text-muted"
               >
                 <Search className="size-3.5" aria-hidden />
                 {/* The name is the words on the button, so what a screen reader
@@ -225,7 +227,7 @@ export function TopBar({
                 <span className="hidden md:inline">Go to…</span>
                 <kbd
                   aria-hidden
-                  className="mono hidden rounded border border-line px-1 text-[0.625rem] md:inline"
+                  className="hidden rounded border border-line px-1 text-[0.6875rem] md:inline"
                 >
                   ⌘K
                 </kbd>

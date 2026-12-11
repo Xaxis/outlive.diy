@@ -110,7 +110,7 @@ export function Passkeys() {
             >
               <span>
                 <span className="text-strong">{passkey.provider ?? 'A passkey'}</span>
-                <span className="ml-2 text-[0.75rem] text-faint">
+                <span className="ml-2 text-xs text-faint">
                   added {new Date(passkey.createdAt).toLocaleDateString()}
                 </span>
               </span>

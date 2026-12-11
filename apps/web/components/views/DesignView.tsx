@@ -127,7 +127,7 @@ export function DesignView() {
                     // The faint step of the ramp does not clear 4.5:1 against
                     // the tint a current step sits on.
                     <span
-                      className={cn('mono text-[0.6875rem]', current ? 'text-muted' : 'text-faint')}
+                      className={cn('text-xs tabular-nums', current ? 'text-muted' : 'text-faint')}
                     >
                       {count}
                     </span>

@@ -38,7 +38,7 @@ export function DeviceShelf({ plan, report }: { plan: Plan; report: AnalysisRepo
             <span
               key={name}
               className={cn(
-                'flex min-w-0 items-center truncate px-2 text-[0.6875rem] font-medium',
+                'flex min-w-0 items-center truncate px-2 text-xs font-medium',
                 name === 'Maker not recorded'
                   ? 'border border-dashed border-line-strong text-faint'
                   : index % 2 === 0

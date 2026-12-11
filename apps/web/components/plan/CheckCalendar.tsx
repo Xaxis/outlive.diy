@@ -65,7 +65,7 @@ export function CheckCalendar({ plan }: { plan: Plan }) {
   return (
     <div className="card p-4 no-print">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-sm font-semibold text-strong">The year ahead</h2>
+        <h2 className="display text-[1.2rem] leading-tight">The year ahead</h2>
         <p className="text-xs text-muted">
           {rows.filter((row) => row.overdue).length} due now,{' '}
           {rows.filter((row) => !row.overdue && row.days <= 90).length} in the next three months
@@ -115,7 +115,7 @@ export function CheckCalendar({ plan }: { plan: Plan }) {
                 style={{ left: `${Math.min(1, Math.max(0, days / SPAN_DAYS)) * 100}%` }}
               />
             </span>
-            <span className="flex items-center justify-end gap-2 whitespace-nowrap text-[0.6875rem]">
+            <span className="flex items-center justify-end gap-2 whitespace-nowrap text-xs">
               <span className={overdue ? 'font-medium text-critical' : 'text-muted'}>
                 {check.lastVerifiedAt === null
                   ? 'never done'

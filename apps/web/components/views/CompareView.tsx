@@ -315,7 +315,7 @@ export function CompareView() {
                       <span className="block text-[0.8125rem] leading-snug text-body">
                         {finding.title}
                       </span>
-                      <span className="mono text-[0.6875rem] text-faint">{finding.rule}</span>
+                      <span className="mono text-xs text-faint">{finding.rule}</span>
                     </span>
                   </li>
                 ))}
@@ -343,7 +343,7 @@ function FindingList({ findings, tone }: { findings: Finding[]; tone: 'ok' | 'ba
           )}
           <span className="min-w-0">
             <span className="block text-[0.8125rem] leading-snug text-body">{finding.title}</span>
-            <span className="mono text-[0.6875rem] text-faint">
+            <span className="mono text-xs text-faint">
               {finding.rule} · {finding.severity}
             </span>
           </span>

@@ -15,3 +15,6 @@ packages/core/src/guard/bip39-english.ts
 
 # Written by tools/mcp-view.mjs; regenerate rather than reformat.
 packages/service/src/server/mcp/view.generated.ts
+
+# Other checkouts of this repository that agent sessions make inside it.
+.claude/worktrees
