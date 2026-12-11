@@ -35,6 +35,7 @@ their Anthropic account. An invalid key proves the whole request path for free.
 - [claude](claude.md): asking Claude with a key the reader supplies.
 - [engine](engine.md): the `@outlive/core` package.
 - [site-metadata](site-metadata.md): icons, manifest, share image, robots, sitemap.
+- [selfhost](selfhost.md): a self-hosted copy, its image, its server and the checks CI runs on it.
 
 ## Entry contract
 

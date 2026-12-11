@@ -2,7 +2,7 @@ import { createServer } from 'node:http'
 import { mkdirSync } from 'node:fs'
 import { createService } from './server/app.ts'
 import { readConfig } from './server/env.ts'
-import { folderMailer } from './server/mail.ts'
+import { folderMailer, siteName } from './server/mail.ts'
 import { migrate } from './server/migrate.ts'
 import { pgliteDb } from './server/pglite.ts'
 import { toNodeHandler } from './server/node.ts'
@@ -31,7 +31,11 @@ const result = readConfig({
 if (!result.ok) throw new Error(result.problems.join(' '))
 const db = await pgliteDb(`${root}pglite`)
 await migrate(db)
-const handle = createService({ db, config: result.config, mailer: folderMailer(`${root}mail`) })
+const handle = createService({
+  db,
+  config: result.config,
+  mailer: folderMailer(`${root}mail`, siteName(result.config.PUBLIC_ORIGIN)),
+})
 createServer(toNodeHandler(async () => handle)).listen(port, '127.0.0.1', () => {
   console.log(`account service on http://127.0.0.1:${port}, mail in ${root}mail`)
 })

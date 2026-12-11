@@ -1,0 +1,17 @@
+# Never in an image's build: secrets, installed or built output, and history.
+.env
+.env.*
+selfhost/.env
+selfhost/mail
+.git
+.claude
+.local
+.vercel
+dist
+coverage
+**/node_modules
+**/.next
+**/.next-dev
+apps/web/out
+**/*.tsbuildinfo
+*.log

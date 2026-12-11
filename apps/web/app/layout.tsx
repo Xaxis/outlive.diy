@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import Script from 'next/script'
 import '../styles/globals.css'
+import { operator } from '@/lib/operator.ts'
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://outlive.diy'
 
@@ -25,7 +26,9 @@ export const metadata: Metadata = {
     description:
       'Describe the shape of your Bitcoin custody setup. Find out where it breaks, and get the runbook and the recovery routes.',
   },
-  robots: { index: true, follow: true },
+  // A self-hosted copy asks not to be indexed, so a search for outlive.diy
+  // finds outlive.diy and not somebody else's copy of it.
+  robots: operator ? { index: false, follow: false } : { index: true, follow: true },
   alternates: { canonical: SITE_URL },
 }
 
@@ -66,9 +69,10 @@ document.documentElement.setAttribute('data-theme',t);
  * policy names its two scripts and its one endpoint and nothing else there.
  *
  * The copy `make offline` builds has none of it: opened from a disk, the page
- * makes no request at all.
+ * makes no request at all. Nor does a self-hosted copy (lib/operator.ts):
+ * the owner's count is of visits to outlive.diy, not to somebody else's site.
  */
-const COUNTED = process.env.OUTLIVE_RELATIVE_ASSETS !== '1'
+const COUNTED = process.env.OUTLIVE_RELATIVE_ASSETS !== '1' && !operator
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

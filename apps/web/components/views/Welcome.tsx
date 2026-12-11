@@ -20,6 +20,8 @@ import { PlanWorld } from '@/components/world/PlanWorld.tsx'
 import { useStore } from '@/lib/store.ts'
 import { href, navigateTo } from '@/lib/router.ts'
 import { OpenFileButton } from '@/components/file/OpenFileButton.tsx'
+import { OperatorNote } from '@/components/shell/OperatorNote.tsx'
+import { operator } from '@/lib/operator.ts'
 
 /**
  * The landing page, and the prerendered document.
@@ -190,8 +192,8 @@ export function Welcome() {
           <Lock className="size-4 flex-none text-ok" aria-hidden />
           <span>
             <span className="font-medium text-strong">It sends your plan nowhere</span> unless you
-            ask Claude with your own key or keep it in your account, sealed so only you can open it,
-            and counts visits without cookies.{' '}
+            ask Claude with your own key or keep it in your account, sealed so only you can open it
+            {operator ? '.' : ', and counts visits without cookies.'}{' '}
             <a href={href('file')} className="link">
               What leaves this browser
             </a>
@@ -313,6 +315,7 @@ export function Welcome() {
           Structure, not advice. No findings means nothing this program has a rule for, not that a
           plan is safe.
         </p>
+        <OperatorNote className="mt-3 max-w-2xl" />
         <p className="mt-3">
           <a href={href('terms')} className="link">
             Terms and disclaimer

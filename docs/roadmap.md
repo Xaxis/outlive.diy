@@ -35,6 +35,12 @@ item here serves that, and none of them weakens either of the two rules in
 - **Releases you can check.** The offline copy is published as an archive
   that rebuilds to the same SHA-256 from its tag on any machine
   (`docs/releases.md`).
+- **A self-hosting kit** (`docs/self-hosting.md`): one image that serves the
+  site and the account service from the operator's own address, with
+  Postgres beside it in a compose file, their name on every page that speaks
+  for whoever runs it, and no visit counter. Every push builds the image,
+  signs in, keeps a sealed plan, connects an assistant to it, and compares
+  the site the image serves with a build of the same commit made outside it.
 
 ## Next, in order
 
@@ -52,10 +58,8 @@ item here serves that, and none of them weakens either of the two rules in
    account service, published with the fixes it leads to.
 5. **Signed releases.** Releases already rebuild byte for byte from their tag
    (`docs/releases.md`); a signature would let somebody who does not build
-   check that a release came from this repository's owner.
-6. **A self-hosting kit** for the account service (a container with Postgres
-   and the setup script), for collaborative custody companies, estate lawyers
-   and others who would rather run their own.
+   check that a release came from this repository's owner. The same
+   signature would cover the self-hosting image.
 
 ## How it is paid for
 

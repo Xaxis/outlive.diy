@@ -1,7 +1,7 @@
 import type { Db, Row } from './db.ts'
 
 /** Postgres through node-postgres, as production runs it: Supabase's transaction pooler. */
-export async function pgDb(url: string): Promise<Db> {
+export async function pgDb(url: string, ca?: string): Promise<Db> {
   const { default: pg } = await import('pg')
   // The transaction pooler hands each statement to whichever connection is
   // free, so nothing may be prepared; a small pool is plenty for a function.
@@ -9,7 +9,7 @@ export async function pgDb(url: string): Promise<Db> {
     connectionString: url,
     max: 3,
     idleTimeoutMillis: 10_000,
-    ssl: sslFor(url),
+    ssl: sslFor(url, ca),
   })
   const wrap = (client: {
     query: (text: string, params?: unknown[]) => Promise<{ rows: unknown[] }>
@@ -39,9 +39,16 @@ export async function pgDb(url: string): Promise<Db> {
   }
 }
 
-function sslFor(url: string) {
+/**
+ * Verified TLS to anything but this machine, against Supabase's root unless a
+ * self-hosted copy names its database's own (DATABASE_CA). A database on a
+ * private network beside the service, as in selfhost/compose.yaml, is reached
+ * without TLS only when DATABASE_URL says `sslmode=disable` in so many words.
+ */
+function sslFor(url: string, ca: string | undefined) {
   if (/localhost|127\.0\.0\.1/.test(url)) return undefined
-  return { rejectUnauthorized: true, ca: SUPABASE_ROOT_CA }
+  if (/[?&]sslmode=disable(&|$)/.test(url)) return undefined
+  return { rejectUnauthorized: true, ca: ca ?? SUPABASE_ROOT_CA }
 }
 
 /**

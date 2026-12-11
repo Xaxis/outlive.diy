@@ -65,3 +65,7 @@ export const WHILE_WORKING =
 
 export const WHO_HANDLES =
   'Vercel runs the service, Supabase hosts its database in the United States (us-east-1), and Resend delivers the sign-in code. Resend keeps its own record of the delivery, which includes your address.'
+
+/** The same, on a copy somebody else runs (docs/self-hosting.md), where none of those hosts take part. */
+export const whoHandlesSelfHosted = (operator: string): string =>
+  `${operator} runs this copy’s service and its database, and chooses who delivers the sign-in code, which may keep its own record of the delivery. outlive.diy’s own hosts have no part in it.`

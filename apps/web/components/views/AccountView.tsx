@@ -27,6 +27,7 @@ import {
 import { keptPlanIds, useAccount } from '@/lib/account/account.ts'
 import { AccountError } from '@/lib/account/client.ts'
 import { useStore } from '@/lib/store.ts'
+import { OperatorNote } from '@/components/shell/OperatorNote.tsx'
 
 /**
  * The account: optional, and here to do two things a browser alone cannot,
@@ -89,6 +90,7 @@ export function AccountView() {
         title="Account and assistants"
         question="Connect Claude or ChatGPT to your plan, and open it from another browser. Everything else works without an account, and your plans stay in this browser unless you keep them in it."
       />
+      <OperatorNote className="mb-4 text-sm text-muted" />
       {status === 'none' || status === 'signed-out' ? (
         <SignedOut returning={status === 'signed-out'} />
       ) : null}

@@ -108,6 +108,13 @@
     },
     {
       "kind": "command",
+      "label": "make selfhost",
+      "entry": "tools/selfhost-output.mjs",
+      "reach": "PUBLIC_ORIGIN=http://localhost:8091 OPERATOR_NAME='Example Co' make selfhost, then node dist/selfhost/server.mjs and node tools/selfhost-smoke.mjs",
+      "area": "selfhost"
+    },
+    {
+      "kind": "command",
       "label": "make no-network",
       "entry": "tools/check-no-network.mjs",
       "reach": "make no-network",

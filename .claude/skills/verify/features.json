@@ -97,7 +97,9 @@
       "entry": "apps/web/app/opengraph-image.tsx",
       "reach": "GET http://localhost:$PORT/opengraph-image",
       "area": "opengraph-image",
-      "tests": []
+      "tests": [
+        "packages/service/src/server/site.test.ts"
+      ]
     },
     {
       "id": "api:GET /robots.txt",
@@ -121,7 +123,9 @@
       "entry": "packages/service/src/server/app.ts",
       "reach": "POST http://localhost:$PORT/api/auth/code",
       "area": "account",
-      "tests": []
+      "tests": [
+        "packages/service/src/server/site.test.ts"
+      ]
     },
     {
       "id": "api:service: /mcp",
@@ -130,7 +134,8 @@
       "reach": "POST http://localhost:$PORT/mcp",
       "area": "account",
       "tests": [
-        "packages/service/src/server/mcp.test.ts"
+        "packages/service/src/server/mcp.test.ts",
+        "packages/service/src/server/site.test.ts"
       ]
     },
     {
@@ -155,6 +160,14 @@
       "entry": "tools/relative-assets.mjs",
       "reach": "make offline, then open apps/web/out/index.html from disk",
       "area": "shell",
+      "tests": []
+    },
+    {
+      "id": "command:make selfhost",
+      "kind": "command",
+      "entry": "tools/selfhost-output.mjs",
+      "reach": "PUBLIC_ORIGIN=http://localhost:8091 OPERATOR_NAME='Example Co' make selfhost, then node dist/selfhost/server.mjs and node tools/selfhost-smoke.mjs",
+      "area": "selfhost",
       "tests": []
     },
     {
@@ -228,7 +241,8 @@
       "reach": "http://localhost:$PORT/app",
       "area": "app",
       "tests": [
-        "apps/web/components/shell/App.test.tsx"
+        "apps/web/components/shell/App.test.tsx",
+        "packages/service/src/server/site.test.ts"
       ]
     },
     {

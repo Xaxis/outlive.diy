@@ -8,6 +8,8 @@ import type { NextConfig } from 'next'
  * write it into every page.
  */
 function commit(): string | null {
+  // A container build has no .git to ask, so the Dockerfile is told instead.
+  if (process.env.OUTLIVE_COMMIT) return process.env.OUTLIVE_COMMIT.slice(0, 12)
   if (process.env.VERCEL_GIT_COMMIT_SHA) return process.env.VERCEL_GIT_COMMIT_SHA.slice(0, 12)
   try {
     return execFileSync('git', ['rev-parse', '--short=12', 'HEAD'], { encoding: 'utf8' }).trim()

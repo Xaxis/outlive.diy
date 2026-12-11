@@ -13,7 +13,7 @@ SHELL := /bin/bash
 .PHONY: help install dev build start offline clean \
         check check-fast test coverage lint type-check format format-check \
         guard-data guard-check fonts fonts-check mcp-view mcp-view-check no-network prose deploy preview release \
-        test-service setup-db
+        test-service setup-db selfhost
 
 help: ## List available targets
 	@grep -hE '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) \
@@ -38,6 +38,9 @@ offline: ## Build a copy that opens from disk with no server: apps/web/out/index
 
 release: offline ## The offline copy as an archive anybody can rebuild byte for byte: dist/release
 	@node tools/release.mjs
+
+selfhost: ## A self-hosted copy in dist/selfhost; needs PUBLIC_ORIGIN and OPERATOR_NAME (docs/self-hosting.md)
+	@node tools/selfhost-output.mjs
 
 start: ## Serve the built static site
 	@yarn workspace @outlive/web start

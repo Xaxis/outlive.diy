@@ -132,7 +132,9 @@ function buildServer(ctx: Ctx, grant: Grant): McpServer {
         {
           uri: PICTURE_URI,
           mimeType: PICTURE_MIME,
-          text: VIEW_HTML,
+          // Its "Open in outlive.diy" goes to the copy that drew it, which
+          // is outlive.diy itself unless this one is self-hosted.
+          text: VIEW_HTML.replaceAll('https://outlive.diy/app/', `${origin}/app/`),
           _meta: { ui: { prefersBorder: true } },
         },
       ],

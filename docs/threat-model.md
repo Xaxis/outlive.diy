@@ -130,6 +130,13 @@ All of it is in `docs/accounts.md`; the short version:
   syncs it to. Somebody who can both unlock that passkey and sign in to your
   email can open your plans; either alone cannot. Remove a passkey on the
   account page and its sealed copy of the key is deleted.
+- A self-hosted copy (`docs/self-hosting.md`) is run by whoever its pages name,
+  on their server. Its database is held to the same guarantee, but its
+  operator chooses the code it serves, so a copy is exactly as trustworthy as
+  they are. Its site can be compared byte for byte with a build of the commit
+  it claims (`tools/selfhost-compare.mjs`); its server cannot be seen from
+  outside. It has no visit counter, and its policy allows its own `/api/` and
+  Anthropic and nothing else.
 
 ## What it will not accept
 

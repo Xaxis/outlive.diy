@@ -197,6 +197,16 @@ It is the same app, not a degraded one, less the visit counter and the account. 
 disk it makes no request of any kind and loads with no console errors, which is
 checked the same way everything else here is: by opening it and watching.
 
+## Running your own copy
+
+`selfhost/` runs the whole site, account and assistant connector included, at
+an address of yours: one image built from this repository with Postgres beside
+it, your name on every page that speaks for whoever runs it, and no visit
+counter. `cd selfhost && cp example.env .env`, fill it in, then
+`docker compose up -d --build`. [`docs/self-hosting.md`](docs/self-hosting.md)
+says what you need, what you are trusted with, and how a reader can check that
+your copy serves the site its source builds.
+
 ## Deploying
 
 A static export and one function on Vercel, configured by `vercel.json` and

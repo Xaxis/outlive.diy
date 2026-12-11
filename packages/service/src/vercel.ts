@@ -1,6 +1,6 @@
 import { createService, misconfigured } from './server/app.ts'
 import { readConfig } from './server/env.ts'
-import { folderMailer, resendMailer } from './server/mail.ts'
+import { folderMailer, resendMailer, siteName } from './server/mail.ts'
 import { pgDb } from './server/pg.ts'
 import { toNodeHandler } from './server/node.ts'
 
@@ -20,8 +20,8 @@ async function build() {
     db: await pgDb(config.DATABASE_URL),
     config,
     mailer: config.RESEND_API_KEY
-      ? resendMailer(config.RESEND_API_KEY, config.MAIL_FROM)
-      : folderMailer(config.MAIL_DIR!),
+      ? resendMailer(config.RESEND_API_KEY, config.MAIL_FROM, siteName(config.PUBLIC_ORIGIN))
+      : folderMailer(config.MAIL_DIR!, siteName(config.PUBLIC_ORIGIN)),
   })
 }
 

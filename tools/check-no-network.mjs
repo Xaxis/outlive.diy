@@ -271,12 +271,51 @@ if (connect !== expected)
   )
 
 /**
+ * A self-hosted copy serves this same policy with its own /api/ in place of
+ * outlive.diy's and the visit counter taken out, which
+ * packages/service/src/server/site.ts does. That function is run here on a
+ * sample origin, and what it gives may name the copy's own account and
+ * Anthropic and nothing else: two ways out, where outlive.diy has three.
+ */
+const THE_FRONT_DOOR = 'packages/service/src/server/site.ts'
+const { selfHostedPolicy } = await import(new URL(`../${THE_FRONT_DOOR}`, import.meta.url).href)
+const SAMPLE_ORIGIN = 'https://plans.example.org'
+const selfHosted = new Map(
+  selfHostedPolicy(policy ?? '', SAMPLE_ORIGIN)
+    .split(';')
+    .map((part) => part.trim().split(/\s+/))
+    .filter(([name]) => name)
+    .map(([name, ...values]) => [name, values])
+)
+const SELF_HOSTED_SOURCES = {
+  'connect-src': [`${SAMPLE_ORIGIN}/api/`, CLAUDE_HOST],
+  'img-src': ['data:'],
+}
+for (const [name, values] of selfHosted)
+  for (const source of values) {
+    if (source.startsWith("'")) continue
+    if (!(SELF_HOSTED_SOURCES[name] ?? []).includes(source))
+      problems.push(
+        `${THE_FRONT_DOOR}  gives a self-hosted copy ${name} ${source}, which it does not need`
+      )
+  }
+if (
+  (selfHosted.get('connect-src') ?? []).toSorted().join(' ') !==
+  SELF_HOSTED_SOURCES['connect-src'].toSorted().join(' ')
+)
+  problems.push(
+    `${THE_FRONT_DOOR}  a self-hosted copy's connect-src must be exactly its own /api/ and ${CLAUDE_HOST}`
+  )
+
+/**
  * The account service runs on the server and sends exactly one thing out:
  * the sign-in code, to Resend, from one file. Everything else it does is
  * answer requests. It never imports the Anthropic SDK and never fetches a
  * client's metadata: the ones it accepts by address are pinned in code.
+ * The entry points beside it are held to the same, the self-hosted server
+ * (src/selfhost.ts and the front door it serves the site through) included.
  */
-const SERVICE = join(ROOT, 'packages/service/src/server')
+const SERVICE = join(ROOT, 'packages/service/src')
 const THE_MAIL = 'packages/service/src/server/mail.ts'
 function walkService(dir) {
   for (const entry of readdirSync(dir)) {
@@ -311,5 +350,5 @@ if (problems.length > 0) {
 }
 
 console.log(
-  `no-network: three ways out and no other in apps/web or packages/core/src: ${THE_ACCOUNT} to ${ACCOUNT_API}, ${THE_WAY_OUT} to ${CLAUDE_HOST}, and the visit counter in ${THE_COUNTER} to ${COUNTER_ENDPOINT}; and one out of the service, ${THE_MAIL} to Resend`
+  `no-network: three ways out and no other in apps/web or packages/core/src: ${THE_ACCOUNT} to ${ACCOUNT_API}, ${THE_WAY_OUT} to ${CLAUDE_HOST}, and the visit counter in ${THE_COUNTER} to ${COUNTER_ENDPOINT}; two in a self-hosted copy, its own /api/ and ${CLAUDE_HOST}; and one out of the service, ${THE_MAIL} to Resend`
 )

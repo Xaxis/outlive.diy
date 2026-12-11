@@ -1,4 +1,10 @@
-import { HOLDINGS, WHILE_WORKING, WHO_HANDLES } from '@outlive/service/protocol'
+import {
+  HOLDINGS,
+  WHILE_WORKING,
+  WHO_HANDLES,
+  whoHandlesSelfHosted,
+} from '@outlive/service/protocol'
+import { operator } from '@/lib/operator.ts'
 
 /** What an account holds, the same sentences the docs and the tests check. */
 export function Holdings({ compact = false }: { compact?: boolean }) {
@@ -18,7 +24,9 @@ export function Holdings({ compact = false }: { compact?: boolean }) {
       {compact ? null : (
         <>
           <p className="text-[0.8125rem] leading-relaxed text-muted">{WHILE_WORKING}</p>
-          <p className="text-[0.8125rem] leading-relaxed text-muted">{WHO_HANDLES}</p>
+          <p className="text-[0.8125rem] leading-relaxed text-muted">
+            {operator ? whoHandlesSelfHosted(operator.name) : WHO_HANDLES}
+          </p>
         </>
       )}
     </div>

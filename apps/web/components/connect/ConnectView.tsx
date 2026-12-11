@@ -12,6 +12,8 @@ import { keptPlanIds, useAccount } from '@/lib/account/account.ts'
 import { accountApi, type ConnectRequest } from '@/lib/account/client.ts'
 import { readAccount } from '@/lib/storage.ts'
 import { useStore } from '@/lib/store.ts'
+import { SITE_ORIGIN } from '@/lib/operator.ts'
+import { OperatorNote } from '@/components/shell/OperatorNote.tsx'
 
 /**
  * The consent page an assistant opens. It says who is asking and where access
@@ -39,7 +41,7 @@ export function ConnectView() {
   const status = useAccount((state) => state.status)
   const problem =
     params && !params.client_id
-      ? 'This page is where an assistant sends you to approve it. Start from the assistant: add https://outlive.diy/mcp as a connector there.'
+      ? `This page is where an assistant sends you to approve it. Start from the assistant: add ${SITE_ORIGIN}/mcp as a connector there.`
       : failure
 
   useEffect(() => {
@@ -65,6 +67,7 @@ export function ConnectView() {
       <h1 className="text-2xl font-semibold tracking-[-0.015em] text-strong">
         {request ? `Connect ${request.client.destination} to your plans` : 'Connect an assistant'}
       </h1>
+      <OperatorNote className="mt-2 text-sm text-muted" />
       {problem ? (
         <div className="mt-6">
           <Callout tone="danger" title="This request cannot be approved">

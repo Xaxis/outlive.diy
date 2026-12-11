@@ -198,6 +198,20 @@ page and not the model. The page is `apps/web/mcp-view/view.ts`, built by
 run `make mcp-view` after changing it, and `make mcp-view-check` fails when the
 checked-in page is stale. It makes no request: it posts only to its host.
 
+**A self-hosted copy is the same code with its operator's name on it.**
+`docs/self-hosting.md`: `tools/selfhost-output.mjs` builds the site for the
+operator's origin with `OPERATOR_NAME` written in (`lib/operator.ts`, which
+every page that speaks for whoever runs the service asks, so a copy never says
+outlive.diy runs it and never describes a counter it does not have) and no
+visit counter, and bundles `packages/service/src/selfhost.ts`, which serves the
+site and the service from one origin through `server/site.ts` with
+vercel.json's headers, the policy rewritten to the copy's own `/api/`. `make
+no-network` runs that rewrite and fails if it allows anything but the copy's
+`/api/` and Anthropic. The Dockerfile and `selfhost/compose.yaml` run it; CI
+builds the image, drives it with `tools/selfhost-smoke.mjs`, and compares what
+it serves with an outside build (`tools/selfhost-compare.mjs`). Keep outlive.diy's
+own build reading exactly as it did: with no operator, nothing changes.
+
 **The service is one function beside the static site.** `tools/vercel-output.mjs`
 writes Vercel's Build Output: `apps/web/out` as static files and the service,
 bundled by esbuild, as `api/service.func`, with `/api`, `/mcp`, `/oauth` and

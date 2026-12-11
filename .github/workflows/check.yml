@@ -55,3 +55,55 @@ jobs:
       # which is exactly how this went unnoticed for a day.
       - name: The build leaves the tree clean
         run: git diff --exit-code
+
+  selfhost:
+    # The self-hosting kit as an operator runs it: the image built from this
+    # commit by selfhost/compose.yaml, Postgres beside it, then a reader and
+    # an assistant driving it, then the site it serves compared byte for byte
+    # with a build of the same commit made outside the image.
+    runs-on: ubuntu-latest
+    env:
+      ORIGIN: http://localhost:8080
+      OPERATOR: CI test operator
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: yarn
+
+      - name: Settings for a throwaway copy
+        working-directory: selfhost
+        run: |
+          mkdir -m 777 "$RUNNER_TEMP/mail"
+          {
+            echo "PUBLIC_ORIGIN=$ORIGIN"
+            echo "OPERATOR_NAME=$OPERATOR"
+            echo "OPERATOR_CONTACT=help@example.org"
+            echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)"
+            echo "EMAIL_INDEX_KEY=$(openssl rand -base64 32 | tr '+/' '-_' | tr -d '=')"
+            echo "CODE_SECRET=$(openssl rand -base64 48 | tr -d '\n')"
+            echo "MAIL_DIR=/mail"
+            echo "MAIL_MOUNT=$RUNNER_TEMP/mail"
+            echo "OUTLIVE_COMMIT=${GITHUB_SHA::12}"
+          } > .env
+
+      - name: The image builds and starts beside Postgres
+        working-directory: selfhost
+        run: docker compose up --detach --build --wait --wait-timeout 300
+
+      - name: A reader signs in and keeps a plan, and an assistant connects and works on it
+        run: node tools/selfhost-smoke.mjs --origin "$ORIGIN" --base http://127.0.0.1:8080 --operator "$OPERATOR" --mail-dir "$RUNNER_TEMP/mail"
+
+      - name: The site it serves is the site this commit builds
+        run: |
+          yarn install --frozen-lockfile
+          PUBLIC_ORIGIN="$ORIGIN" OPERATOR_NAME="$OPERATOR" OPERATOR_CONTACT=help@example.org \
+            OUTLIVE_COMMIT="${GITHUB_SHA::12}" node tools/selfhost-output.mjs
+          node tools/selfhost-compare.mjs --origin "$ORIGIN" --base http://127.0.0.1:8080
+
+      - name: What the copy said
+        if: failure()
+        working-directory: selfhost
+        run: docker compose logs

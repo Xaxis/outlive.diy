@@ -35,6 +35,17 @@ const schema = z.object({
   // Codes mailed in one hour across every address, against a mail bill or a
   // script asking for ten thousand.
   MAIL_PER_HOUR: z.coerce.number().int().positive().default(300),
+  // A self-hosted copy only (docs/self-hosting.md). The certificate its
+  // database's TLS is checked against, in place of Supabase's; a database on
+  // the same private network says `sslmode=disable` in DATABASE_URL instead.
+  DATABASE_CA: z.string().optional(),
+  // The port the self-hosted server listens on.
+  PORT: z.coerce.number().int().positive().default(8080),
+  // 1 when one reverse proxy stands in front of the self-hosted server and
+  // appends the client's address to X-Forwarded-For. Otherwise the address
+  // is the connection's own, and any forwarding header a client sends is
+  // ignored, so nobody can pick their own rate-limit bucket.
+  TRUST_PROXY: z.enum(['0', '1'], { error: 'TRUST_PROXY must be 0 or 1.' }).default('0'),
 })
 
 export type Config = z.infer<typeof schema> & {
@@ -44,7 +55,11 @@ export type Config = z.infer<typeof schema> & {
 export type ConfigResult = { ok: true; config: Config } | { ok: false; problems: string[] }
 
 export function readConfig(env: Record<string, string | undefined>): ConfigResult {
-  const parsed = schema.safeParse(env)
+  // The self-hosted server's own settings mean nothing to a Vercel function,
+  // and whatever the platform puts in them must not stop the service there.
+  const parsed = schema.safeParse(
+    env.VERCEL ? { ...env, PORT: undefined, TRUST_PROXY: undefined } : env
+  )
   if (!parsed.success)
     return { ok: false, problems: parsed.error.issues.map((issue) => issue.message) }
   const config = parsed.data
