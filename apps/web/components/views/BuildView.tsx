@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
   ArrowRight,
+  Check,
   CircleDot,
   FileText,
   KeyRound,
@@ -162,7 +163,9 @@ export function BuildView() {
         <DescribeShape shape={shape} onShape={setShape} />
       </Panel>
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+      {/* An explicit column below the breakpoint: an implicit one is sized
+          to its widest line, and pushed the page past a phone's edge. */}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
         <div className="space-y-4">
           <Panel className="p-4">
             <h2 className="mb-3 display text-[1.2rem] leading-tight">Keys</h2>
@@ -282,18 +285,15 @@ export function BuildView() {
                 Add place
               </Button>
             </div>
-            <ul className="space-y-2">
+            <ul className="divide-y divide-line border-y border-line">
               {shape.places.map((entry, index) => (
-                <li
-                  key={index}
-                  className="flex flex-wrap items-center gap-2 rounded-[var(--radius-control)] border border-line px-2.5 py-2"
-                >
-                  <span className="mono w-12 flex-none text-xs font-medium text-strong">
+                <li key={index} className="flex flex-wrap items-center gap-2 py-2.5">
+                  <span className="w-14 flex-none text-[0.8125rem] font-medium text-strong">
                     {placeLabel(index)}
                   </span>
                   <select
                     aria-label={`${placeLabel(index)}: what it is`}
-                    className="select min-w-[11rem] flex-1 py-1 text-xs max-sm:basis-[calc(100%-4rem)]"
+                    className="select min-w-[8rem] flex-1 py-1 text-xs max-sm:basis-[calc(100%-4.5rem)]"
                     value={entry.kind}
                     onChange={(event) => {
                       const kind = event.target.value as LocationKind
@@ -341,21 +341,27 @@ export function BuildView() {
                         )
                       )
                     }
-                    className={cn(
-                      'chip transition-colors',
-                      entry.far
-                        ? 'border-accent bg-accent/10 text-strong'
-                        : 'hover:border-line-strong'
-                    )}
+                    className="flex items-center gap-1.5 text-xs text-body transition-colors hover:text-strong"
                   >
-                    {entry.far ? 'other region' : 'same area'}
+                    <span
+                      aria-hidden
+                      className={cn(
+                        'flex size-3.5 flex-none items-center justify-center rounded-[3px] border',
+                        entry.far
+                          ? 'border-accent bg-accent text-[var(--c-accent-ink)]'
+                          : 'border-line-strong'
+                      )}
+                    >
+                      {entry.far ? <Check className="size-2.5" strokeWidth={3} /> : null}
+                    </span>
+                    other region
                   </button>
                   <button
                     type="button"
                     aria-label={`Remove ${placeLabel(index)}`}
                     disabled={shape.places.length <= 1}
                     onClick={() => setPlaces(shape.places.filter((_, at) => at !== index))}
-                    className="text-faint transition-colors hover:text-critical disabled:opacity-30"
+                    className="ml-auto text-muted transition-colors hover:text-critical disabled:opacity-30"
                   >
                     <Trash2 className="size-3.5" aria-hidden />
                   </button>
@@ -393,7 +399,7 @@ export function BuildView() {
                       <th
                         key={index}
                         scope="col"
-                        className="mono px-1 pb-1.5 text-center text-xs font-medium text-muted"
+                        className="px-1 pb-1.5 text-center text-xs font-medium text-muted"
                       >
                         {placeLabel(index)}
                       </th>
@@ -623,7 +629,10 @@ function Stepper({
       >
         <Minus className="size-3" aria-hidden />
       </button>
-      <span className="mono w-6 text-center text-sm text-strong" aria-label={`${value} ${label}`}>
+      <span
+        className="w-6 text-center text-sm tabular-nums text-strong"
+        aria-label={`${value} ${label}`}
+      >
         {value}
       </span>
       <button

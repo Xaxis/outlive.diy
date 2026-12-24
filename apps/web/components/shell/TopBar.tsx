@@ -37,7 +37,7 @@ function PlanSwitcher({ plans, activeId }: { plans: Plan[]; activeId: string }) 
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
-        className="flex min-w-0 max-w-[9rem] items-center gap-1.5 rounded-[var(--radius-control)] border border-line px-2 py-1 text-xs text-body transition-colors hover:border-line-strong sm:max-w-[16rem]"
+        className="flex min-w-0 max-w-[7.5rem] items-center gap-1.5 rounded-[var(--radius-control)] border border-line px-2 py-1 text-xs text-body transition-colors hover:border-line-strong sm:max-w-[16rem]"
         aria-expanded={open}
       >
         <span className="truncate">{active.name}</span>
@@ -275,7 +275,10 @@ export function TopBar({
                 title={dirty ? 'Changes not yet saved to a file' : 'Save to a file'}
                 className="relative"
               >
-                Save
+                {/* The word goes first on the narrowest phones, where the bar
+                    is otherwise wider than the screen; the label above keeps
+                    the name. */}
+                <span className="max-[379px]:hidden">Save</span>
                 {dirty ? (
                   <span
                     aria-hidden
