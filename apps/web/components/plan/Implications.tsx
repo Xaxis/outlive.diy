@@ -3,7 +3,7 @@
 import { useMemo } from 'react'
 import { Check, CircleAlert, Minus } from 'lucide-react'
 import { profileImplications, type Plan } from '@outlive/core'
-import { Info, Panel } from '@/components/ui/Surface.tsx'
+import { Info, Section } from '@/components/ui/Surface.tsx'
 import { cn } from '@/lib/cn.ts'
 
 /**
@@ -31,8 +31,10 @@ export function Implications({ plan, className }: { plan: Plan; className?: stri
   const implications = useMemo(() => profileImplications(plan), [plan])
 
   return (
-    <Panel className={cn('p-4', className)}>
-      <p className="eyebrow mb-3">What you said, against what you built</p>
+    <Section className={className}>
+      <h2 className="mb-3 text-[0.9375rem] font-semibold text-strong">
+        What you said, against what you built
+      </h2>
       <ul className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
         {implications.map((implication) => {
           const Icon = implication.meets === null ? Minus : implication.meets ? Check : CircleAlert
@@ -78,6 +80,6 @@ export function Implications({ plan, className }: { plan: Plan; className?: stri
           )
         })}
       </ul>
-    </Panel>
+    </Section>
   )
 }

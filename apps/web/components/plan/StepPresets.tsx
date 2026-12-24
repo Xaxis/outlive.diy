@@ -73,10 +73,10 @@ export function StepPresets({ plan, step }: { plan: Plan; step: PresetStep }) {
               if (kind && added) select({ type: kind, id: added.id })
             }}
             className={cn(
-              'rounded-full border px-3 py-1.5 text-xs transition-colors',
+              'rounded-[var(--radius-control)] border px-2.5 py-1 text-[0.8125rem] transition-colors',
               blocked
-                ? 'border-dashed border-line text-faint hover:text-muted'
-                : 'border-accent/40 bg-accent/[0.06] text-body hover:border-accent hover:text-strong'
+                ? 'border-dashed border-line text-muted hover:text-body'
+                : 'border-line bg-surface text-body hover:border-line-strong hover:text-strong'
             )}
           >
             {preset.label}

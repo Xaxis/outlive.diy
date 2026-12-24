@@ -12,7 +12,8 @@ Build a plan by its shape in one screen, or describe it step by step with templa
 - step visual: "In 3D" (the plan as the same world What if draws, once there is a wallet), "What goes where" grid, "Diagram" or "Hide"; the checks step shows "The year ahead" calendar instead.
 - devices: maker and model dropdowns with "Other…" opening a text field; the name follows what it is ("Coinkite Coldcard Q") until the reader types their own in "Name, if you want one"; device shelf with maker bar.
 - keys: "Device it lives on" offers each device by what it is (`deviceChoiceLabel` in `lib/devices.ts`), with the reader's own name when they gave one.
-- choices: up to five short options render as buttons.
+- choices: up to five short options render as buttons. Every choice control is squared, never a pill: one answer of several carries a radio dot, several of several (the threats on the purpose step) a box that is ticked.
+- editor: each listed step (places to checks) is one surface, the list down its side with "Add another" at its foot and the form beside it; on a phone the list is a row that scrolls sideways above the form. The purpose step is one form divided by rules. "What this told the analysis" and "What you said, against what you built" are ruled sections, not boxes.
 - quorum card: each spend path is one card, its keys as chips and a keys-needed stepper, with name, purpose and timelock folded inside it.
 - places and roles: tiles with icons; travel presets.
 

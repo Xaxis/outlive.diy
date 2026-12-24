@@ -283,7 +283,7 @@ export function Welcome() {
                     aria-pressed={active}
                     onClick={() => setWorldId(id)}
                     className={cn(
-                      'rounded-full border px-3 py-1 text-[0.8125rem] font-medium transition-colors',
+                      'rounded-[var(--radius-control)] border px-3 py-1 text-[0.8125rem] font-medium transition-colors',
                       active
                         ? 'border-strong bg-strong text-canvas'
                         : 'border-line-strong text-body hover:border-strong hover:text-strong'

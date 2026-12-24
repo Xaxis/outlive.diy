@@ -3,7 +3,7 @@
 import { useMemo } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { disasterGroups, type AnalysisReport, type Finding, type Plan } from '@outlive/core'
-import { Info, Panel } from '@/components/ui/Surface.tsx'
+import { Info, Section } from '@/components/ui/Surface.tsx'
 import { SeverityDot } from '@/components/ui/Severity.tsx'
 import { navigateTo } from '@/lib/router.ts'
 import { useStore, type EntityKind } from '@/lib/store.ts'
@@ -139,12 +139,14 @@ export function StepEffect({
   if (!shape && mine.length === 0) return null
 
   return (
-    <Panel className="mt-4 p-4">
-      <p className="eyebrow mb-2">What this told the analysis</p>
+    <Section className="mt-10">
+      <h2 className="mb-2 text-[0.9375rem] font-semibold text-strong">
+        What this told the analysis
+      </h2>
       {shape ? <p className="text-sm leading-relaxed text-body">{shape}</p> : null}
 
       {mine.length === 0 ? (
-        <p className="mt-3 flex items-center gap-2 border-t border-line pt-3 text-sm text-muted">
+        <p className="mt-3 flex items-center gap-2 text-sm text-muted">
           {/* No tick: findings about the selected thing may sit just above,
               and a green mark under three criticals reads as an all-clear. */}
           No other rule matched here.
@@ -155,16 +157,18 @@ export function StepEffect({
         </p>
       ) : (
         <>
-          <p className="eyebrow mt-4 border-t border-line pt-3">
+          <h3 className="mt-5 text-[0.8125rem] font-semibold text-strong">
             {selection ? 'Elsewhere in this step' : 'What it found'}
-          </p>
+          </h3>
           <ul className="mt-2 grid gap-2">
             {mine.slice(0, 4).map((finding) => (
               <li key={finding.id} className="flex items-start gap-2">
-                <SeverityDot severity={finding.severity} />
+                <SeverityDot severity={finding.severity} className="mt-[0.4rem]" />
                 <span className="min-w-0 text-[0.8125rem] leading-snug">
                   <span className="text-body">{finding.title}</span>
-                  <span className="ml-1.5 text-faint">{finding.severity}</span>
+                  <span data-sev={finding.severity} className="sev-text ml-1.5 text-xs">
+                    {finding.severity}
+                  </span>
                 </span>
               </li>
             ))}
@@ -181,6 +185,6 @@ export function StepEffect({
           </button>
         </>
       )}
-    </Panel>
+    </Section>
   )
 }

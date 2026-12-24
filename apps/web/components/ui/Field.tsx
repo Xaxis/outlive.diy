@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useId, useRef, useState, type ReactNode } from 'react'
 import { inspect, type GuardHit } from '@outlive/core'
-import { AlertTriangle, ShieldAlert } from 'lucide-react'
+import { AlertTriangle, Check, ShieldAlert } from 'lucide-react'
 import { cn } from '@/lib/cn.ts'
 import { Info } from '@/components/ui/Surface.tsx'
 
@@ -223,10 +223,10 @@ export function Select<T extends string>({
               aria-checked={on}
               onClick={() => onChange(option.value)}
               className={cn(
-                'min-w-0 rounded-[var(--radius-control)] border px-2 py-1.5 text-center text-xs leading-tight transition-colors',
+                'min-w-0 rounded-[var(--radius-control)] border px-2 py-1.5 text-center text-[0.8125rem] leading-tight transition-colors',
                 on
-                  ? 'border-accent bg-accent/10 font-medium text-strong'
-                  : 'border-line text-muted hover:border-line-strong hover:text-strong',
+                  ? 'border-accent bg-accent/[0.07] font-medium text-strong'
+                  : 'border-line bg-surface text-body hover:border-line-strong',
                 option.value === null && !on && 'border-dashed'
               )}
             >
@@ -475,10 +475,10 @@ export function ChoiceGroup<T extends string | number>({
               key={String(option.value)}
               title={checked ? undefined : option.consequence}
               className={cn(
-                'flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-[0.8125rem] transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent',
+                'flex cursor-pointer items-center gap-2 rounded-[var(--radius-control)] border px-3 py-1.5 text-[0.8125rem] transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent',
                 checked
-                  ? 'border-accent bg-accent/[0.08] font-medium text-strong'
-                  : 'border-line text-body hover:border-line-strong hover:bg-[rgb(var(--tint)/0.02)]'
+                  ? 'border-accent bg-accent/[0.07] font-medium text-strong'
+                  : 'border-line bg-surface text-body hover:border-line-strong'
               )}
             >
               <input
@@ -510,7 +510,11 @@ export function ChoiceGroup<T extends string | number>({
   )
 }
 
-/** Multi-select over a small fixed set, as toggleable chips. */
+/**
+ * Multi-select over a small fixed set. Each option carries a box that is
+ * ticked when it is chosen, so several at once reads as several at once:
+ * tinted pills said "selected" no more clearly than "highlighted".
+ */
 export function ChipSet<T extends string>({
   values,
   onChange,
@@ -537,13 +541,22 @@ export function ChipSet<T extends string>({
               )
             }
             className={cn(
-              'chip transition-colors',
+              'flex items-center gap-2 rounded-[var(--radius-control)] border px-3 py-1.5 text-[0.8125rem] transition-colors',
               active
-                ? 'border-accent/60 bg-accent/10 text-strong'
-                : 'hover:border-line-strong hover:text-body'
+                ? 'border-accent bg-accent/[0.07] font-medium text-strong'
+                : 'border-line bg-surface text-body hover:border-line-strong'
             )}
             aria-pressed={active}
           >
+            <span
+              aria-hidden
+              className={cn(
+                'flex size-3.5 flex-none items-center justify-center rounded-[3px] border',
+                active ? 'border-accent bg-accent text-[var(--c-accent-ink)]' : 'border-line-strong'
+              )}
+            >
+              {active ? <Check className="size-2.5" strokeWidth={3} /> : null}
+            </span>
             {option.label}
           </button>
         )

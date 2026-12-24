@@ -56,8 +56,10 @@
 
   --breakpoint-xs: 26rem;
 
-  --radius-card: 0.875rem;
-  --radius-control: 0.625rem;
+  /* Tight corners: a soft, round radius on everything is the look of a
+     template, and this is a tool you work in. */
+  --radius-card: 0.625rem;
+  --radius-control: 0.4375rem;
 }
 
 /* Measures and motion that belong to no theme, kept out of @theme so that
@@ -466,9 +468,9 @@ body {
     align-items: center;
     gap: 0.35rem;
     border: 1px solid var(--c-line);
-    background: var(--c-sunken);
-    border-radius: 999px;
-    padding: 0.1rem 0.6rem;
+    background: var(--c-surface);
+    border-radius: 0.3125rem;
+    padding: 0.1rem 0.5rem;
     font-size: 0.78125rem;
     font-weight: 500;
     color: var(--c-muted);

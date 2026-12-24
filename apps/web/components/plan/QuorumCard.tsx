@@ -110,7 +110,7 @@ export function QuorumCard({
                 })
               }
               className={cn(
-                'flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors',
+                'flex items-center gap-1.5 rounded-[var(--radius-control)] border px-2.5 py-1 text-xs transition-colors',
                 on
                   ? 'border-accent bg-accent/10 text-strong'
                   : 'border-dashed border-line text-faint hover:border-line-strong hover:text-muted'

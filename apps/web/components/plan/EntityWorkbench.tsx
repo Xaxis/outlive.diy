@@ -19,7 +19,7 @@ import {
 } from '@outlive/core'
 import { Button } from '@/components/ui/Button.tsx'
 import { cn } from '@/lib/cn.ts'
-import { Card, EmptyState, Panel } from '@/components/ui/Surface.tsx'
+import { EmptyState } from '@/components/ui/Surface.tsx'
 import { SeverityDot } from '@/components/ui/Severity.tsx'
 import { LocationInspector } from './LocationInspector.tsx'
 import { PersonInspector } from './PersonInspector.tsx'
@@ -118,77 +118,99 @@ export function EntityWorkbench({
     // A text field one thousand pixels wide is a text field nobody can scan.
     // The inspector column stops at a readable measure and the row is left
     // aligned, rather than the form stretching to whatever the window is.
+    // One surface with the list down its side and the form beside it, the
+    // way a mail client is laid out: a stack of cards next to a separate box
+    // read as two unrelated things, and the cards as a stack of equal boxes.
+    // A text field one thousand pixels wide is a text field nobody can scan,
+    // so the form stops at a readable measure.
     <div
       className={cn(
-        // An explicit column below the breakpoint. An implicit one is sized to
-        // its longest line, and a place summary pushed the page off a phone.
-        'grid grid-cols-[minmax(0,1fr)] items-start gap-4',
-        listed ? 'lg:grid-cols-[minmax(13rem,18rem)_minmax(0,42rem)]' : 'max-w-[48rem]'
+        'panel overflow-hidden',
+        listed ? 'lg:grid lg:grid-cols-[minmax(13rem,17rem)_minmax(0,1fr)]' : 'max-w-[48rem]'
       )}
     >
-      <div className={cn('space-y-2', !listed && 'hidden')}>
+      <div className={cn('border-b border-line lg:border-b-0 lg:border-r', !listed && 'hidden')}>
         {/* On a phone this list sits above the form, as one row that scrolls
-            sideways: a stack of cards there pushed the form a screen down,
+            sideways: a stack of rows there pushed the form a screen down,
             and switching between keys meant scrolling back past all of them. */}
         <ul
           aria-label={plural}
-          className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:block lg:space-y-2 lg:overflow-visible lg:px-0 lg:pb-0"
+          className="flex overflow-x-auto lg:block lg:divide-y lg:divide-line lg:overflow-visible"
         >
           {entities.map((entity) => {
             const severity = worst(entity.id)
+            const on = selected?.id === entity.id
             return (
-              <li key={entity.id} className="w-[13rem] flex-none lg:w-auto">
-                <Card
-                  selected={selected?.id === entity.id}
-                  severity={severity}
-                  className="p-3"
+              <li
+                key={entity.id}
+                className="w-[12.5rem] flex-none border-r border-line lg:w-auto lg:border-r-0"
+              >
+                <button
+                  type="button"
+                  aria-current={on ? 'true' : undefined}
                   onClick={() => select({ type: kind, id: entity.id })}
+                  className={cn(
+                    'flex w-full items-start gap-2 px-4 py-3 text-left transition-colors',
+                    on ? 'bg-accent/[0.08]' : 'hover:bg-[rgb(var(--tint)/0.035)]'
+                  )}
                 >
-                  <div className="flex items-start gap-2">
-                    {severity ? <SeverityDot severity={severity} className="mt-[0.4rem]" /> : null}
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-strong">
-                        {labelOf(kind, entity)}
-                      </p>
-                      <p className="mt-0.5 truncate text-xs text-faint">
-                        {summarise(plan, kind, entity)}
-                      </p>
-                    </div>
-                  </div>
-                </Card>
+                  {severity ? <SeverityDot severity={severity} className="mt-[0.4rem]" /> : null}
+                  <span className="min-w-0 flex-1">
+                    <span
+                      className={cn(
+                        'block truncate text-sm',
+                        on ? 'font-semibold text-strong' : 'font-medium text-strong'
+                      )}
+                    >
+                      {labelOf(kind, entity)}
+                    </span>
+                    <span className="mt-0.5 block truncate text-xs text-muted">
+                      {summarise(plan, kind, entity)}
+                    </span>
+                  </span>
+                </button>
               </li>
             )
           })}
+          <li className="flex-none lg:border-t-0">
+            <button
+              type="button"
+              onClick={add}
+              className="flex h-full w-full items-center gap-1.5 whitespace-nowrap px-4 py-3 text-sm font-medium text-accent transition-colors hover:bg-[rgb(var(--tint)/0.035)]"
+            >
+              <Plus className="size-3.5" aria-hidden />
+              Add another
+            </button>
+          </li>
         </ul>
-        <Button className="w-full" icon={<Plus className="size-3.5" aria-hidden />} onClick={add}>
-          Add another
-        </Button>
       </div>
 
-      <Panel className="p-4">
-        {selected ? (
-          <>
-            <div className="mb-4 flex items-start justify-between gap-3 border-b border-line pb-3">
-              <div>
-                <p className="eyebrow">{singular}</p>
-                <h2 className="display text-[1.3rem] leading-tight">{labelOf(kind, selected)}</h2>
+      <div className="min-w-0 p-5 sm:p-6">
+        <div className="max-w-[42rem]">
+          {selected ? (
+            <>
+              <div className="mb-5 flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-xs text-muted">{singular}</p>
+                  <h2 className="display text-[1.5rem] leading-tight">{labelOf(kind, selected)}</h2>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon={<Trash2 className="size-3.5" aria-hidden />}
+                  onClick={() => removeEntity(kind, selected.id)}
+                >
+                  Delete
+                </Button>
               </div>
-              <Button
-                variant="danger"
-                size="sm"
-                icon={<Trash2 className="size-3.5" aria-hidden />}
-                onClick={() => removeEntity(kind, selected.id)}
-              >
-                Delete
-              </Button>
-            </div>
-            <Inspector plan={plan} kind={kind} entity={selected} />
-            <RelatedFindings report={report} kind={kind} id={selected.id} />
-          </>
-        ) : (
-          <p className="text-sm text-muted">Choose something on the left.</p>
-        )}
-      </Panel>
+              <Inspector plan={plan} kind={kind} entity={selected} />
+              <RelatedFindings report={report} kind={kind} id={selected.id} />
+            </>
+          ) : (
+            <p className="text-sm text-muted">Choose something on the left.</p>
+          )}
+        </div>
+      </div>
     </div>
   )
 }

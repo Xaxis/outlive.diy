@@ -320,7 +320,7 @@ function Pill({
       title={title}
       onClick={onClick}
       className={cn(
-        'flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-colors',
+        'flex items-center gap-1.5 rounded-[var(--radius-control)] border px-3 py-1.5 text-xs transition-colors',
         on
           ? 'border-accent bg-accent/10 text-strong'
           : 'border-line text-muted hover:border-line-strong hover:text-strong'
