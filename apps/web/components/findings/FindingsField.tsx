@@ -18,14 +18,16 @@ const ORDER: Severity[] = ['critical', 'high', 'medium', 'low', 'info']
 /**
  * Where the findings are: a column for each kind of question the rules ask,
  * a row for each severity, and how many findings say each kind of thing at
- * each severity. A dark cell in one column says where the plan is weakest
- * before a title is read.
+ * each severity. Set as a ruled table of numerals in the severity's colour,
+ * with a dot where there is none, so a column of numbers says where the plan
+ * is weakest before a title is read. Shaded cells were tried and read as a
+ * dashboard's heat map, which is a score by another name.
  *
  * It counts and it does not score. There is no total and no percentage: a
- * cell is how many, the number in it says so, and the list below is the
- * answer. Pressing a cell narrows the list to it; pressing a column's name, to
- * the column. On a phone the kinds run down the side and the five severities
- * across, which fits; which way round says nothing.
+ * cell is how many, and the list below is the answer. Pressing a cell narrows
+ * the list to it; pressing a column's name, to the column. On a phone the
+ * kinds run down the side and the five severities across, which fits; which
+ * way round says nothing.
  */
 export function FindingsField({
   findings,
@@ -51,8 +53,6 @@ export function FindingsField({
 
   const count = (sev: Severity, cat: FindingCategory) =>
     findings.filter((finding) => finding.severity === sev && finding.category === cat).length
-  const most = Math.max(...severities.flatMap((sev) => categories.map((cat) => count(sev, cat))))
-  const narrowed = severity !== null || category !== null
 
   const kind = (cat: FindingCategory) => {
     const on = category === cat && severity === null
@@ -66,9 +66,11 @@ export function FindingsField({
         title={CATEGORY_QUESTION[cat]}
         aria-label={`${CATEGORY_LABEL[cat]}: ${total}`}
         className={cn(
-          'truncate rounded-[5px] px-1 py-1 text-xs font-semibold transition-colors',
-          narrow ? 'text-right' : 'text-center',
-          category === cat ? 'bg-accent/15 text-strong' : 'text-muted hover:text-strong'
+          'truncate px-1.5 text-xs transition-colors',
+          narrow ? 'h-9 border-t border-line text-left' : 'pb-2 text-center',
+          category === cat
+            ? 'font-semibold text-strong underline decoration-accent decoration-2 underline-offset-[5px]'
+            : 'font-medium text-muted hover:text-strong'
         )}
       >
         {CATEGORY_LABEL[cat]}
@@ -82,8 +84,10 @@ export function FindingsField({
       data-sev={sev}
       aria-hidden
       className={cn(
-        'sev-text truncate px-1 py-1 text-xs font-semibold',
-        narrow ? 'text-center' : 'text-right'
+        'sev-text font-semibold',
+        narrow
+          ? 'pb-2 text-center text-[0.6875rem]'
+          : 'flex h-9 items-center truncate border-t border-line px-1.5 text-xs'
       )}
     >
       {SEVERITY_LABEL[sev]}
@@ -93,11 +97,16 @@ export function FindingsField({
   const cell = (sev: Severity, cat: FindingCategory) => {
     const n = count(sev, cat)
     if (n === 0)
-      return <span key={`${sev}:${cat}`} aria-hidden className="h-8 rounded-[6px] bg-sunken" />
+      return (
+        <span
+          key={`${sev}:${cat}`}
+          aria-hidden
+          className="flex h-9 items-center justify-center border-t border-line text-faint"
+        >
+          ·
+        </span>
+      )
     const on = severity === sev && category === cat
-    // Shaded by how many, in the severity's own colour, from a fifth to most
-    // of it, so one finding is visible and the worst cell is unmistakable.
-    const weight = 18 + Math.round((n / Math.max(1, most)) * 52)
     return (
       <button
         key={`${sev}:${cat}`}
@@ -108,14 +117,11 @@ export function FindingsField({
         aria-label={`${CATEGORY_LABEL[cat]} at ${SEVERITY_LABEL[sev]}: ${n}`}
         title={`${n} ${SEVERITY_LABEL[sev].toLowerCase()}, ${CATEGORY_LABEL[cat].toLowerCase()}`}
         className={cn(
-          'mono flex h-8 items-center justify-center rounded-[6px] border text-xs font-semibold text-strong transition-[opacity,box-shadow]',
-          on && 'ring-2 ring-accent ring-offset-1 ring-offset-[var(--c-surface)]',
-          narrowed && !on && 'opacity-55'
+          'sev-text flex h-9 items-center justify-center border-t border-line text-[0.9375rem] font-semibold tabular-nums transition-colors',
+          on
+            ? 'bg-surface shadow-[inset_0_0_0_1.5px_var(--c-accent)]'
+            : 'hover:bg-[rgb(var(--tint)/0.05)]'
         )}
-        style={{
-          background: `color-mix(in oklab, var(--sev) ${weight}%, var(--c-surface))`,
-          borderColor: `color-mix(in oklab, var(--sev) ${Math.min(90, weight + 25)}%, transparent)`,
-        }}
       >
         {n}
       </button>
@@ -127,9 +133,9 @@ export function FindingsField({
     <div
       role="group"
       aria-label="Findings by kind and severity. Press a cell to narrow the list to it."
-      className="grid gap-1"
+      className="grid border-b border-line"
       style={{
-        gridTemplateColumns: `${narrow ? '6.5rem' : '5rem'} repeat(${columns}, minmax(0, 1fr))`,
+        gridTemplateColumns: `${narrow ? '5.75rem' : '5rem'} repeat(${columns}, minmax(0, 1fr))`,
       }}
     >
       <span aria-hidden />

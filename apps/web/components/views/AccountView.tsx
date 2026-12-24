@@ -15,7 +15,14 @@ import {
 import { Button } from '@/components/ui/Button.tsx'
 import { Dialog } from '@/components/ui/Dialog.tsx'
 import { Disclosure } from '@/components/ui/Disclosure.tsx'
-import { MEASURE, Callout, Panel, SectionHeading, ViewHeader } from '@/components/ui/Surface.tsx'
+import {
+  MEASURE,
+  Callout,
+  Panel,
+  Section,
+  SectionHeading,
+  ViewHeader,
+} from '@/components/ui/Surface.tsx'
 import { SignIn } from '@/components/account/SignIn.tsx'
 import { Holdings } from '@/components/account/Holdings.tsx'
 import {
@@ -117,8 +124,8 @@ export function AccountView() {
 
 function SignedOut({ returning }: { returning: boolean }) {
   return (
-    <div className="space-y-5">
-      <Panel className="p-4">
+    <div className="space-y-10">
+      <Panel className="p-5 sm:p-6">
         <SectionHeading title={returning ? 'Sign in again' : 'Sign in or make an account'} />
         <ul className="mb-4 space-y-1.5 text-[0.875rem] leading-relaxed text-muted">
           <li>
@@ -137,10 +144,10 @@ function SignedOut({ returning }: { returning: boolean }) {
         </ul>
         <SignIn />
       </Panel>
-      <Panel className="p-4">
+      <Section>
         <SectionHeading title="What an account holds" />
         <Holdings />
-      </Panel>
+      </Section>
     </div>
   )
 }
@@ -149,7 +156,7 @@ function NeedsKey() {
   const [resetting, setResetting] = useState(false)
   return (
     <div className="space-y-5">
-      <Panel className="p-4">
+      <Panel className="p-5 sm:p-6">
         <SectionHeading title="Open your account in this browser" />
         <UnlockWithPasskey />
         <RedeemKey />
@@ -182,15 +189,15 @@ function NeedsKey() {
 
 function Ready() {
   return (
-    <div className="space-y-5">
+    <div className="space-y-10">
       <ConnectAssistant />
       <KeptPlans />
       <Assistants />
       <Browsers />
-      <Panel className="p-4">
+      <Section>
         <SectionHeading title="What your account holds" />
         <Holdings />
-      </Panel>
+      </Section>
       <SignOutRow deletable />
     </div>
   )
@@ -200,7 +207,7 @@ function ConnectAssistant() {
   const [copied, setCopied] = useState(false)
   const MCP_URL = mcpUrl()
   return (
-    <Panel className="p-4">
+    <Section>
       <SectionHeading
         title="Connect an assistant"
         hint="The assistant sends you back here to approve it, and you choose whether it may change plans. It sees only the plans you keep in your account."
@@ -249,7 +256,7 @@ function ConnectAssistant() {
         Then ask it to review your plan. It is told never to ask for seed words, keys or addresses,
         and everything it passes goes through the same guard as this page.
       </p>
-    </Panel>
+    </Section>
   )
 }
 
@@ -277,7 +284,7 @@ function KeptPlans() {
     }
   }
   return (
-    <Panel className="p-4">
+    <Section>
       <SectionHeading
         title="Plans in your account"
         hint="A plan you keep here is sealed in this browser and copied to your account, where your assistants and your other browsers can open it. A change made in either place reaches the other."
@@ -300,7 +307,7 @@ function KeptPlans() {
           There are no plans in this browser yet. Build one, or connect an assistant and ask it to.
         </p>
       ) : (
-        <ul className="divide-y divide-line rounded-[var(--radius-card)] border border-line">
+        <ul className="divide-y divide-line overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface">
           {plans.map((plan) => {
             const isKept = kept.has(plan.id)
             return (
@@ -342,7 +349,7 @@ function KeptPlans() {
           })}
         </ul>
       )}
-    </Panel>
+    </Section>
   )
 }
 
@@ -351,7 +358,7 @@ function Assistants() {
   if (!summary) return null
   const names = new Map(summary.assistants.map((entry) => [entry.id, entry.name]))
   return (
-    <Panel className="p-4">
+    <Section>
       <SectionHeading
         title="Connected assistants"
         hint="Each one holds tokens that can open the plans in your account. Disconnecting deletes them here, and the assistant can no longer use them."
@@ -361,7 +368,7 @@ function Assistants() {
           None yet. Add the address above to Claude or ChatGPT to connect one.
         </p>
       ) : (
-        <ul className="divide-y divide-line rounded-[var(--radius-card)] border border-line">
+        <ul className="divide-y divide-line overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface">
           {summary.assistants.map((assistant) => (
             <li
               key={assistant.id}
@@ -406,7 +413,7 @@ function Assistants() {
           </Disclosure>
         </div>
       ) : null}
-    </Panel>
+    </Section>
   )
 }
 
@@ -414,12 +421,12 @@ function Browsers() {
   const summary = useAccount((state) => state.summary)
   if (!summary) return null
   return (
-    <Panel className="p-4">
+    <Section>
       <SectionHeading
         title="Where you are signed in"
         hint="A new browser opens your plans with a passkey, or with a code this one shows. The service never sees the key either way."
       />
-      <ul className="mb-4 divide-y divide-line rounded-[var(--radius-card)] border border-line">
+      <ul className="mb-4 divide-y divide-line overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface">
         {summary.sessions.map((session) => (
           <li
             key={session.id}
@@ -450,7 +457,7 @@ function Browsers() {
           <OfferKey />
         </div>
       </div>
-    </Panel>
+    </Section>
   )
 }
 

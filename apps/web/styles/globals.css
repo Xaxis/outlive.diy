@@ -639,6 +639,12 @@ body {
     break-after: page;
     page-break-after: always;
   }
+  /* The last one ends the document, and a break after it prints a blank
+     sheet that ends up in the envelope. */
+  .print-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
   h1,
   h2,
   h3 {

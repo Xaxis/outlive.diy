@@ -59,33 +59,33 @@ export function LetterView() {
       <div className="space-y-8">
         {letters.map((letter) => (
           <article key={letter.to} className="print-page print-unframed">
-            <Panel className="p-6">
-              <header className="border-b border-line pb-4">
-                <p className="eyebrow">To be opened after my death</p>
-                <h2 className="display mt-1 text-[1.6rem] leading-tight">For {letter.to}</h2>
+            {/* A sheet, set as a letter rather than a page of the app: the
+                serif the headings use, at a reading size, because it is read
+                once, under grief, by somebody who did not choose to be
+                reading it. What it leaves out is about the letter, not part
+                of it, so that stays in the interface's face below a rule. */}
+            <Panel className="px-6 py-8 sm:px-12 sm:py-11 print:p-0">
+              <header>
+                <p className="text-xs text-muted">To be opened after my death</p>
+                <h2 className="display mt-2 text-[2rem] leading-tight">For {letter.to}</h2>
               </header>
 
-              {/* A letter read under grief, once, by somebody who did not
-                  choose to be reading it. Prose measure, not panel width. */}
-              <div className="mt-5 max-w-[68ch] space-y-6">
+              <div className="mt-8 max-w-[62ch] space-y-7 font-display text-[1.0625rem] leading-[1.65] text-body [font-optical-sizing:auto]">
                 {letter.sections.map((section) => (
                   <section key={section.heading} className="print-block">
-                    <h3 className="text-sm font-semibold text-strong">{section.heading}</h3>
-                    <div className="mt-1.5 space-y-2.5 text-[0.875rem] leading-relaxed text-body">
+                    <h3 className="text-[1.0625rem] font-semibold text-strong">
+                      {section.heading}
+                    </h3>
+                    <div className="mt-1.5 space-y-3">
                       {section.paragraphs.map((paragraph) => (
                         <p key={paragraph}>{paragraph}</p>
                       ))}
                     </div>
                     {section.steps ? (
-                      <ol className="mt-3 space-y-2">
-                        {section.steps.map((step, position) => (
-                          <li key={step} className="flex gap-3">
-                            <span className="mt-0.5 flex tabular-nums size-5 flex-none items-center justify-center rounded-full border border-line-strong text-xs text-faint">
-                              {position + 1}
-                            </span>
-                            <span className="text-[0.875rem] leading-relaxed text-body">
-                              {step}
-                            </span>
+                      <ol className="mt-3 list-decimal space-y-2 pl-6 marker:text-muted">
+                        {section.steps.map((step) => (
+                          <li key={step} className="pl-1">
+                            {step}
                           </li>
                         ))}
                       </ol>
@@ -94,7 +94,7 @@ export function LetterView() {
                 ))}
               </div>
 
-              <footer className="mt-6 border-t border-line pt-4">
+              <footer className="mt-10 max-w-[62ch] border-t border-line pt-5">
                 <p className="flex items-center gap-2 text-xs font-semibold text-strong">
                   <EyeOff className="size-3.5 text-accent" aria-hidden />
                   What this letter deliberately does not contain
@@ -104,7 +104,7 @@ export function LetterView() {
                     <li key={omission}>{omission}</li>
                   ))}
                 </ul>
-                <p className="mt-3 text-xs leading-relaxed text-faint">
+                <p className="mt-3 text-xs leading-relaxed text-muted">
                   Do not add any of it. The letter is safe to leave with a solicitor, in a filing
                   cabinet, or with a relative precisely because it is worth nothing on its own.
                 </p>

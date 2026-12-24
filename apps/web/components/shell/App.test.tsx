@@ -1928,6 +1928,11 @@ describe('checking in', () => {
     expect(total).toBeGreaterThan(2)
 
     await user.click(screen.getByRole('button', { name: 'Done today' }))
+    // The answered check folds into the list; focus goes to the next one's
+    // name rather than back to the top of the page.
+    expect(document.activeElement).toHaveTextContent(/./)
+    expect(document.activeElement?.tagName).toBe('H2')
+    expect(screen.getByText(/^2 of \d+/)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Could not do it' }))
     for (let n = 2; n < total; n += 1)
       await user.click(screen.getByRole('button', { name: 'Later' }))
