@@ -347,6 +347,7 @@ export function Welcome() {
             </div>
             <div className="mt-12 grid gap-5 md:grid-cols-3">
               <Sheet
+                head={example?.name}
                 title="Build runbook"
                 note={`${documents.runbook.steps.length} steps, ${documents.runbook.gates.length} of them checks that prove it works.`}
               >
@@ -355,12 +356,13 @@ export function Welcome() {
                     <li key={step.id} className="flex gap-2.5">
                       <span
                         aria-hidden
-                        className="mt-[0.2rem] size-3.5 flex-none rounded-full border border-line-strong"
+                        className="mt-[0.2rem] size-3.5 flex-none rounded-[2px] border border-line-strong"
                       />
                       <span className="text-strong">
                         {step.title}
                         {step.gate ? (
-                          <span className="ml-1.5 rounded-full bg-accent/10 px-1.5 text-xs font-medium text-accent">
+                          <span className="ml-1.5 inline-flex items-center gap-1 text-xs font-medium text-accent">
+                            <ShieldCheck className="size-3" aria-hidden />
                             check
                           </span>
                         ) : null}
@@ -370,7 +372,7 @@ export function Welcome() {
                 </ol>
               </Sheet>
               {documents.route ? (
-                <Sheet title="Recovery routes" note={documents.route.title}>
+                <Sheet head={example?.name} title="Recovery routes" note={documents.route.title}>
                   <p className="text-strong">{documents.route.firstMove}</p>
                   <ol className="mt-3 space-y-2">
                     {documents.route.steps.slice(0, 3).map((step, index) => (
@@ -384,15 +386,19 @@ export function Welcome() {
               ) : null}
               {documents.letter ? (
                 <Sheet
+                  head={example?.name}
                   title="Successor letter"
                   note={`To ${documents.letter.to}. It names no secret and no place.`}
                 >
-                  {documents.letter.sections.slice(0, 2).map((section) => (
-                    <div key={section.heading} className="mb-3">
-                      <p className="font-semibold text-strong">{section.heading}</p>
-                      <p className="mt-1 line-clamp-3">{section.paragraphs[0]}</p>
-                    </div>
-                  ))}
+                  {/* Set as the letter itself is, in the serif. */}
+                  <div className="font-display text-[0.9375rem] leading-[1.6] [font-optical-sizing:auto]">
+                    {documents.letter.sections.slice(0, 2).map((section) => (
+                      <div key={section.heading} className="mb-3">
+                        <p className="font-semibold text-strong">{section.heading}</p>
+                        <p className="mt-1">{section.paragraphs[0]}</p>
+                      </div>
+                    ))}
+                  </div>
                 </Sheet>
               ) : null}
             </div>
@@ -478,25 +484,37 @@ export function Welcome() {
   )
 }
 
-/** One of the documents, as a page: what it is called, then its first lines. */
+/**
+ * One of the documents, as the top of the page it prints on: the running
+ * head every printed page carries, what it is called, then its first lines.
+ * Paper has square corners and no border; the fade says the page goes on
+ * instead of a "read more".
+ */
 function Sheet({
+  head,
   title,
   note,
   children,
 }: {
+  head?: string
   title: string
   note: string
   children: React.ReactNode
 }) {
   return (
-    <article className="relative flex max-h-[20rem] flex-col overflow-hidden md:h-[23rem] md:max-h-none rounded-[var(--radius-card)] border border-line bg-surface p-6 shadow-[var(--elev-2)]">
-      <h3 className="display text-[1.375rem] leading-snug">{title}</h3>
+    <article className="relative flex max-h-[22rem] flex-col overflow-hidden rounded-[3px] bg-surface px-7 pb-6 pt-5 shadow-[var(--elev-2)] md:h-[25rem] md:max-h-none">
+      {head ? (
+        <p className="flex justify-between gap-3 border-b border-line pb-2 text-[0.6875rem] text-muted">
+          <span className="truncate">{head}</span>
+          <span className="flex-none">outlive.diy</span>
+        </p>
+      ) : null}
+      <h3 className="display mt-5 text-[1.5rem] leading-snug">{title}</h3>
       <p className="mt-1 text-[0.8125rem] text-muted">{note}</p>
       <div className="mt-5 text-[0.8125rem] leading-relaxed text-body">{children}</div>
-      {/* The page goes on; the fade says so instead of a "read more". */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[var(--c-surface)] to-transparent"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[var(--c-surface)] to-transparent"
       />
     </article>
   )

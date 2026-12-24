@@ -618,14 +618,24 @@ function WorldChip({
       )}
     >
       <span className="min-w-0 flex-1">{label}</span>
+      {/* Each wallet's answer as its glyph in its colour, from the one
+          verdict table: squares of colour alone said nothing to a reader
+          who had not learned the key. */}
       {verdicts ? (
-        <span className="flex flex-none gap-[3px]" aria-hidden>
-          {verdicts.slice(0, 5).map((entry, index) => (
-            <span key={index} className={cn('size-2 rounded-[2px]', VERDICT[entry.verdict].tone)} />
-          ))}
+        <span className="flex flex-none items-center gap-0.5" aria-hidden>
+          {verdicts.slice(0, 5).map((entry, index) => {
+            const Glyph = VERDICT[entry.verdict].icon
+            return (
+              <Glyph
+                key={index}
+                className={cn('size-3.5', VERDICT[entry.verdict].ink)}
+                strokeWidth={2.5}
+              />
+            )
+          })}
         </span>
       ) : null}
-      {/* The dots in words, for a reader who cannot see them. */}
+      {/* The glyphs in words, for a reader who cannot see them. */}
       {verdicts ? (
         <span className="sr-only">
           {lost > 0 ? ` ${lost} unspendable.` : ''}

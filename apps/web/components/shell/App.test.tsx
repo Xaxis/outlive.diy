@@ -239,7 +239,7 @@ describe('every view renders', () => {
       reset()
       const user = userEvent.setup()
       render(<App />)
-      await user.click(await screen.findByText('Two of three, three sites'))
+      await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
 
       goto(hash)
 
@@ -270,7 +270,7 @@ describe('drafts', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
 
     goto('#/overview')
     await user.click(await screen.findByRole('button', { name: /try a change as a draft/i }))
@@ -328,7 +328,7 @@ describe('asking Claude', () => {
     }) as typeof fetch
     try {
       render(<App />)
-      await user.click(await screen.findByText('Two of three, three sites'))
+      await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
       goto('#/overview')
       await user.click(await screen.findByRole('button', { name: /review my plan/i }))
 
@@ -367,7 +367,7 @@ describe('the way home', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
     await screen.findByRole('heading', { name: 'Findings' })
     // A page load to /, not a fragment: the landing page is its own document.
     expect(screen.getByRole('link', { name: /outlive\.diy, home/i })).toHaveAttribute('href', '/')
@@ -396,7 +396,7 @@ describe('the way home', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
     const saved = window.localStorage.getItem('outlive.diy/plan-file/v1')
     expect(saved).toContain('Two of three, three sites')
 
@@ -424,7 +424,7 @@ describe('a device, picked rather than typed', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
 
     goto('#/design/devices')
     await user.selectOptions(await screen.findByRole('combobox', { name: 'Maker' }), 'Foundation')
@@ -443,7 +443,7 @@ describe('a device, picked rather than typed', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
 
     goto('#/design/devices')
     await user.selectOptions(await screen.findByRole('combobox', { name: 'Maker' }), '__other')
@@ -462,7 +462,7 @@ describe('a device, picked rather than typed', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
     goto('#/design/devices')
     // The example's makers are "Vendor One" and "Vendor Two", which no list has.
     expect(await screen.findByRole('combobox', { name: 'Maker' })).toHaveValue('__other')
@@ -502,7 +502,7 @@ describe('the year ahead', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
 
     goto('#/design/checks')
     const late = await screen.findByRole('button', {
@@ -527,7 +527,7 @@ describe('the next move', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
 
     goto('#/overview')
     const make = await screen.findByRole(
@@ -557,7 +557,7 @@ describe('a way to spend', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
 
     goto('#/design/wallets')
     const keys = await screen.findByRole('group', { name: /everyday: keys in it/i })
@@ -579,7 +579,7 @@ describe('what goes where', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
 
     goto('#/design/keys')
     const grid = await screen.findByRole('table', { name: /what goes where/i })
@@ -598,7 +598,7 @@ describe('fixing a finding', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
 
     goto('#/findings')
     const title = await screen.findByText(/Vault has only one copy of its wallet configuration/i)
@@ -619,7 +619,7 @@ describe('fixing a finding', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
 
     goto('#/findings')
     await user.click(await screen.findByRole('button', { name: /fix all in a draft/i }))
@@ -646,7 +646,7 @@ describe('fixing a finding', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
 
     goto('#/runbook')
     await user.click((await screen.findAllByRole('button', { name: /mark phase done/i }))[0])
@@ -673,7 +673,7 @@ describe('stepping through worlds', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
 
     goto('#/map')
     expect(await screen.findByText(/as it stands, with nothing wrong/i)).toBeInTheDocument()
@@ -695,7 +695,7 @@ describe('going anywhere by name', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
 
     goto('#/overview')
     await screen.findByRole('heading', { name: /two of three, three sites/i })
@@ -718,7 +718,7 @@ describe('going anywhere by name', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
 
     await user.click(await screen.findByRole('button', { name: /go to anything/i }))
     await user.type(screen.getByRole('combobox', { name: /go to/i }), 'signer c')
@@ -734,7 +734,7 @@ describe('the scope statement', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
 
     const notice = await screen.findByText(/structure, not advice/i)
     expect(notice).toBeInTheDocument()
@@ -753,7 +753,7 @@ describe('rehearsing a recovery', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
 
     goto('#/recovery')
 
@@ -813,7 +813,7 @@ describe('composing a failure by hand', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
 
     goto('#/map')
     // The composer's toggles, not the phone row of chips that names the same
@@ -891,7 +891,7 @@ describe('vendor data', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
 
     goto('#/file')
     // Empty on purpose: a built-in table of which signer has a secure element
@@ -956,7 +956,7 @@ describe('vendor data', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
 
     goto('#/file')
     await user.upload(
@@ -1005,7 +1005,7 @@ describe('a plan built from nothing', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
 
     goto('#/map')
 
@@ -1019,7 +1019,7 @@ describe('a recovery time that is a floor', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
 
     // Site A is on the route for both wallets, so forgetting how far away it is
     // is a gap the figure depends on. Site B is not, and the engine is right
@@ -1049,7 +1049,7 @@ describe('the rules it applies', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
 
     goto('#/reasoning')
 
@@ -1075,7 +1075,7 @@ describe('narrowing the findings', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
 
     goto('#/findings')
 
@@ -1112,7 +1112,7 @@ describe('linking to one finding', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
 
     goto('#/overview')
     // Wait for the overview to actually be on screen. The findings list has a
@@ -1173,7 +1173,7 @@ describe('a change that closes nothing', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
 
     goto('#/overview')
     await screen.findByRole('heading', { name: /two of three, three sites/i })
@@ -1201,7 +1201,7 @@ describe('keeping a plan current', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
 
     goto('#/findings')
     expect(
@@ -1250,7 +1250,7 @@ describe('opening a file over unsaved work', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
 
     // Make a change, so there is something to lose.
     goto('#/design/profile')
@@ -1285,7 +1285,7 @@ describe('removing a plan', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
 
     goto('#/file')
     await user.click(await screen.findByRole('button', { name: /remove two of three/i }))
@@ -1353,7 +1353,7 @@ describe('the diagram', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
 
     goto('#/map')
 
@@ -1367,7 +1367,7 @@ describe('the diagram', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
 
     goto('#/map')
     // As it stands, everything is in reach.
@@ -1387,7 +1387,7 @@ describe('the diagram', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
 
     goto('#/map')
 
@@ -1403,7 +1403,7 @@ describe('the diagram', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
 
     goto('#/map')
 
@@ -1420,7 +1420,7 @@ describe('the diagram', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
 
     goto('#/map')
 
@@ -1474,7 +1474,7 @@ describe('the purpose questions', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
 
     goto('#/design/profile')
 
@@ -1488,7 +1488,7 @@ describe('the purpose questions', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
 
     goto('#/design/profile')
 
@@ -1531,7 +1531,7 @@ describe('describing a plan', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
 
     goto('#/design/locations')
 
@@ -1545,7 +1545,7 @@ describe('describing a plan', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
 
     goto('#/design/checks')
 
@@ -1566,7 +1566,7 @@ describe('describing a plan', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
 
     goto('#/design/keys')
     // The grid leads on this step; the drawing is one tab away.
@@ -1584,7 +1584,7 @@ describe('describing a plan', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
 
     goto('#/design/locations')
 
@@ -1608,7 +1608,7 @@ describe('a finding and its picture', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
 
     goto('#/findings')
     const title = await screen.findByText(/Losing Site A makes Vault and Daily unspendable/i)
@@ -1629,7 +1629,7 @@ describe('a finding and its picture', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
 
     goto('#/findings')
     // Every card renders its body so that printing gets the whole list, so the
@@ -1662,7 +1662,7 @@ describe('the repeated parts of an entity', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
 
     goto('#/design/keys')
 
@@ -1681,7 +1681,7 @@ describe('the repeated parts of an entity', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
 
     goto('#/design/keys')
     await user.click(screen.getByRole('button', { name: /add backup/i }))
@@ -1716,7 +1716,7 @@ describe('the repeated parts of an entity', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
 
     goto('#/design/wallets')
     const wallets = await screen.findByRole('list', { name: /^wallets$/i })
@@ -1733,7 +1733,7 @@ describe('the map, as one instrument', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
 
     goto('#/map')
     const verdicts = await screen.findByRole('list', { name: /what happens to each wallet/i })
@@ -1765,7 +1765,7 @@ describe('the map, as one instrument', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
 
     goto('#/map')
     await user.click(await screen.findByRole('button', { name: /^explain$/i }))
@@ -1782,7 +1782,7 @@ describe('the map, as one instrument', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
 
     goto('#/map')
     await user.click(await screen.findByRole('button', { name: /^explain$/i }))
@@ -1800,7 +1800,7 @@ describe('what a page shows at rest', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
 
     goto('#/recovery')
 
@@ -1825,7 +1825,7 @@ describe('what a page shows at rest', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
 
     goto('#/recovery')
 
@@ -1844,7 +1844,7 @@ describe('what a page shows at rest', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
 
     goto('#/overview')
     const list = await screen.findByRole('list', { name: /what breaks it/i })
@@ -1864,7 +1864,7 @@ describe('what a page shows at rest', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
 
     goto('#/runbook')
     const rail = await screen.findByRole('navigation', { name: /phases/i })
@@ -1885,7 +1885,7 @@ describe('what a page shows at rest', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
 
     goto('#/runbook')
 
@@ -1900,7 +1900,7 @@ describe('what a page shows at rest', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
 
     goto('#/map')
 
@@ -1916,7 +1916,7 @@ describe('checking in', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
     const doneToday = () =>
       useStore.getState().plans[0].verifications.filter((check) => check.lastVerifiedAt === today())
         .length
@@ -1950,7 +1950,7 @@ describe('taking things away by name', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
     goto('#/map')
     const chips = await screen.findByRole('group', { name: 'Take something away' })
     const verdicts = () =>
@@ -1972,7 +1972,7 @@ describe('the plan running ahead of the world', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
     goto('#/overview')
     await user.click(
       await screen.findByRole('button', { name: /apply this change/i }, { timeout: 15000 })
@@ -2004,7 +2004,7 @@ describe('the theme', () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByText('Two of three, three sites'))
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
     expect(useStore.getState().preferences.theme).toBe('system')
 
     // The head script painted the system's choice before the app ran.
