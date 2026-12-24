@@ -68,7 +68,10 @@ export function WalletStanding({
 
   return (
     <ul
-      className={cn('grid gap-px overflow-hidden rounded-[var(--radius-card)] bg-line', className)}
+      className={cn(
+        'grid gap-px overflow-hidden rounded-[var(--radius-card)] border border-line bg-line',
+        className
+      )}
     >
       {rows.map(({ wallet, availability, timing }) => {
         const best =

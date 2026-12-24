@@ -12,7 +12,7 @@ import {
 } from '@outlive/core'
 import { Button } from '@/components/ui/Button.tsx'
 import { PrintHeader } from '@/components/shell/PrintHeader.tsx'
-import { MEASURE, Panel, ViewHeader } from '@/components/ui/Surface.tsx'
+import { MEASURE, ViewHeader } from '@/components/ui/Surface.tsx'
 import { useActivePlan, useStore } from '@/lib/store.ts'
 import { useRunbook } from '@/lib/analysis.ts'
 import { planIsStarted } from '@/lib/describe.ts'
@@ -92,19 +92,15 @@ export function RunbookView() {
         }
       />
 
-      <Panel className="mb-6 p-4 print-block">
-        <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <div>
-            <p className="text-sm font-semibold text-strong">
-              {completed} of {runbook.steps.length} steps done
-            </p>
-            <p className="text-xs text-faint">
-              {gatesDone} of {runbook.gates.length} verification gates passed
-            </p>
-          </div>
-          <div className="text-xs text-faint no-print">{plan.name}</div>
-        </div>
-      </Panel>
+      {/* Where the build stands, as a sentence. It was a box of its own,
+          which gave two numbers the weight of a section. */}
+      <p className="mb-6 text-sm text-muted print-block">
+        <span className="font-medium text-strong">
+          {completed} of {runbook.steps.length} steps done
+        </span>
+        , {gatesDone} of {runbook.gates.length} verification gates passed.
+        <span className="hidden print:inline"> {plan.name}.</span>
+      </p>
 
       {plan.changes.length > 0 ? (
         <PendingChanges
@@ -124,21 +120,21 @@ export function RunbookView() {
       ) : null}
 
       {runbook.gates.length > 0 ? (
-        <Panel className="mb-6 border-accent/30 p-4 print-block">
-          <div className="mb-2 flex items-center gap-2">
+        <section className="mb-8 rounded-[var(--radius-card)] bg-accent/[0.06] p-5 print-block sm:p-6">
+          <div className="mb-1.5 flex items-center gap-2">
             <ShieldCheck className="size-4 text-accent" aria-hidden />
-            <h2 className="display text-[1.2rem] leading-tight">The gates</h2>
+            <h2 className="display text-[1.3rem] leading-tight">The gates</h2>
           </div>
-          <p className="mb-3 text-sm leading-relaxed text-muted">
+          <p className="mb-4 max-w-[62ch] text-sm leading-relaxed text-muted">
             These produce evidence rather than progress. Nothing after them is safe until they pass,
             and each one converts the largest assumption in the plan into a fact.
           </p>
           {/* On screen, each gate jumps to its step below, where it is
               done; the full list again here was a screen of repetition on a
               phone. On paper nothing jumps, so the list is written out. */}
-          <ul className="flex flex-wrap gap-1.5 print:hidden">
+          <ul className="grid gap-x-6 gap-y-0.5 sm:grid-cols-2 print:hidden">
             {runbook.gates.map((gate) => (
-              <li key={gate.id} className="min-w-0 max-w-full">
+              <li key={gate.id} className="min-w-0">
                 <button
                   type="button"
                   onClick={() => {
@@ -147,16 +143,16 @@ export function RunbookView() {
                       ?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
                   }}
                   className={cn(
-                    'flex max-w-full items-start gap-1.5 rounded-[12px] border px-2.5 py-1 text-left text-xs transition-colors hover:border-accent sm:items-center sm:rounded-full',
-                    done(gate) ? 'border-ok/40 text-muted' : 'border-line-strong text-body'
+                    '-mx-2 flex w-[calc(100%+1rem)] items-start gap-2 rounded-[var(--radius-control)] px-2 py-1.5 text-left text-[0.8125rem] transition-colors hover:bg-surface',
+                    done(gate) ? 'text-muted' : 'text-body'
                   )}
                 >
                   {done(gate) ? (
-                    <CheckCircle2 className="size-3.5 flex-none text-ok" aria-hidden />
+                    <CheckCircle2 className="mt-0.5 size-3.5 flex-none text-ok" aria-hidden />
                   ) : (
-                    <Circle className="size-3.5 flex-none text-faint" aria-hidden />
+                    <Circle className="mt-0.5 size-3.5 flex-none text-muted" aria-hidden />
                   )}
-                  <span className="sm:truncate">{gate.title}</span>
+                  <span>{gate.title}</span>
                   <span className="sr-only">{done(gate) ? ', done' : ', not done'}</span>
                 </button>
               </li>
@@ -176,18 +172,18 @@ export function RunbookView() {
               </li>
             ))}
           </ul>
-        </Panel>
+        </section>
       ) : null}
 
       <PhaseRail runbook={runbook} done={done} />
 
-      <div className="space-y-8">
+      <div className="mt-8 space-y-10">
         {runbook.phases.map((group, phaseIndex) => (
           <section key={group.phase} id={phaseAnchor(group.phase)} className="scroll-mt-52">
-            <header className="mb-3 flex break-inside-avoid break-after-avoid items-end justify-between gap-3 border-b border-line pb-2">
+            <header className="mb-4 flex break-inside-avoid break-after-avoid items-end justify-between gap-3">
               <div>
                 <p className="eyebrow">Phase {phaseIndex + 1}</p>
-                <h2 className="display text-[1.4rem] leading-tight">{PHASE_TITLE[group.phase]}</h2>
+                <h2 className="display text-[1.5rem] leading-tight">{PHASE_TITLE[group.phase]}</h2>
                 <p className="mt-0.5 text-sm text-muted">{PHASE_PURPOSE[group.phase]}</p>
               </div>
               {/* A phase is often done in one sitting, and ticking eight
@@ -209,7 +205,9 @@ export function RunbookView() {
                 {group.steps.every(done) ? 'Clear phase' : 'Mark phase done'}
               </Button>
             </header>
-            <ol className="space-y-2">
+            {/* One list per phase, divided by hairlines. Every step used to be
+                a card of its own, twenty-five boxes down one page. */}
+            <ol className="divide-y divide-line overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface print-unframed">
               {runsOf(group.steps).map((run) => (
                 <li key={run[0].id}>
                   {/* One instruction, then the things to do it to. Three keys
@@ -217,21 +215,23 @@ export function RunbookView() {
                       paragraph, and ten keys produce ten, which is how a reader
                       learns that the paragraphs are worth skipping. */}
                   {run.length > 1 ? (
-                    <p className="mb-2 max-w-[62ch] text-[0.8125rem] leading-relaxed text-muted print-block">
+                    // Not print-block: that rule zeroes padding on paper, and
+                    // flush against the list's clipped edge the first letter
+                    // was cut off. On paper it lines up with the step titles.
+                    <p className="max-w-[62ch] break-inside-avoid break-after-avoid px-4 pb-1 pl-11 pt-3.5 text-[0.8125rem] leading-relaxed text-muted print:pl-[1.625rem] print:pr-0">
                       {run[0].detail}
                     </p>
                   ) : null}
-                  <ol className="space-y-2">
+                  <ol className="divide-y divide-line">
                     {run.map((step) => (
                       <li key={step.id} id={stepAnchor(step)} className="scroll-mt-52">
                         <div
                           className={cn(
-                            'card flex gap-3 p-3.5 print-block',
-                            step.gate && 'border-accent/40',
+                            'flex gap-3 px-4 py-3.5 print-block',
                             // Marked done by colour and a quieter title, not by
-                            // fading the whole card: faded, the gate label fell
+                            // fading the whole row: faded, the gate label fell
                             // under 4.5:1.
-                            done(step) && 'border-ok/30 bg-ok/[0.03]'
+                            done(step) && 'bg-ok/[0.04]'
                           )}
                         >
                           <button
@@ -262,10 +262,13 @@ export function RunbookView() {
                             >
                               {step.title}
                               {step.gate ? (
-                                <span className="chip border-accent/50 text-accent">gate</span>
+                                <span className="inline-flex items-center gap-1 text-xs font-medium text-accent">
+                                  <ShieldCheck className="size-3" aria-hidden />
+                                  gate
+                                </span>
                               ) : null}
                               {done(step) ? (
-                                <span className="mono text-xs font-normal text-faint">
+                                <span className="text-xs font-normal tabular-nums text-muted">
                                   {plan.progress[step.id] ?? 'recorded as a check'}
                                 </span>
                               ) : null}
@@ -307,7 +310,7 @@ function PendingChanges({
   const open = changes.filter((entry) => entry.doneAt === null)
   const done = changes.filter((entry) => entry.doneAt !== null)
   return (
-    <Panel className="mb-6 border-medium/40 p-4 print-block">
+    <section className="mb-8 rounded-[var(--radius-card)] bg-medium/[0.09] p-5 print-block sm:p-6">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <h2 className="display text-[1.2rem] leading-tight">
           Changes to make{' '}
@@ -337,11 +340,11 @@ function PendingChanges({
               {entry.doneAt ? (
                 <CheckCircle2 className="mt-0.5 size-4 flex-none text-ok" aria-hidden />
               ) : (
-                <Circle className="mt-0.5 size-4 flex-none text-faint" aria-hidden />
+                <Circle className="mt-0.5 size-4 flex-none text-muted" aria-hidden />
               )}
-              <span className={cn(entry.doneAt ? 'text-faint line-through' : 'text-body')}>
+              <span className={cn(entry.doneAt ? 'text-muted line-through' : 'text-body')}>
                 {entry.text}
-                <span className="ml-1.5 text-xs text-faint no-underline">
+                <span className="ml-1.5 text-xs text-muted no-underline">
                   {entry.doneAt ? `done ${entry.doneAt}` : `added ${entry.addedAt}`}
                 </span>
               </span>
@@ -349,6 +352,6 @@ function PendingChanges({
           </li>
         ))}
       </ul>
-    </Panel>
+    </section>
   )
 }

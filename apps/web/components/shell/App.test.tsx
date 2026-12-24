@@ -1591,7 +1591,7 @@ describe('describing a plan', () => {
     // The step says where it is, why it is being asked, and where it goes next.
     expect(await screen.findByText(/step 2 of 7/i)).toBeInTheDocument()
     const header = screen.getByRole('heading', { name: /^places$/i }).closest('header')!
-    await user.click(within(header).getByRole('button', { name: /^why$/i }))
+    await user.click(within(header).getByRole('button', { name: /^more$/i }))
     expect(screen.getByText(/two sites in one flood plain are one site/i)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /^next/i }))
     expect(await screen.findByRole('heading', { name: /^people$/i })).toBeInTheDocument()

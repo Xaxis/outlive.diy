@@ -10,7 +10,7 @@ import {
   type VendorData,
 } from '@outlive/core'
 import { Button } from '@/components/ui/Button.tsx'
-import { MEASURE, Callout, Panel, SectionHeading, ViewHeader } from '@/components/ui/Surface.tsx'
+import { MEASURE, Callout, Section, SectionHeading, ViewHeader } from '@/components/ui/Surface.tsx'
 import { Segmented } from '@/components/ui/Field.tsx'
 import { Dialog } from '@/components/ui/Dialog.tsx'
 import { OpenFileButton } from '@/components/file/OpenFileButton.tsx'
@@ -60,10 +60,10 @@ export function FileView() {
         question="Where this lives, what leaves this browser, and how to erase it."
       />
 
-      <div className="space-y-5">
+      <div className="space-y-10">
         {/* The buttons people come here for first, the account of what
             leaves the browser second. */}
-        <Panel className="p-4">
+        <Section>
           <SectionHeading
             title="Where this plan is kept"
             hint="Change this if you are on a machine you do not fully trust."
@@ -97,9 +97,9 @@ export function FileView() {
               New plan
             </Button>
           </div>
-        </Panel>
+        </Section>
 
-        <Panel className="p-4">
+        <Section>
           <SectionHeading
             title="What leaves this browser"
             hint={`The short answer is that your plan does not, unless you ask Claude with your own key or keep it in your account.${operator ? '' : ' Visits are counted anonymously.'} Here is what each means specifically.`}
@@ -165,11 +165,11 @@ export function FileView() {
               That is the check worth doing, and it takes ten seconds.
             </li>
           </ul>
-        </Panel>
+        </Section>
 
         <ClaudeSettings />
 
-        <Panel className="p-4">
+        <Section>
           <SectionHeading title="Plans open now" />
           <ul className="divide-y divide-line">
             {plans.map((plan) => (
@@ -181,9 +181,11 @@ export function FileView() {
                 >
                   <span className="block text-sm font-medium text-strong">
                     {plan.name}
-                    {plan.id === activeId ? <span className="chip ml-2">open</span> : null}
+                    {plan.id === activeId ? (
+                      <span className="ml-2 text-xs font-normal text-accent">open</span>
+                    ) : null}
                   </span>
-                  <span className="mono block text-xs text-faint">
+                  <span className="block text-xs text-faint">
                     {plan.kind} · changed {plan.updatedAt} · {plan.keys.length} keys,{' '}
                     {plan.wallets.length} wallets
                   </span>
@@ -199,9 +201,9 @@ export function FileView() {
               </li>
             ))}
           </ul>
-        </Panel>
+        </Section>
 
-        <Panel className="p-4">
+        <Section>
           <SectionHeading
             title="Optional vendor data"
             hint="Device facts rot, so they are not in the engine."
@@ -296,9 +298,9 @@ export function FileView() {
               </Button>
             </div>
           )}
-        </Panel>
+        </Section>
 
-        <Panel className="p-4">
+        <Section>
           <SectionHeading
             title="Everything stored by this site"
             hint="Read from your browser just now, not from a list this app keeps."
@@ -326,7 +328,7 @@ export function FileView() {
               Erase everything
             </Button>
           </div>
-        </Panel>
+        </Section>
 
         <Callout>
           This program models structure. It does not know your real threat, cannot verify anything

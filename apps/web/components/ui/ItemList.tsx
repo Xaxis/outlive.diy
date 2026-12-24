@@ -112,7 +112,17 @@ export function ItemList({
   }
 
   return (
-    <ul className={cn('space-y-2', className)}>
+    // One frame with hairlines between the rows. Each row used to be a card
+    // of its own, so fourteen recovery routes were fourteen boxes.
+    <ul
+      className={cn(
+        'divide-y divide-line overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface',
+        // On paper a frame that runs over a page break has its top on one
+        // page and its bottom on the next; the hairlines between rows stay.
+        printOpen && 'print-unframed',
+        className
+      )}
+    >
       {items.map((item) => {
         const expanded = open.has(item.id)
         return (
@@ -123,14 +133,14 @@ export function ItemList({
             // this the header lands at the foot of one page and the body, which
             // avoids breaking on its own, jumps to the next and leaves the rest
             // of the first inside an empty box.
-            className={cn('card scroll-mt-20 overflow-hidden', printOpen && 'print-block')}
+            className={cn('scroll-mt-20', printOpen && 'print-block')}
           >
-            <div className="flex items-center gap-1 pr-1.5">
+            <div className="flex items-center gap-1 pr-2.5">
               <button
                 type="button"
                 onClick={() => toggle(item.id)}
                 aria-expanded={expanded}
-                className="flex min-w-0 flex-1 items-center gap-2 py-2.5 pl-2.5 pr-1 text-left"
+                className="flex min-w-0 flex-1 items-center gap-2.5 py-3 pl-3.5 pr-1 text-left transition-colors hover:bg-[rgb(var(--tint)/0.03)]"
               >
                 <ChevronRight
                   className={cn(
@@ -140,7 +150,7 @@ export function ItemList({
                   aria-hidden
                 />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[0.8125rem] font-medium text-strong">
+                  <span className="block text-[0.875rem] font-medium text-strong sm:truncate">
                     {item.title}
                   </span>
                   {/* Prose rather than code, and two lines on a phone rather
@@ -169,7 +179,7 @@ export function ItemList({
                 that `print:block` has something to override. */}
             <div
               className={cn(
-                'space-y-3 border-t border-line px-2.5 pb-3 pt-3',
+                'space-y-3 pb-4 pl-[2.375rem] pr-4 pt-0.5',
                 !expanded && (printOpen ? 'hidden print:block' : 'hidden')
               )}
             >

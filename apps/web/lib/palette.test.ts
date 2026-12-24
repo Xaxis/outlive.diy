@@ -120,6 +120,23 @@ describe('the palette', () => {
         }
       })
 
+      it('each severity reads as text on the page and on a surface', () => {
+        // The counts on the overview and the findings page are set in the
+        // severity's own colour straight on the page, not on a tint, and the
+        // level beside each finding is the same colour on a surface. The
+        // sunken ground is not in the list: nothing coloured by severity is
+        // placed on it, and the note colour misses 4.5:1 there.
+        for (const severity of ['critical', 'high', 'medium', 'low', 'info', 'ok']) {
+          for (const ground of ['--c-canvas', '--c-surface']) {
+            const ratio = contrast(tokens[`--c-${severity}`], tokens[ground])
+            expect(
+              ratio,
+              `${severity} on ${ground} is ${ratio.toFixed(2)}:1`
+            ).toBeGreaterThanOrEqual(4.5)
+          }
+        }
+      })
+
       it('a primary button reads against its own fill', () => {
         const ratio = contrast(tokens['--c-accent'], tokens['--c-accent-ink'])
         expect(ratio, `${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5)

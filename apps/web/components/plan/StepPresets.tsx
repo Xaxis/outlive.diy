@@ -1,6 +1,5 @@
 'use client'
 
-import { Sparkles } from 'lucide-react'
 import { presetsFor, type Plan, type PresetStep } from '@outlive/core'
 import { entitiesOf, useStore, type EntityKind } from '@/lib/store.ts'
 import { cn } from '@/lib/cn.ts'
@@ -37,10 +36,7 @@ export function StepPresets({ plan, step }: { plan: Plan; step: PresetStep }) {
       role="group"
       aria-label="Start from"
     >
-      <span className="mr-1 flex items-center gap-1 text-xs text-faint">
-        <Sparkles className="size-3.5 text-accent" aria-hidden />
-        Start from
-      </span>
+      <span className="mr-1 text-xs text-muted">Start from</span>
       {presets.map((preset) => {
         const blocked = preset.blocked(plan)
         return (

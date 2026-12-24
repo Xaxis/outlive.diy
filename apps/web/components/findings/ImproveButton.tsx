@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { LoaderCircle, Wand2 } from 'lucide-react'
+import { LoaderCircle } from 'lucide-react'
 import { compareReports, describeActions, improve, newId, type Plan } from '@outlive/core'
 import { reportFor } from '@/lib/analysis.ts'
 import { Button } from '@/components/ui/Button.tsx'
@@ -47,13 +47,7 @@ export function ImproveButton({
     <Button
       variant="primary"
       disabled={busy}
-      icon={
-        busy ? (
-          <LoaderCircle className="size-3.5 animate-spin" aria-hidden />
-        ) : (
-          <Wand2 className="size-3.5" aria-hidden />
-        )
-      }
+      icon={busy ? <LoaderCircle className="size-3.5 animate-spin" aria-hidden /> : undefined}
       onClick={() => {
         setBusy(true)
         // After a paint, so the button says it is working before the search

@@ -1,6 +1,5 @@
 'use client'
 
-import { X } from 'lucide-react'
 import { Button } from '@/components/ui/Button.tsx'
 import { useStore } from '@/lib/store.ts'
 import { href } from '@/lib/router.ts'
@@ -28,8 +27,8 @@ export function ScopeNotice() {
         </a>
         .
       </p>
-      <Button variant="ghost" size="sm" aria-label="Understood" onClick={acknowledge}>
-        <X className="size-3.5" aria-hidden />
+      <Button variant="ghost" size="sm" onClick={acknowledge}>
+        Understood
       </Button>
     </div>
   )

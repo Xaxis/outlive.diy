@@ -4,6 +4,9 @@ import { useState, type ReactNode } from 'react'
 import { Info as InfoIcon } from 'lucide-react'
 import { cn } from '@/lib/cn.ts'
 
+/** Below this many characters a text is shown whole rather than split. */
+const SHORT = 120
+
 /**
  * The first sentence of a piece of copy, and whatever is left over.
  *
@@ -12,32 +15,63 @@ import { cn } from '@/lib/cn.ts'
  * screen. So the first sentence stays and the rest is one click away.
  */
 export function splitSentence(text: string): [string, string] {
+  // A short text is read whole. Splitting "No score. The worst, first." left
+  // two words and a "More" that opened three.
+  if (text.trim().length <= SHORT) return [text.trim(), '']
   const match = /^(.+?[.?!])\s+(.+)$/s.exec(text.trim())
   return match ? [match[1], match[2]] : [text, '']
 }
 
-/** A small "why" that opens in place. Text on demand, not on the page. */
-export function Info({ children, label = 'Why' }: { children: ReactNode; label?: string }) {
+/**
+ * A small "why" that opens in place. Text on demand, not on the page.
+ *
+ * Beside a heading or a lede it is the word "More", set like the sentence it
+ * finishes. A circled i after every heading on a page was the commonest tell
+ * that nobody had decided what a reader needs to see; beside a form field,
+ * where the label is short and the reason is long, the icon still earns its
+ * place.
+ */
+export function Info({
+  children,
+  label = 'Why',
+  variant = 'icon',
+}: {
+  children: ReactNode
+  label?: string
+  variant?: 'icon' | 'text'
+}) {
   const [open, setOpen] = useState(false)
   return (
     <span className="no-print">
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-label={label}
-        title={label}
-        onClick={() => setOpen((value) => !value)}
-        className={cn(
-          'ml-1.5 inline-flex size-4 translate-y-[-1px] items-center justify-center rounded-full align-middle transition-colors',
-          open ? 'text-accent' : 'text-faint hover:text-muted'
-        )}
-      >
-        <InfoIcon className="size-3.5" aria-hidden />
-      </button>
+      {variant === 'text' ? (
+        <button
+          type="button"
+          aria-expanded={open}
+          title={label}
+          onClick={() => setOpen((value) => !value)}
+          className="ml-1.5 text-faint underline decoration-dotted decoration-1 underline-offset-[3px] transition-colors hover:text-muted"
+        >
+          {open ? 'Less' : 'More'}
+        </button>
+      ) : (
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-label={label}
+          title={label}
+          onClick={() => setOpen((value) => !value)}
+          className={cn(
+            'ml-1.5 inline-flex size-4 translate-y-[-1px] items-center justify-center rounded-full align-middle transition-colors',
+            open ? 'text-accent' : 'text-faint hover:text-muted'
+          )}
+        >
+          <InfoIcon className="size-3.5" aria-hidden />
+        </button>
+      )}
       {open ? (
         <span
           role="note"
-          className="mt-1.5 block max-w-2xl rounded-[var(--radius-control)] border border-line bg-sunken px-3 py-2 text-xs font-normal leading-relaxed text-muted"
+          className="mt-1.5 block max-w-2xl text-[0.8125rem] font-normal leading-relaxed text-muted"
         >
           {children}
         </span>
@@ -69,6 +103,30 @@ export const MEASURE = {
 
 export function Panel({ children, className }: { children: ReactNode; className?: string }) {
   return <section className={cn('panel', className)}>{children}</section>
+}
+
+/**
+ * A part of a page, set off by a rule above it rather than a box around it.
+ *
+ * Every part of every view used to be a bordered panel, so a page read as a
+ * stack of equal boxes and nothing on it looked more important than anything
+ * else. A panel is for a piece of work you act inside (a form, a drawing); a
+ * section is for something you read.
+ */
+export function Section({
+  children,
+  className,
+  label,
+}: {
+  children: ReactNode
+  className?: string
+  label?: string
+}) {
+  return (
+    <section aria-label={label} className={cn('border-t border-line pt-5', className)}>
+      {children}
+    </section>
+  )
 }
 
 export function Card({
@@ -146,11 +204,17 @@ function Lede({ text }: { text: string }) {
   return (
     <div className="no-print mt-2.5 max-w-2xl text-[0.9375rem] leading-relaxed text-muted">
       {first}
-      {rest ? <Info>{rest}</Info> : null}
+      {rest ? <Info variant="text">{rest}</Info> : null}
     </div>
   )
 }
 
+/**
+ * A section's name and, under it, the one sentence that says why it is there.
+ * The sentence used to hide behind an icon; read in place it is what tells a
+ * reader which part of the page to look at, so the first sentence is shown
+ * and only the rest waits for a click.
+ */
 export function SectionHeading({
   title,
   hint,
@@ -160,13 +224,21 @@ export function SectionHeading({
   hint?: string
   actions?: ReactNode
 }) {
+  const [first, rest] = hint ? splitSentence(hint) : ['', '']
   return (
-    <div className="mb-4 flex flex-wrap items-baseline justify-between gap-3">
-      <div>
-        <h2 className="display text-[1.3rem] leading-tight">
-          {title}
-          {hint ? <Info label={`About ${title.toLowerCase()}`}>{hint}</Info> : null}
-        </h2>
+    <div className="mb-4 flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+      <div className="min-w-0">
+        <h2 className="display text-[1.3rem] leading-tight">{title}</h2>
+        {first ? (
+          <p className="mt-1 max-w-2xl text-[0.8125rem] leading-relaxed text-muted">
+            {first}
+            {rest ? (
+              <Info variant="text" label={`About ${title.toLowerCase()}`}>
+                {rest}
+              </Info>
+            ) : null}
+          </p>
+        ) : null}
       </div>
       {actions ? <div className="flex items-center gap-2 no-print">{actions}</div> : null}
     </div>

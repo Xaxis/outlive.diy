@@ -6,8 +6,8 @@ The build runbook, recovery routes and successor letter, on screen and on paper.
 
 ## Sub-features
 
-- runbook: phases with gates, a sticky phase rail naming the next step, "Mark phase done".
-- recovery: a chart of every route against the stated tolerance, bars against a line at the stated tolerance; click a bar to open the route; step rail; "Draw this world on the map"; "Walk me through it" asks Claude.
+- runbook: a one-line count of steps and gates, "The gates" as a tinted block whose rows jump to their steps, a sticky phase rail naming the next step, each phase one divided list with gates marked "gate", "Mark phase done".
+- recovery: a chart of every route against the stated tolerance, bars against a line at the stated tolerance; click a bar to open the route; step rail; "Draw this world in What if"; "Walk me through it" asks Claude.
 - letter: one per successor, containing nothing worth stealing.
 - print: every one prints whole, with interactive panels hidden.
 

@@ -42,8 +42,10 @@ export function SeverityBar({
       </p>
     )
   }
+  // A line of counts, set as text. These were five tinted pills, which is the
+  // look of a generated dashboard and made a count read like a tag.
   return (
-    <div className="flex flex-wrap gap-1.5">
+    <div className="-mx-2 flex flex-wrap items-center gap-x-1 gap-y-1 text-sm">
       {order.map((severity) => {
         const count = counts[severity]
         if (count === 0) return null
@@ -51,9 +53,7 @@ export function SeverityBar({
         const body = (
           <>
             <span className="sev-dot" aria-hidden />
-            <span className="sev-text font-semibold">{count}</span>
-            {/* Body rather than muted: this sits on a tinted ground, where the
-                dimmer step no longer clears 4.5:1. */}
+            <span className="sev-text font-semibold tabular-nums">{count}</span>
             <span className="text-body">{SEVERITY_LABEL[severity].toLowerCase()}</span>
           </>
         )
@@ -63,7 +63,11 @@ export function SeverityBar({
         // unavailable, which is a different and wrong claim.
         if (!onSelect) {
           return (
-            <span key={severity} data-sev={severity} className="chip sev-tint">
+            <span
+              key={severity}
+              data-sev={severity}
+              className="inline-flex items-center gap-1.5 px-2 py-1"
+            >
               {body}
             </span>
           )
@@ -79,8 +83,10 @@ export function SeverityBar({
             // showed which one was on by making the rest unreadable, and the
             // line under the row says a filter is on in words anyway.
             className={cn(
-              'chip sev-tint cursor-pointer transition-shadow',
-              active && 'ring-1 ring-accent'
+              'inline-flex cursor-pointer items-center gap-1.5 rounded-[var(--radius-control)] px-2 py-1 transition-colors',
+              active
+                ? 'bg-surface shadow-[inset_0_0_0_1px_var(--c-line-strong)]'
+                : 'hover:bg-[rgb(var(--tint)/0.05)]'
             )}
           >
             {body}

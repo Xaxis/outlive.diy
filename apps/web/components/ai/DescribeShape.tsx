@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { LoaderCircle, Sparkles } from 'lucide-react'
+import { LoaderCircle } from 'lucide-react'
 import type { Shape } from '@outlive/core'
 import { SHAPE_SCHEMA, toShape } from '@outlive/core'
 import { Button } from '@/components/ui/Button.tsx'
@@ -103,13 +103,7 @@ export function DescribeShape({
           type="submit"
           variant="primary"
           disabled={busy || !text.trim()}
-          icon={
-            busy ? (
-              <LoaderCircle className="size-3.5 animate-spin" aria-hidden />
-            ) : (
-              <Sparkles className="size-3.5" aria-hidden />
-            )
-          }
+          icon={busy ? <LoaderCircle className="size-3.5 animate-spin" aria-hidden /> : undefined}
         >
           {busy ? 'Reading…' : 'Fill it in'}
         </Button>

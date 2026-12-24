@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { ArrowUpRight, MapPin, Printer, TriangleAlert } from 'lucide-react'
+import { ArrowUpRight, Check, MapPin, Printer, TriangleAlert, X } from 'lucide-react'
 import { describeDuration, indexPlan, type RecoveryRoute } from '@outlive/core'
 import { Button } from '@/components/ui/Button.tsx'
 import { PrintHeader } from '@/components/shell/PrintHeader.tsx'
@@ -120,10 +120,15 @@ export function RecoveryView() {
             badge: (
               <span
                 className={cn(
-                  'chip',
-                  route.possible ? 'border-ok/50 text-ok' : 'border-critical/50 text-critical'
+                  'inline-flex items-center gap-1 text-xs font-medium',
+                  route.possible ? 'text-ok' : 'text-critical'
                 )}
               >
+                {route.possible ? (
+                  <Check className="size-3.5" aria-hidden />
+                ) : (
+                  <X className="size-3.5" aria-hidden />
+                )}
                 {route.possible ? 'recoverable' : 'no route'}
               </span>
             ),
@@ -157,13 +162,13 @@ function Route({
     <div>
       <p className="text-[0.8125rem] leading-relaxed text-muted">{route.situation}</p>
 
-      <div className="mt-3 flex gap-2.5 rounded-[var(--radius-control)] border border-line bg-sunken p-3">
+      <div className="mt-3 flex gap-2.5 rounded-[var(--radius-control)] bg-medium/[0.09] px-3.5 py-3">
         <TriangleAlert className="mt-0.5 size-3.5 flex-none text-medium" aria-hidden />
         <p className="text-[0.8125rem] leading-relaxed text-body">{route.firstMove}</p>
       </div>
 
       {route.timing ? (
-        <div className="mt-3 rounded-[var(--radius-control)] border border-line p-3">
+        <div className="mt-4">
           <p className="eyebrow mb-1.5">How long this takes</p>
           <Timeline timing={route.timing} />
         </div>
@@ -216,7 +221,7 @@ function Route({
                 <p className="text-[0.875rem] font-medium text-strong">{step.title}</p>
                 <p className="mt-0.5 text-[0.8125rem] leading-relaxed text-muted">{step.detail}</p>
                 {step.locationId ? (
-                  <p className="mt-1.5 inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5 text-xs text-muted">
+                  <p className="mt-1 inline-flex items-center gap-1 text-xs text-muted">
                     <MapPin className="size-3 text-accent" aria-hidden />
                     {labelFor(step.locationId)}
                   </p>
@@ -236,10 +241,10 @@ function Route({
       <p className="mt-3 no-print">
         <a
           href={href('map', route.scenarioId)}
-          className="chip no-underline hover:border-line-strong"
+          className="inline-flex items-center gap-1 text-[0.8125rem] font-medium text-accent no-underline hover:underline"
         >
-          Draw this world on the map
-          <ArrowUpRight className="size-3" aria-hidden />
+          Draw this world in What if
+          <ArrowUpRight className="size-3.5" aria-hidden />
         </a>
       </p>
 

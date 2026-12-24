@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import { LoaderCircle, Sparkles, Square } from 'lucide-react'
+import { LoaderCircle, Square } from 'lucide-react'
 import type { Plan } from '@outlive/core'
 import { reportFor } from '@/lib/analysis.ts'
 import { Button } from '@/components/ui/Button.tsx'
@@ -93,11 +93,7 @@ export function AskClaude({
             disabled={asking}
             onClick={() => void ask(question)}
             icon={
-              asking ? (
-                <LoaderCircle className="size-3.5 animate-spin" aria-hidden />
-              ) : (
-                <Sparkles className="size-3.5 text-accent" aria-hidden />
-              )
+              asking ? <LoaderCircle className="size-3.5 animate-spin" aria-hidden /> : undefined
             }
           >
             {label}
@@ -109,9 +105,8 @@ export function AskClaude({
             type="button"
             disabled={asking}
             onClick={() => void ask(suggestion)}
-            className="chip gap-1 hover:border-accent hover:text-strong disabled:opacity-50"
+            className="rounded-[var(--radius-control)] border border-line bg-surface px-2.5 py-1 text-[0.8125rem] text-body transition-colors hover:border-line-strong hover:text-strong disabled:opacity-50"
           >
-            <Sparkles className="size-3 text-accent" aria-hidden />
             {suggestion}
           </button>
         ))}

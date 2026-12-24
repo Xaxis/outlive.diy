@@ -86,8 +86,14 @@ export function DesignView() {
       {/* One line that scrolls on a phone, rather than three rows with a
           connector dangling from the end of each. Adding lives under the list
           it adds to, once, rather than here as well. */}
-      <nav aria-label="Steps" className="-mx-4 mb-6 overflow-x-auto px-4 no-print sm:mx-0 sm:px-0">
-        <ol className="flex w-max items-center gap-1 sm:w-auto sm:flex-wrap">
+      {/* A row of tabs on a rule, the current one underlined. They were seven
+          pills joined by little dashes, which read as a progress widget
+          rather than as the seven parts of one form. */}
+      <nav
+        aria-label="Steps"
+        className="-mx-4 mb-6 overflow-x-auto border-b border-line px-4 no-print sm:mx-0 sm:px-0"
+      >
+        <ol className="flex w-max items-end gap-1 sm:w-auto sm:flex-wrap">
           {SECTIONS.map((entry, position) => {
             const done = entry.done(plan)
             const current = position === index
@@ -105,12 +111,12 @@ export function DesignView() {
                   aria-current={current ? 'step' : undefined}
                   title={entry.optional ? 'Optional' : undefined}
                   className={cn(
-                    'flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors',
+                    '-mb-px flex items-center gap-1.5 border-b-2 px-2.5 pb-2.5 pt-1.5 text-[0.8125rem] transition-colors',
                     current
-                      ? 'border-accent bg-accent/10 font-medium text-strong'
+                      ? 'border-accent font-medium text-strong'
                       : done
-                        ? 'border-line-strong text-muted hover:text-strong'
-                        : 'border-line text-faint hover:text-muted'
+                        ? 'border-transparent text-muted hover:text-strong'
+                        : 'border-transparent text-faint hover:text-muted'
                   )}
                 >
                   {/* Answered or not, rather than a position. The order is the
@@ -126,16 +132,9 @@ export function DesignView() {
                   {count > 0 ? (
                     // The faint step of the ramp does not clear 4.5:1 against
                     // the tint a current step sits on.
-                    <span
-                      className={cn('text-xs tabular-nums', current ? 'text-muted' : 'text-faint')}
-                    >
-                      {count}
-                    </span>
+                    <span className="text-xs tabular-nums text-faint">{count}</span>
                   ) : null}
                 </button>
-                {position < SECTIONS.length - 1 ? (
-                  <span className="mx-0.5 h-px w-3 bg-line" aria-hidden />
-                ) : null}
               </li>
             )
           })}

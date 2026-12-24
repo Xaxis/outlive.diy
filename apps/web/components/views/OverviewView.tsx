@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo } from 'react'
-import { ArrowUpRight, Circle, Compass, TriangleAlert } from 'lucide-react'
+import { ArrowRight, Circle, Compass, TriangleAlert } from 'lucide-react'
 import {
   baseWorld,
   buildGraph,
@@ -13,7 +13,14 @@ import {
   today,
   verdictFor,
 } from '@outlive/core'
-import { MEASURE, Card, Panel, SectionHeading, ViewHeader } from '@/components/ui/Surface.tsx'
+import {
+  MEASURE,
+  Card,
+  Panel,
+  Section,
+  SectionHeading,
+  ViewHeader,
+} from '@/components/ui/Surface.tsx'
 import { DiagramOmissions, PlanDiagram } from '@/components/graph/PlanDiagram.tsx'
 import { WalletStanding } from '@/components/graph/WalletStanding.tsx'
 import { WhatBreaks } from '@/components/graph/WhatBreaks.tsx'
@@ -104,7 +111,7 @@ export function OverviewView() {
   // phone, where the side column otherwise lands two screens down, and in the
   // side column on a wide screen.
   const checks = (className: string) => (
-    <Panel className={cn('p-4', className)}>
+    <Section className={className}>
       {/* A plan built a minute ago has checks nobody could have done
             yet. Calling them overdue, each with a warning, read as a
             telling-off; they are due, and the late ones say so. */}
@@ -119,9 +126,9 @@ export function OverviewView() {
             : 'Everything scheduled is current.'}
         </p>
       ) : (
-        <ul className="space-y-2">
+        <ul className="divide-y divide-line">
           {overdue.slice(0, 5).map((entry) => (
-            <li key={entry.verification.id} className="flex items-start gap-2.5">
+            <li key={entry.verification.id} className="flex items-start gap-2.5 py-2.5 first:pt-0">
               {entry.lastVerifiedAt === null ? (
                 <Circle className="mt-0.5 size-3.5 flex-none text-faint" aria-hidden />
               ) : (
@@ -143,6 +150,8 @@ export function OverviewView() {
                     whole of the chore. */}
               <Button
                 size="sm"
+                variant="ghost"
+                className="-my-1 text-accent"
                 aria-label={`${VERIFICATION_KIND[entry.verification.kind]}: done today`}
                 onClick={() =>
                   edit((draft) => {
@@ -171,7 +180,7 @@ export function OverviewView() {
       {overdue.length > 0 ? (
         // The sitting, rather than a row of buttons: one check at a time with
         // how to do it.
-        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
           <Button
             variant="primary"
             size="sm"
@@ -185,7 +194,7 @@ export function OverviewView() {
           ) : null}
         </div>
       ) : null}
-    </Panel>
+    </Section>
   )
 
   const verdicts = new Map(
@@ -242,21 +251,24 @@ export function OverviewView() {
             <p className="text-xs text-faint">
               Drag to turn it. Anything you press opens What if, where you can take it away.
             </p>
-            <a href={href('map')} className="chip no-underline hover:border-line-strong">
-              What if
-              <ArrowUpRight className="size-3" aria-hidden />
+            <a
+              href={href('map')}
+              className="inline-flex items-center gap-1 text-[0.8125rem] font-medium text-accent no-underline hover:underline"
+            >
+              Open What if
+              <ArrowRight className="size-3.5" aria-hidden />
             </a>
           </div>
         </section>
       ) : null}
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,21rem)]">
-        <div className="space-y-4">
+      <div className="mt-10 grid gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
+        <div className="space-y-10">
           {/* The plan ran ahead of the world: say so above the next move,
               which would otherwise suggest a fourth change before the first
               three have been made. */}
           {pending > 0 ? (
-            <Panel className="border-medium/40 p-4">
+            <div className="rounded-[var(--radius-card)] bg-medium/[0.1] px-5 py-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm text-body">
                   <span className="font-medium text-strong">
@@ -268,29 +280,32 @@ export function OverviewView() {
                   See the list
                 </Button>
               </div>
-            </Panel>
+            </div>
           ) : null}
 
           {report.findings.length > 0 ? (
-            <Panel className="border-transparent bg-accent/[0.07] p-5 shadow-none">
+            <section className="rounded-[var(--radius-card)] bg-accent/[0.07] p-6">
               <SectionHeading
                 title="Your next move"
                 hint="Every change this program knows how to make, tried against the whole analysis. This is the one that closes the most without opening anything critical."
               />
               <NextMove plan={plan} />
-            </Panel>
+            </section>
           ) : null}
 
           {checks(overdue.length > 0 ? 'lg:hidden' : 'hidden')}
 
-          <Panel className="p-4">
+          <Section>
             <SectionHeading
               title="What to deal with first"
               hint="No score. The worst, first."
               actions={
-                <a href={href('findings')} className="chip no-underline hover:border-line-strong">
-                  all {report.findings.length}
-                  <ArrowUpRight className="size-3" aria-hidden />
+                <a
+                  href={href('findings')}
+                  className="inline-flex items-center gap-1 text-[0.8125rem] font-medium text-accent no-underline hover:underline"
+                >
+                  All {report.findings.length}
+                  <ArrowRight className="size-3.5" aria-hidden />
                 </a>
               }
             />
@@ -300,7 +315,7 @@ export function OverviewView() {
                 Nothing found. Read the staleness section before believing it.
               </p>
             ) : (
-              <ul className="mt-3 space-y-2">
+              <ul className="mt-3 space-y-2.5">
                 {top.map((finding) => (
                   <li key={finding.id}>
                     <button
@@ -309,7 +324,7 @@ export function OverviewView() {
                       className="flex w-full items-start gap-2.5 text-left"
                     >
                       <SeverityDot severity={finding.severity} className="mt-[0.45rem]" />
-                      <span className="min-w-0 text-sm leading-snug text-body hover:text-strong">
+                      <span className="min-w-0 text-[0.9375rem] leading-snug text-body hover:text-strong">
                         {finding.title}
                       </span>
                     </button>
@@ -317,10 +332,10 @@ export function OverviewView() {
                 ))}
               </ul>
             )}
-          </Panel>
+          </Section>
 
           {plan.wallets.length > 0 && results.length > 0 ? (
-            <Panel className="p-4">
+            <Section>
               <SectionHeading
                 title="What breaks it"
                 hint="The situations that cost a wallet, worst first. Each one opens in What if."
@@ -330,10 +345,10 @@ export function OverviewView() {
                 wallets={plan.wallets}
                 onPick={(id) => navigate({ view: 'map', section: id })}
               />
-            </Panel>
+            </Section>
           ) : null}
 
-          <Panel className="p-4">
+          <Section>
             <SectionHeading
               title="Where each wallet stands today"
               hint="With nothing wrong, everything in reach, and how long getting there would take."
@@ -353,9 +368,9 @@ export function OverviewView() {
                 onSelect={() => navigate({ view: 'map', section: null })}
               />
             )}
-          </Panel>
+          </Section>
 
-          <Panel className="p-4">
+          <Section>
             <SectionHeading
               title="Ask Claude"
               hint="Optional, with your own Anthropic key. Sends the plan's structure and findings, with notes removed, straight to Anthropic. Nothing is sent until you ask."
@@ -369,15 +384,15 @@ export function OverviewView() {
                 'Explain my plan to my successor in plain words',
               ]}
             />
-          </Panel>
+          </Section>
         </div>
 
-        <div className="space-y-4">
+        <div className="space-y-10">
           {checks(overdue.length > 0 ? 'hidden lg:block' : '')}
 
-          <Panel className="p-4">
+          <Section>
             <SectionHeading title="Documents" hint="Print them. They belong on paper." />
-            <ul className="space-y-1.5 text-sm">
+            <ul className="-mx-2 text-sm">
               {[
                 {
                   view: 'runbook' as const,
@@ -405,7 +420,7 @@ export function OverviewView() {
                 </li>
               ))}
             </ul>
-          </Panel>
+          </Section>
         </div>
       </div>
     </div>

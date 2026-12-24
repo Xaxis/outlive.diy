@@ -2,7 +2,7 @@
 
 import { netChange } from '@/lib/net.ts'
 import { useEffect, useState } from 'react'
-import { Check, LoaderCircle, Wand2 } from 'lucide-react'
+import { Check, LoaderCircle } from 'lucide-react'
 import { fixesFor, SEVERITY_ORDER, type Plan, type RankedFix } from '@outlive/core'
 import { Button } from '@/components/ui/Button.tsx'
 import { SeverityDot } from '@/components/ui/Severity.tsx'
@@ -54,8 +54,7 @@ export function FixList({
 
   return (
     <div className="no-print mt-3 rounded-[var(--radius-control)] border border-accent/30 bg-accent/[0.05] p-2.5">
-      <p className="mb-2 flex items-center gap-1.5 text-xs font-medium text-strong">
-        <Wand2 className="size-3.5 text-accent" aria-hidden />
+      <p className="mb-2 text-xs font-medium text-strong">
         {fixes.length === 1
           ? 'A fix, tried against the whole analysis'
           : 'Fixes, tried against the whole analysis'}
