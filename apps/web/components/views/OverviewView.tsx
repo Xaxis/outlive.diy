@@ -24,6 +24,7 @@ import {
 import { DiagramOmissions, PlanDiagram } from '@/components/graph/PlanDiagram.tsx'
 import { WalletStanding } from '@/components/graph/WalletStanding.tsx'
 import { WhatBreaks } from '@/components/graph/WhatBreaks.tsx'
+import { PlanAnswer } from '@/components/graph/PlanAnswer.tsx'
 import { PlanWorld } from '@/components/world/PlanWorld.tsx'
 import { ImproveButton } from '@/components/findings/ImproveButton.tsx'
 import { AskClaude } from '@/components/ai/AskClaude.tsx'
@@ -224,7 +225,16 @@ export function OverviewView() {
         }
       />
 
-      {/* The plan itself, first: what is where, what each wallet needs, and
+      {plan.wallets.length > 0 && results.length > 0 ? (
+        <PlanAnswer
+          wallets={plan.wallets}
+          today={verdicts}
+          results={results}
+          onOpen={(id) => navigate({ view: 'map', section: id })}
+        />
+      ) : null}
+
+      {/* The plan itself, under the answer: what is where, what each wallet needs, and
           whether each one opens today. Anything pressed in it opens the What
           if page, where taking things away is the point. */}
       {graph ? (

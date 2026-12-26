@@ -1895,6 +1895,34 @@ describe('what a page shows at rest', () => {
     expect(row).toHaveAttribute('aria-expanded', 'true')
   })
 
+  it("opens the overview on the answer, in the engine's words", async () => {
+    reset()
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
+
+    goto('#/overview')
+    const answer = await screen.findByRole('region', { name: 'Where it stands' })
+    // Every wallet as it stands, by the verdict table's word.
+    const wallets = within(answer).getByRole('list', { name: /each wallet as it stands/i })
+    expect(wallets).toHaveTextContent(/Vault\s*survives/)
+    expect(wallets).toHaveTextContent(/Daily\s*no spare/)
+    // The sentence is the first line of what breaks it, said whole.
+    const first = within(screen.getByRole('list', { name: /what breaks it/i })).getAllByRole(
+      'button'
+    )[0]!
+    expect(first).toHaveTextContent(/^You are compelled, for 8 hours of travel/)
+    expect(answer).toHaveTextContent(
+      'If you are compelled, for 8 hours of travel, they can spend Vault and Daily.'
+    )
+
+    await user.click(within(answer).getByRole('button', { name: /see it in what if/i }))
+    expect(window.location.hash).toMatch(/^#\/map\/./)
+    expect(
+      await screen.findByText(/You are compelled, for 8 hours of travel\. /)
+    ).toBeInTheDocument()
+  })
+
   it('opens the world a line of what breaks it names', async () => {
     reset()
     const user = userEvent.setup()
