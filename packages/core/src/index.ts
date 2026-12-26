@@ -17,6 +17,7 @@ export * from './model/shape-input.ts'
 export * from './model/presets.ts'
 
 export * from './guard/guard.ts'
+export { BIP39_ENGLISH } from './guard/bip39-english.ts'
 
 export * from './analysis/availability.ts'
 export * from './analysis/context.ts'

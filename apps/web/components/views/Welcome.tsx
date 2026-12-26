@@ -1,34 +1,25 @@
 'use client'
 
-import { useMemo, useState } from 'react'
-import { ArrowRight, FileUp, Lock, PenLine, ShieldCheck } from 'lucide-react'
+import { useMemo } from 'react'
+import { ArrowRight, Lock, ShieldCheck } from 'lucide-react'
 import {
   analyze,
-  baseWorld,
-  buildGraph,
   buildRunbook,
   checksDue,
   createContext,
-  enumerateScenarios,
-  evaluateWallet,
   EXAMPLES,
   exampleById,
   lettersFor,
   recoveryRoutes,
-  runScenario,
-  verdictFor,
 } from '@outlive/core'
 import { Wordmark } from '@/components/brand/Logo.tsx'
-import { VERDICT } from '@/lib/verdict.ts'
-import { cn } from '@/lib/cn.ts'
 import { Button } from '@/components/ui/Button.tsx'
-import { PlanDiagram } from '@/components/graph/PlanDiagram.tsx'
-import { PlanWorld } from '@/components/world/PlanWorld.tsx'
 import { useStore } from '@/lib/store.ts'
 import { href, navigateTo } from '@/lib/router.ts'
-import { OpenFileButton } from '@/components/file/OpenFileButton.tsx'
 import { OperatorNote } from '@/components/shell/OperatorNote.tsx'
 import { ProvenFix } from '@/components/landing/ProvenFix.tsx'
+import { Playground } from '@/components/landing/Playground.tsx'
+import { GuardDemo } from '@/components/landing/GuardDemo.tsx'
 import type { ProvenFixData } from '@/lib/proven-fix.ts'
 import { operator } from '@/lib/operator.ts'
 
@@ -37,13 +28,13 @@ import { operator } from '@/lib/operator.ts'
  *
  * Somebody deciding whether to describe their custody setup to a website needs
  * three things before anything else: what this does, what it refuses to hold,
- * and a way in. Those come first, beside the picture of a plan that can be
- * asked a question. Below them is only what the program produces, generated
+ * and a way in. The first screen is all three at once: a plan to shape and
+ * break, drawn as the real analysis (`landing/Playground.tsx`), then the guard
+ * as a field to try. Below them is only what the program produces, generated
  * here from a worked example by the same functions a plan of your own goes
  * through, so nothing on this page is a claim the program does not make.
  */
 export function Welcome({ proof = null }: { proof?: ProvenFixData | null } = {}) {
-  const startPlan = useStore((state) => state.startPlan)
   const plans = useStore((state) => state.plans)
   const activeId = useStore((state) => state.activeId)
   // Counted once per plan list, not per render of each card.
@@ -57,34 +48,8 @@ export function Welcome({ proof = null }: { proof?: ProvenFixData | null } = {})
   const setActive = useStore((state) => state.setActive)
   const openExample = useStore((state) => state.openExample)
 
-  // One worked example, drawn. A page about a tool whose main output is a
-  // picture should show the picture, and this is the only place on the site
-  // where there is no plan of the reader's own to draw instead.
-  //
-  // And a few things to take away from it. The caption used to say "take any
-  // of them away and the picture answers" beside a picture that could not be
-  // touched; now it can, which demonstrates what this is faster than any
-  // sentence about it. Each is a world the engine enumerates, not one made up
-  // for the landing page.
+  // The worked example the documents below are written from.
   const example = useMemo(() => exampleById('two-of-three'), [])
-  const worlds = useMemo(() => {
-    if (!example) return []
-    const ctx = createContext(example)
-    const all = enumerateScenarios(ctx)
-    // Every place, one device and one break-in: the three kinds of news the
-    // drawing can give, which are a place gone, a thing gone, and a room
-    // somebody else is standing in.
-    const picked = [
-      ...all.filter((scenario) => scenario.kind === 'location-lost'),
-      ...all.filter((scenario) => scenario.kind === 'device-lost').slice(0, 1),
-      ...all.filter((scenario) => scenario.kind === 'location-compromised').slice(0, 1),
-    ]
-    return picked.map((scenario) => runScenario(ctx, scenario))
-  }, [example])
-  const tried = useMemo(
-    () => (example ? enumerateScenarios(createContext(example)).length : 0),
-    [example]
-  )
   // What the program hands back, written from the same example: the first
   // steps of its runbook, its first recovery route and the start of its
   // letter. Real output in small type says more than a description of it.
@@ -116,76 +81,12 @@ export function Welcome({ proof = null }: { proof?: ProvenFixData | null } = {})
       ),
     []
   )
-  // Each wallet with nothing wrong, in the shape a situation's outcomes come in.
-  const today = useMemo(() => {
-    if (!example) return []
-    const world = baseWorld(example)
-    return example.wallets.map((wallet) => ({
-      walletId: wallet.id,
-      verdict: verdictFor('availability', evaluateWallet(example, wallet, world)),
-    }))
-  }, [example])
-  const [worldId, setWorldId] = useState<string | null>(null)
-  const current = worlds.find((result) => result.scenario.id === worldId) ?? null
-  const preview = useMemo(
-    () =>
-      example
-        ? buildGraph(example, current?.scenario.world ?? baseWorld(example), {
-            includePeople: true,
-          })
-        : null,
-    [example, current]
-  )
 
   return (
     <main id="main" className="overflow-x-clip">
-      <section className="mx-auto w-full max-w-[80rem] px-5 pb-16 pt-12 sm:px-8 lg:pb-20 lg:pt-16">
-        <h1 className="display max-w-[62rem] text-[2.5rem] leading-[1.03] sm:text-[3.5rem] lg:text-[4.25rem]">
-          Design a Bitcoin custody plan, then find out where it breaks.
-        </h1>
-
-        <div className="mt-8 grid gap-x-16 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]">
-          <div className="min-w-0">
-            <p className="max-w-xl text-[1.125rem] leading-relaxed text-muted">
-              Pick the shape of your setup. See what a fire, a burglary or your death does to it,
-              and fix what breaks in a click.
-            </p>
-
-            <div className="mt-7 flex flex-wrap items-center gap-3">
-              <Button
-                variant="primary"
-                className="min-h-11 px-5 text-[0.9375rem]"
-                onClick={() => {
-                  navigateTo('build')
-                }}
-                icon={<ArrowRight className="size-4" aria-hidden />}
-              >
-                Build a plan
-              </Button>
-              {/* The second way in, and it has to look like one: as a ghost
-                  button it read as a line of text beside two buttons. */}
-              <Button
-                className="min-h-11 px-4"
-                icon={<PenLine className="size-4" aria-hidden />}
-                onClick={() => {
-                  startPlan()
-                  navigateTo('design')
-                }}
-              >
-                Describe one by hand
-              </Button>
-              <OpenFileButton
-                className="min-h-11 px-4"
-                icon={<FileUp className="size-4" aria-hidden />}
-              >
-                Open a plan file
-              </OpenFileButton>
-            </div>
-          </div>
-
-          {/* The two promises, before anything is typed. They are the reason
-              to trust the page, and a reason nobody reads protects nobody. */}
-          <ul className="space-y-4 text-sm leading-relaxed text-muted lg:pt-1">
+      <Playground
+        promises={
+          <ul className="space-y-4 text-sm leading-relaxed text-muted">
             <li className="flex gap-3">
               <ShieldCheck className="mt-0.5 size-[1.125rem] flex-none text-accent" aria-hidden />
               <span>
@@ -205,192 +106,68 @@ export function Welcome({ proof = null }: { proof?: ProvenFixData | null } = {})
               </span>
             </li>
           </ul>
-        </div>
+        }
+      />
 
-        {plans.length > 0 ? (
-          <section className="mt-10 max-w-3xl">
-            <h2 className="text-sm font-semibold text-strong">Your plans</h2>
-            <ul className="mt-2 divide-y divide-line overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface">
-              {plans.map((entry) => (
-                <li
-                  key={entry.id}
-                  className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3"
-                >
-                  <span className="min-w-[12rem] flex-1">
-                    <span className="block truncate text-[0.9375rem] font-medium text-strong">
-                      {entry.name}
-                    </span>
-                    <span className="text-xs text-faint">
-                      {entry.kind === 'draft' ? 'Draft' : 'Current'} · changed {entry.updatedAt} ·{' '}
-                      {entry.keys.length} {entry.keys.length === 1 ? 'key' : 'keys'},{' '}
-                      {entry.locations.length} {entry.locations.length === 1 ? 'place' : 'places'}
-                      {/* What somebody back after months came to do, on
-                            the card they arrive at. */}
-                      {due(entry) > 0 ? (
-                        <span className="text-muted">
-                          {' '}
-                          · {due(entry)} {due(entry) === 1 ? 'check' : 'checks'} due
-                        </span>
-                      ) : null}
-                      {waiting(entry) > 0 ? (
-                        <span className="text-muted">
-                          {' '}
-                          · {waiting(entry)} {waiting(entry) === 1 ? 'change' : 'changes'} to make
-                        </span>
-                      ) : null}
-                    </span>
+      {plans.length > 0 ? (
+        <section className="mx-auto w-full max-w-[80rem] px-5 pt-12 sm:px-8">
+          <h2 className="text-sm font-semibold text-strong">Your plans</h2>
+          <ul className="mt-2 divide-y divide-line overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface">
+            {plans.map((entry) => (
+              <li key={entry.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
+                <span className="min-w-[12rem] flex-1">
+                  <span className="block truncate text-[0.9375rem] font-medium text-strong">
+                    {entry.name}
                   </span>
-                  {due(entry) + waiting(entry) > 0 ? (
-                    <Button
-                      size="sm"
-                      onClick={() => {
-                        setActive(entry.id)
-                        navigateTo('checkin')
-                      }}
-                    >
-                      Check in
-                    </Button>
-                  ) : null}
+                  <span className="text-xs text-faint">
+                    {entry.kind === 'draft' ? 'Draft' : 'Current'} · changed {entry.updatedAt} ·{' '}
+                    {entry.keys.length} {entry.keys.length === 1 ? 'key' : 'keys'},{' '}
+                    {entry.locations.length} {entry.locations.length === 1 ? 'place' : 'places'}
+                    {/* What somebody back after months came to do, on
+                            the card they arrive at. */}
+                    {due(entry) > 0 ? (
+                      <span className="text-muted">
+                        {' '}
+                        · {due(entry)} {due(entry) === 1 ? 'check' : 'checks'} due
+                      </span>
+                    ) : null}
+                    {waiting(entry) > 0 ? (
+                      <span className="text-muted">
+                        {' '}
+                        · {waiting(entry)} {waiting(entry) === 1 ? 'change' : 'changes'} to make
+                      </span>
+                    ) : null}
+                  </span>
+                </span>
+                {due(entry) + waiting(entry) > 0 ? (
                   <Button
                     size="sm"
-                    variant={entry.id === activeId ? 'primary' : 'default'}
-                    icon={<ArrowRight className="size-3.5" aria-hidden />}
                     onClick={() => {
                       setActive(entry.id)
-                      navigateTo('overview')
+                      navigateTo('checkin')
                     }}
                   >
-                    Continue
+                    Check in
                   </Button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : null}
-
-        {preview && example ? (
-          <figure className="mt-14 min-w-0">
-            {/* An instrument rather than a picture with buttons under it: the
-                situations down the side, each with what it does to every
-                wallet, and the answer over the drawing it changes. */}
-            <div className="panel overflow-clip lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
-              <div className="border-b border-line p-3 lg:border-b-0 lg:border-r">
-                <p className="px-2 pb-2 pt-1 text-[0.8125rem] font-medium text-strong">
-                  What if
-                  <span className="font-normal text-muted"> · take something away</span>
-                </p>
-                <div
-                  role="group"
-                  aria-label="What if"
-                  className="flex flex-wrap gap-1.5 lg:flex-col lg:gap-0.5"
+                ) : null}
+                <Button
+                  size="sm"
+                  variant={entry.id === activeId ? 'primary' : 'default'}
+                  icon={<ArrowRight className="size-3.5" aria-hidden />}
+                  onClick={() => {
+                    setActive(entry.id)
+                    navigateTo('overview')
+                  }}
                 >
-                  {[null, ...worlds].map((result) => {
-                    const id = result?.scenario.id ?? null
-                    const active = worldId === id
-                    return (
-                      <button
-                        key={id ?? 'nothing'}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => setWorldId(id)}
-                        className={cn(
-                          'flex items-center gap-2.5 rounded-[var(--radius-control)] border px-2.5 py-1.5 text-left text-[0.875rem] transition-colors lg:w-full lg:border-transparent lg:py-2',
-                          active
-                            ? 'border-accent/40 bg-accent/[0.08] text-strong'
-                            : 'border-line text-body hover:bg-[rgb(var(--tint)/0.04)] hover:text-strong'
-                        )}
-                      >
-                        <span
-                          aria-hidden
-                          className={cn(
-                            'flex size-3.5 flex-none items-center justify-center rounded-full border',
-                            active ? 'border-accent' : 'border-line-strong'
-                          )}
-                        >
-                          {active ? <span className="size-1.5 rounded-full bg-accent" /> : null}
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          {result ? result.scenario.world.label : 'Nothing wrong'}
-                        </span>
-                        {/* What it does to each wallet, as the verdict's glyph. */}
-                        <span aria-hidden className="hidden flex-none gap-0.5 lg:flex">
-                          {(result?.wallets ?? today).map((outcome) => {
-                            const Icon = VERDICT[outcome.verdict].icon
-                            return (
-                              <Icon
-                                key={outcome.walletId}
-                                className={cn('size-3.5', VERDICT[outcome.verdict].ink)}
-                                strokeWidth={2.5}
-                              />
-                            )
-                          })}
-                        </span>
-                      </button>
-                    )
-                  })}
-                </div>
-                <p className="hidden px-2 pb-1 pt-4 text-xs leading-relaxed text-faint lg:block">
-                  {worlds.length} of the {tried} situations it tries on this plan. On yours it tries
-                  every one, and you can take away anything in it.
-                </p>
-              </div>
+                  Continue
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
-              <div className="min-w-0">
-                <ul
-                  aria-label="Each wallet"
-                  aria-live="polite"
-                  className="flex flex-wrap items-center gap-x-6 gap-y-1.5 border-b border-line px-5 py-3"
-                >
-                  {(current?.wallets ?? today).map((outcome) => {
-                    const wallet = example.wallets.find((entry) => entry.id === outcome.walletId)
-                    const style = VERDICT[outcome.verdict]
-                    const Icon = style.icon
-                    return (
-                      <li
-                        key={outcome.walletId}
-                        className="flex items-center gap-1.5 text-[0.9375rem]"
-                      >
-                        <Icon className={cn('size-4', style.ink)} strokeWidth={2.5} aria-hidden />
-                        <span className="font-medium text-strong">
-                          {wallet?.label ?? 'A wallet'}
-                        </span>
-                        <span className={cn('font-medium', style.ink)}>{style.label}</span>
-                      </li>
-                    )
-                  })}
-                </ul>
-                <PlanWorld
-                  plan={example}
-                  graph={preview}
-                  verdicts={
-                    current
-                      ? new Map(
-                          current.wallets.map((outcome) => [outcome.walletId, outcome.verdict])
-                        )
-                      : undefined
-                  }
-                  height="min(64vh, 38rem, 80vw)"
-                  label={`A worked example, two of three keys across three sites${current ? `: ${current.scenario.label}` : ', with nothing wrong'}.`}
-                  fallback={<PlanDiagram graph={preview} />}
-                />
-              </div>
-            </div>
-            <figcaption
-              className="mt-3 text-[0.8125rem] leading-relaxed text-muted"
-              aria-live="polite"
-            >
-              {current ? (
-                <>
-                  <span className="text-strong">{current.scenario.label}.</span>{' '}
-                  {current.scenario.question}
-                </>
-              ) : (
-                'Two of three keys, each a device and a steel plate, each in a place. Pick something to take away.'
-              )}
-            </figcaption>
-          </figure>
-        ) : null}
-      </section>
+      <GuardDemo />
 
       {proof ? <ProvenFix proof={proof} /> : null}
 

@@ -71,22 +71,40 @@ describe('the application', () => {
     expect(after).not.toHaveTextContent(/Vault\s*unspendable/)
   })
 
-  it('lets the landing picture be asked a question before anything is stored', async () => {
+  it('lets the landing playground be shaped and broken before anything is stored', async () => {
     reset()
     const user = userEvent.setup()
     render(<App />)
 
     const whatIf = await screen.findByRole('group', { name: /what if/i })
-    await user.click(within(whatIf).getByRole('button', { name: 'Site A gone' }))
-    expect(within(whatIf).getByRole('button', { name: 'Site A gone' })).toHaveAttribute(
+    await user.click(within(whatIf).getByRole('button', { name: 'Home gone' }))
+    expect(within(whatIf).getByRole('button', { name: 'Home gone' })).toHaveAttribute(
       'aria-pressed',
       'true'
     )
-    // The engine's answer, in words, under the redrawn picture.
-    expect(screen.getByText(/Site A is destroyed or emptied\./)).toBeInTheDocument()
-    expect(screen.getAllByText('unspendable').length).toBeGreaterThan(0)
+    // The engine's answer, in words, over the redrawn world: two of three
+    // keys spread over three places loses its spare with the house.
+    expect(screen.getByText(/Home is destroyed or emptied\./)).toBeInTheDocument()
+    const wallets = screen.getByRole('list', { name: 'Each wallet' })
+    expect(wallets).toHaveTextContent(/Vault\s*no spare/)
+
+    // Every key at home, and the same fire takes the wallet.
+    await user.click(screen.getByRole('button', { name: 'Key B at Home' }))
+    await user.click(screen.getByRole('button', { name: 'Key C at Home' }))
+    await user.click(within(whatIf).getByRole('button', { name: 'Home gone' }))
+    expect(screen.getByRole('list', { name: 'Each wallet' })).toHaveTextContent(
+      /Vault\s*unspendable/
+    )
     // And nothing was stored by asking.
     expect(useStore.getState().plans).toHaveLength(0)
+
+    // Until it is opened, as the plan it is.
+    await user.click(screen.getByRole('button', { name: 'Open this plan' }))
+    const [opened] = useStore.getState().plans
+    expect(opened?.locations.map((location) => location.label)).toContain('Home')
+    expect(new Set(opened?.keys.flatMap((key) => key.backups.map((b) => b.locationId))).size).toBe(
+      1
+    )
   })
 
   it('opens a worked example and reports findings about it', async () => {
@@ -330,7 +348,8 @@ describe('building a plan by its shape', () => {
     const user = userEvent.setup()
     render(<App />)
 
-    await user.click(await screen.findByRole('button', { name: /build a plan/i }))
+    // From the landing playground's link to the whole builder.
+    await user.click(await screen.findByRole('link', { name: /every option in the builder/i }))
     expect(await screen.findByRole('heading', { name: /^build a new plan$/i })).toBeInTheDocument()
 
     // One key is one click, and the analysis answers straight away.
