@@ -1151,7 +1151,7 @@ describe('the findings on a wide screen', () => {
 
       await user.keyboard('{ArrowDown}')
       expect(screen.getByRole('region', { name: third!.title })).toBeInTheDocument()
-      expect(document.activeElement).toHaveAttribute('data-finding', third!.id)
+      expect(document.activeElement).toHaveAttribute('data-item', third!.id)
 
       // A link from another view that names one opens that one.
       goto(`#/findings/${encodeURIComponent(first!.id)}`)

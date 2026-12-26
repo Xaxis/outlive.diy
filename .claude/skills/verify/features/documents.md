@@ -7,7 +7,7 @@ The build runbook, recovery routes and successor letter, on screen and on paper.
 ## Sub-features
 
 - runbook: a one-line count of steps and gates, "The gates" as a tinted block whose rows jump to their steps, a sticky phase rail naming the next step, each phase one divided list with gates marked "gate", "Mark phase done".
-- recovery: a chart of every route against the stated tolerance, bars against a line at the stated tolerance; click a bar to open the route; step rail; "Draw this world in What if"; "Walk me through it" asks Claude.
+- recovery: a chart of every route against the stated tolerance, bars against a line at the stated tolerance; click a bar to open the route; step rail; "Draw this world in What if"; "Walk me through it" asks Claude. From 1280px wide the routes are a list (`list "Recovery routes"`, headed "No route" then "Recoverable", each with its count) beside the open one (a region named by its title), which stays in view; a bar in the chart opens its route there and scrolls it into view, and Up and Down move through the list. Narrower, each route opens in place.
 - letter: one per successor, containing nothing worth stealing, set as a letter in the serif with plain numbered steps; what it leaves out sits below a rule in the interface face. The last letter prints no blank sheet after it.
 - print: every one prints whole, with interactive panels hidden.
 
@@ -25,7 +25,7 @@ Runtime:
 
 ```sh
 PW=/tmp/outlive-pw node .claude/skills/verify/scripts/drive.mjs --base http://localhost:$PORT --example "Two of three, three sites" --path "/app/#/runbook" --do "await p.getByRole('button',{name:/mark phase done/i}).first().click()" --print "p.getByRole('navigation',{name:'Phases'}).getByRole('button').first().getAttribute('aria-label')"
-PW=/tmp/outlive-pw node .claude/skills/verify/scripts/drive.mjs --base http://localhost:$PORT --example "Two of three, three sites" --path "/app/#/recovery" --do "await p.getByRole('button',{name:/^Signer B is lost/}).first().click()" --print "p.locator('[aria-expanded=true]').first().innerText()"
+PW=/tmp/outlive-pw node .claude/skills/verify/scripts/drive.mjs --base http://localhost:$PORT --example "Two of three, three sites" --path "/app/#/recovery" --do "await p.getByRole('list',{name:'Recovery routes'}).getByRole('button',{name:/^Signer B is lost/}).click()" --print "p.locator('section[aria-label]').first().getAttribute('aria-label')"
 PW=/tmp/outlive-pw node .claude/skills/verify/scripts/drive.mjs --base http://localhost:$PORT --example "Two of three, three sites" --path "/app/#/letter" --do "await p.emulateMedia({media:'print'}); await p.pdf({path:'/tmp/outlive-letter.pdf'})" --print "'pdf written'"
 ```
 

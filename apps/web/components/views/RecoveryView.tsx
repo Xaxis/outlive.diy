@@ -14,6 +14,8 @@ import { MEASURE, ViewHeader } from '@/components/ui/Surface.tsx'
 import { ItemList } from '@/components/ui/ItemList.tsx'
 import { Segmented } from '@/components/ui/Field.tsx'
 import { useActivePlan } from '@/lib/store.ts'
+import { useWide } from '@/lib/narrow.ts'
+import { Beside } from '@/components/ui/Beside.tsx'
 import { useRecovery } from '@/lib/analysis.ts'
 import { planIsStarted } from '@/lib/describe.ts'
 import { NothingYet } from '@/components/shell/NothingYet.tsx'
@@ -32,6 +34,7 @@ export function RecoveryView() {
   const routes = useRecovery(plan)
   const [filter, setFilter] = useState<'all' | 'possible' | 'impossible'>('all')
   const [reveal, setReveal] = useState<{ id: string } | null>(null)
+  const wide = useWide()
 
   if (!plan) return null
 
@@ -56,8 +59,18 @@ export function RecoveryView() {
     )
     .sort(worstFirst)
 
+  const walletLabel = (id: string) => index.wallets.get(id)?.label ?? 'a wallet'
+  const body = (route: RecoveryRoute) => (
+    <Route
+      plan={plan}
+      route={route}
+      labelFor={(id) => index.locations.get(id)?.label ?? 'a location'}
+      walletLabel={walletLabel}
+    />
+  )
+
   return (
-    <div className={MEASURE.read}>
+    <div className={wide ? MEASURE.wide : MEASURE.read}>
       <PrintHeader />
 
       <ViewHeader
@@ -104,46 +117,88 @@ export function RecoveryView() {
       {visible.length === 0 ? (
         <p className="text-sm text-muted">Nothing in that filter.</p>
       ) : (
-        /* Shut on screen, open on paper. Fourteen expanded routes is a document
-           you cannot see the shape of; the list of ways this fails, with the
-           verdict and the time beside each, is the thing worth reading first.
-           Printed, it has to be whole, because that is the copy that ends up
-           next to the backups. */
-        <ItemList
-          autoOpenNew={false}
-          printOpen
-          reveal={reveal}
-          items={visible.map((route) => ({
-            id: route.scenarioId,
-            title: route.title,
-            summary: summarise(route, (id) => index.wallets.get(id)?.label ?? 'a wallet'),
-            badge: (
-              <span
-                className={cn(
-                  'inline-flex items-center gap-1 text-xs font-medium',
-                  route.possible ? 'text-ok' : 'text-critical'
-                )}
-              >
-                {route.possible ? (
-                  <Check className="size-3.5" aria-hidden />
-                ) : (
-                  <X className="size-3.5" aria-hidden />
-                )}
-                {route.possible ? 'recoverable' : 'no route'}
-              </span>
-            ),
-            body: (
-              <Route
-                plan={plan}
-                route={route}
-                labelFor={(id) => index.locations.get(id)?.label ?? 'a location'}
-                walletLabel={(id) => index.wallets.get(id)?.label ?? 'a wallet'}
-              />
-            ),
-          }))}
-        />
+        <>
+          {wide ? (
+            <Beside
+              label="Recovery routes"
+              reveal={reveal}
+              items={visible.map((route) => ({
+                id: route.scenarioId,
+                title: route.title,
+                // Worst first, so every route with no way back comes before the first that has one.
+                group: route.possible ? 'possible' : 'impossible',
+                groupLabel: (
+                  <Verdict
+                    possible={route.possible}
+                    label={route.possible ? 'Recoverable' : 'No route'}
+                  />
+                ),
+                row: (
+                  <span className="min-w-0">
+                    <span className="block text-[0.875rem] font-medium leading-snug text-strong">
+                      {route.title}
+                    </span>
+                    <span className="mt-1 block text-xs leading-snug text-faint">
+                      {summarise(route, walletLabel)}
+                    </span>
+                  </span>
+                ),
+                kicker: (
+                  <Verdict
+                    possible={route.possible}
+                    label={route.possible ? 'recoverable' : 'no route'}
+                  />
+                ),
+                body: body(route),
+              }))}
+            />
+          ) : null}
+          {/* Shut on screen, open on paper. Fourteen expanded routes is a
+              document you cannot see the shape of; the list of ways this
+              fails, with the verdict and the time beside each, is the thing
+              worth reading first. Printed, it has to be whole, because that is
+              the copy that ends up next to the backups. */}
+          <div className={cn(wide && 'hidden print:block')}>
+            <ItemList
+              autoOpenNew={false}
+              printOpen
+              reveal={wide ? null : reveal}
+              items={visible.map((route) => ({
+                id: route.scenarioId,
+                title: route.title,
+                summary: summarise(route, walletLabel),
+                badge: (
+                  <Verdict
+                    possible={route.possible}
+                    label={route.possible ? 'recoverable' : 'no route'}
+                  />
+                ),
+                body: body(route),
+              }))}
+            />
+          </div>
+        </>
       )}
     </div>
+  )
+}
+
+/** Whether a route gets the wallets back, as a word and a glyph, never colour alone. */
+function Verdict({ possible, label }: { possible: boolean; label: string }) {
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center gap-1 text-xs font-medium',
+        possible ? 'text-ok' : 'text-critical'
+      )}
+    >
+      {possible ? (
+        <Check className="size-3.5" aria-hidden />
+      ) : (
+        <X className="size-3.5" aria-hidden />
+      )}
+      {label}
+    </span>
   )
 }
 
