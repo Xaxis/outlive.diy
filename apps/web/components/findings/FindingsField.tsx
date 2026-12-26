@@ -87,7 +87,7 @@ export function FindingsField({
         'sev-text font-semibold',
         narrow
           ? 'pb-2 text-center text-[0.6875rem]'
-          : 'flex h-9 items-center truncate border-t border-line px-1.5 text-xs'
+          : 'flex h-8 items-center truncate border-t border-line px-1.5 text-xs'
       )}
     >
       {SEVERITY_LABEL[sev]}
@@ -101,7 +101,7 @@ export function FindingsField({
         <span
           key={`${sev}:${cat}`}
           aria-hidden
-          className="flex h-9 items-center justify-center border-t border-line text-faint"
+          className="flex h-8 items-center justify-center border-t border-line text-faint"
         >
           ·
         </span>
@@ -117,7 +117,7 @@ export function FindingsField({
         aria-label={`${CATEGORY_LABEL[cat]} at ${SEVERITY_LABEL[sev]}: ${n}`}
         title={`${n} ${SEVERITY_LABEL[sev].toLowerCase()}, ${CATEGORY_LABEL[cat].toLowerCase()}`}
         className={cn(
-          'sev-text flex h-9 items-center justify-center border-t border-line text-[0.9375rem] font-semibold tabular-nums transition-colors',
+          'sev-text flex h-8 items-center justify-center border-t border-line text-[0.9375rem] font-semibold tabular-nums transition-colors',
           on
             ? 'bg-surface shadow-[inset_0_0_0_1.5px_var(--c-accent)]'
             : 'hover:bg-[rgb(var(--tint)/0.05)]'

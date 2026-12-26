@@ -10,6 +10,7 @@ What breaks, what to do about it, and the map where things are taken away.
 - overview: the plan as a 3D world first (anything pressed opens What if), then your next move, what to deal with first (severity counts and the worst four), "What breaks it" (alarming situations worst first, each line opening `#/map/<scenario id>`), where each wallet stands, Ask Claude; checks due and documents beside them.
 - checks due: "Checks due" lists never-done checks (plain circle, "not done yet") and late ones (warning, "N days overdue"), each with "Done today". "Fix all in a draft" is hidden when the next-move search finds nothing.
 - findings field: under the severity chips on `#/findings`, a ruled table of counts, a column per category and a row per severity, each count a numeral in its severity colour and a dot where there is none (no shaded cells); a cell ("Loss at Critical: 2") narrows to both, a column name to the category, and the line under it says "Showing N of M". On a phone the kinds run down the side.
+- findings list: from 1280px wide the list (`list "Findings"`, a heading per severity with its count, each row its title and category) stands beside the open finding (a region named by its title: severity, category, rule id, the situation, then the body below), which stays in view while the list scrolls; the worst is open first, a click opens another, Up and Down move through the list, and `#/findings/<id>` opens that one. Narrower, each finding opens in place. On paper every finding prints open, once, whatever the width.
 - fixes: an open finding lists changes found by trying them (`packages/core/src/fixes`), with Apply; records say "Record it".
 - fix all in a draft: applies every structural fix to a draft and opens compare.
 - finding picture: an open finding draws its world with its subjects tagged "this".
@@ -23,13 +24,13 @@ What breaks, what to do about it, and the map where things are taken away.
 
 ## How to check it
 
-Static: `make test-web` ("the next move", "fixing a finding", "the map, as one instrument", "stepping through worlds", "a finding and its picture"); `make test-core` (`fixes/fixes.test.ts`).
+Static: `make test-web` ("the next move", "fixing a finding", "the map, as one instrument", "stepping through worlds", "a finding and its picture", "the findings on a wide screen"); `make test-core` (`fixes/fixes.test.ts`).
 
 Runtime:
 
 ```sh
 PW=/tmp/outlive-pw node .claude/skills/verify/scripts/drive.mjs --base http://localhost:$PORT --example "Two of three, three sites" --path "/app/#/overview" --do "await p.getByRole('button',{name:/apply this change/i}).click()" --print "p.getByText(/^Closed \\d+\\.( |$)/).count()"
-PW=/tmp/outlive-pw node .claude/skills/verify/scripts/drive.mjs --base http://localhost:$PORT --example "Two of three, three sites" --path "/app/#/findings" --do "await p.getByText(/Vault has only one copy/).click(); await p.getByRole('button',{name:/^apply$/i}).first().click()" --print "p.getByText(/Vault has only one copy/).count()"
+PW=/tmp/outlive-pw node .claude/skills/verify/scripts/drive.mjs --base http://localhost:$PORT --example "Two of three, three sites" --path "/app/#/findings" --do "await p.getByRole('button',{name:/Vault has only one copy/}).click(); await p.getByRole('button',{name:/^apply$/i}).first().click()" --print "p.getByText(/Vault has only one copy/).count()"
 PW=/tmp/outlive-pw node .claude/skills/verify/scripts/drive.mjs --base http://localhost:$PORT --example "Two of three, three sites" --path "/app/#/map" --do "await p.getByRole('group',{name:'Take something away'}).getByRole('button',{name:'Site A'}).click()" --print "p.getByRole('list',{name:/what happens to each wallet/i}).innerText()"
 ```
 

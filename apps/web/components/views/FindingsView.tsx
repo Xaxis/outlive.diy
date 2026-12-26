@@ -1,10 +1,13 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import {
+  CATEGORY_LABEL,
   CATEGORY_QUESTION,
   indexPlan,
+  type Finding,
   type FindingCategory,
+  type Plan,
   type Ref,
   type Severity,
 } from '@outlive/core'
@@ -12,8 +15,8 @@ import { Printer } from 'lucide-react'
 import { MEASURE, ViewHeader } from '@/components/ui/Surface.tsx'
 import { Button } from '@/components/ui/Button.tsx'
 import { PrintHeader } from '@/components/shell/PrintHeader.tsx'
-import { SeverityBar } from '@/components/ui/Severity.tsx'
-import { FindingCard } from '@/components/findings/FindingCard.tsx'
+import { SEVERITY_LABEL, SeverityBar } from '@/components/ui/Severity.tsx'
+import { FindingBody, FindingCard, FindingSummary } from '@/components/findings/FindingCard.tsx'
 import { FindingsField } from '@/components/findings/FindingsField.tsx'
 import { ImproveButton } from '@/components/findings/ImproveButton.tsx'
 import { useActivePlan, useStore } from '@/lib/store.ts'
@@ -22,6 +25,8 @@ import { useRoute } from '@/lib/router.ts'
 import { SECTION_FOR } from '@/lib/sections.ts'
 import { planIsStarted } from '@/lib/describe.ts'
 import { NothingYet } from '@/components/shell/NothingYet.tsx'
+import { useWide } from '@/lib/narrow.ts'
+import { cn } from '@/lib/cn.ts'
 
 export function FindingsView() {
   const plan = useActivePlan()
@@ -30,6 +35,7 @@ export function FindingsView() {
   const [route, navigate] = useRoute()
   const [severity, setSeverity] = useState<Severity | null>(null)
   const [category, setCategory] = useState<FindingCategory | null>(null)
+  const wide = useWide()
 
   const index = useMemo(() => (plan ? indexPlan(plan) : null), [plan])
   if (!plan || !report || !index) return null
@@ -69,7 +75,7 @@ export function FindingsView() {
   )
 
   return (
-    <div className={MEASURE.read}>
+    <div className={wide ? MEASURE.wide : MEASURE.read}>
       <PrintHeader />
 
       <ViewHeader
@@ -111,7 +117,7 @@ export function FindingsView() {
               exactly like the counts on the overview that are not. The label
               says which of the two this is; on paper it goes and the severity
               row is left as the summary it reads as there. */}
-          <div className="mb-5">
+          <div className="mb-5 max-w-[52rem]">
             <p className="eyebrow mb-1.5 no-print">Narrow the list</p>
             <div role="group" aria-label="By severity">
               <SeverityBar counts={report.counts} onSelect={setSeverity} selected={severity} />
@@ -169,21 +175,165 @@ export function FindingsView() {
               </p>
             </div>
           ) : (
-            <div className="divide-y divide-line overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface print-unframed">
-              {visible.map((finding) => (
-                <FindingCard
-                  key={finding.id}
-                  finding={finding}
+            <>
+              {wide ? (
+                <FindingsBeside
+                  findings={visible}
+                  plan={plan}
                   labelOf={labelOf}
                   onOpenSubject={openSubject}
-                  defaultOpen={finding.id === route.section}
-                  plan={plan}
+                  linked={route.section}
                 />
-              ))}
-            </div>
+              ) : null}
+              {/* On paper every finding is open, one after another, whatever
+                  the width of the screen it was printed from. */}
+              <div
+                className={cn(
+                  'divide-y divide-line overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface print-unframed',
+                  wide && 'hidden print:block'
+                )}
+              >
+                {visible.map((finding) => (
+                  <FindingCard
+                    key={finding.id}
+                    finding={finding}
+                    labelOf={labelOf}
+                    onOpenSubject={openSubject}
+                    defaultOpen={!wide && finding.id === route.section}
+                    plan={plan}
+                  />
+                ))}
+              </div>
+            </>
           )}
         </>
       )}
+    </div>
+  )
+}
+
+/**
+ * The list and the open finding side by side, on a screen wide enough for
+ * both. Opening each finding in place made a column of twenty-four that grew
+ * and shrank under the pointer, with the reader's place lost every time and
+ * the right third of the page empty.
+ */
+function FindingsBeside({
+  findings,
+  plan,
+  labelOf,
+  onOpenSubject,
+  linked,
+}: {
+  findings: Finding[]
+  plan: Plan
+  labelOf: (ref: Ref) => string | null
+  onOpenSubject: (ref: Ref) => void
+  /** A finding named in the address, by a link from another view. */
+  linked: string | null
+}) {
+  const [picked, setPicked] = useState<string | null>(linked)
+  // A link that names a finding while this is already open picks it.
+  const [seen, setSeen] = useState(linked)
+  if (seen !== linked) {
+    setSeen(linked)
+    if (linked) setPicked(linked)
+  }
+  const list = useRef<HTMLUListElement>(null)
+  const selected = findings.find((finding) => finding.id === picked) ?? findings[0]
+  if (!selected) return null
+
+  // Up and down move through the list, the way every list of mail does.
+  const onKeyDown = (event: KeyboardEvent<HTMLUListElement>) => {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+    event.preventDefault()
+    const at = findings.indexOf(selected)
+    const next =
+      findings[
+        Math.min(findings.length - 1, Math.max(0, at + (event.key === 'ArrowDown' ? 1 : -1)))
+      ]
+    if (!next) return
+    setPicked(next.id)
+    // Compared, not selected by attribute: an id carries a label, and a label
+    // can carry a quote.
+    Array.from(list.current?.querySelectorAll<HTMLButtonElement>('[data-finding]') ?? [])
+      .find((button) => button.dataset.finding === next.id)
+      ?.focus()
+  }
+
+  return (
+    <div className="panel no-print grid grid-cols-[minmax(0,22rem)_minmax(0,1fr)] overflow-clip 2xl:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
+      <ul ref={list} aria-label="Findings" onKeyDown={onKeyDown} className="border-r border-line">
+        {findings.map((finding, at) => {
+          const current = finding.id === selected.id
+          // Ranked worst first, so a severity's findings are always together:
+          // each run gets its name once, at its head.
+          const heads = at === 0 || findings[at - 1]?.severity !== finding.severity
+          return (
+            <li key={finding.id}>
+              {heads ? (
+                <p
+                  data-sev={finding.severity}
+                  className={cn(
+                    'flex items-baseline gap-2 bg-sunken/60 px-4 pb-1.5 pt-2.5 text-xs',
+                    at > 0 && 'border-t border-line'
+                  )}
+                >
+                  <span className="sev-text font-semibold">{SEVERITY_LABEL[finding.severity]}</span>
+                  <span className="tabular-nums text-faint">
+                    {findings.filter((other) => other.severity === finding.severity).length}
+                  </span>
+                </p>
+              ) : null}
+              <button
+                type="button"
+                data-finding={finding.id}
+                aria-current={current ? 'true' : undefined}
+                onClick={() => setPicked(finding.id)}
+                className={cn(
+                  'relative flex w-full items-start gap-3 border-t border-line px-4 py-3 text-left transition-colors',
+                  current
+                    ? 'bg-accent/[0.07] before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-accent'
+                    : 'hover:bg-[rgb(var(--tint)/0.03)]'
+                )}
+              >
+                <FindingSummary finding={finding} compact />
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+
+      <section aria-label={selected.title} className="min-w-0">
+        <div className="sticky top-[var(--header-h)] max-h-[calc(100dvh-var(--header-h))] overflow-y-auto px-7 py-7 text-sm leading-relaxed 2xl:px-9">
+          <p className="flex flex-wrap items-center gap-x-2 text-xs text-faint">
+            <span data-sev={selected.severity} className="sev-text font-semibold">
+              {SEVERITY_LABEL[selected.severity]}
+            </span>
+            <span aria-hidden>·</span>
+            <span>{CATEGORY_LABEL[selected.category]}</span>
+            <span aria-hidden>·</span>
+            <span className="mono">{selected.rule}</span>
+          </p>
+          <h2 className="display mt-2 max-w-[36rem] text-[1.625rem] leading-[1.15] text-strong">
+            {selected.title}
+          </h2>
+          {selected.world ? (
+            <p className="mt-1.5 text-sm text-muted">In the situation: {selected.world}</p>
+          ) : null}
+          <div className="mt-5 max-w-[40rem]">
+            {/* Keyed, so a fix found for one finding is never shown under the next. */}
+            <FindingBody
+              key={selected.id}
+              finding={selected}
+              plan={plan}
+              labelOf={labelOf}
+              onOpenSubject={onOpenSubject}
+              open
+            />
+          </div>
+        </div>
+      </section>
     </div>
   )
 }

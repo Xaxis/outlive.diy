@@ -18,6 +18,11 @@ function goto(hash: string) {
   })
 }
 
+/** A title as a pattern: titles carry quotes and full stops. */
+function escape(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
 function reset() {
   window.localStorage.clear()
   window.location.hash = ''
@@ -1104,6 +1109,56 @@ describe('narrowing the findings', () => {
     await user.click(screen.getByRole('button', { name: /show all of them/i }))
     expect(screen.queryByText(showing)).not.toBeInTheDocument()
     expect(critical).toHaveAttribute('aria-pressed', 'false')
+  })
+})
+
+describe('the findings on a wide screen', () => {
+  it('stand beside the open one, and move with the arrow keys', async () => {
+    reset()
+    // jsdom has no layout and no matchMedia, which is a phone as far as the
+    // page is concerned. This one is wide.
+    const matchMedia = vi.fn((query: string) => ({
+      matches: query === '(min-width: 1280px)',
+      media: query,
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    }))
+    vi.stubGlobal('matchMedia', matchMedia)
+    try {
+      const user = userEvent.setup()
+      render(<App />)
+      await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
+      goto('#/findings')
+
+      const [first, second, third] = analyze(exampleById('two-of-three')!).findings
+      const list = await screen.findByRole('list', { name: 'Findings' })
+      // The worst one is open before anything is pressed, beside the list.
+      expect(screen.getByRole('region', { name: first!.title })).toBeInTheDocument()
+      expect(
+        within(list).getByRole('button', { name: new RegExp(escape(first!.title)) })
+      ).toHaveAttribute('aria-current', 'true')
+
+      await user.click(
+        within(list).getByRole('button', { name: new RegExp(escape(second!.title)) })
+      )
+      const open = screen.getByRole('region', { name: second!.title })
+      expect(within(open).getByText(second!.detail)).toBeInTheDocument()
+      expect(screen.queryByRole('region', { name: first!.title })).not.toBeInTheDocument()
+
+      await user.keyboard('{ArrowDown}')
+      expect(screen.getByRole('region', { name: third!.title })).toBeInTheDocument()
+      expect(document.activeElement).toHaveAttribute('data-finding', third!.id)
+
+      // A link from another view that names one opens that one.
+      goto(`#/findings/${encodeURIComponent(first!.id)}`)
+      expect(await screen.findByRole('region', { name: first!.title })).toBeInTheDocument()
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })
 
