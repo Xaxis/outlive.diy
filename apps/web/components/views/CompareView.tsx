@@ -26,6 +26,7 @@ import {
   type Finding,
 } from '@outlive/core'
 import { Button } from '@/components/ui/Button.tsx'
+import { ImproveButton } from '@/components/findings/ImproveButton.tsx'
 import { MEASURE, Callout, Panel, SectionHeading, ViewHeader } from '@/components/ui/Surface.tsx'
 import { Field, Select } from '@/components/ui/Field.tsx'
 import { SeverityDot } from '@/components/ui/Severity.tsx'
@@ -123,7 +124,8 @@ export function CompareView() {
         question="Which findings a change closes, and which it opens. That trade is the decision; the individual findings are not."
         actions={
           <>
-            {plan.kind === 'draft' ? null : (
+            {/* With one plan, the page itself offers this and more. */}
+            {plan.kind === 'draft' || plans.length < 2 ? null : (
               <Button
                 icon={<GitFork className="size-3.5" aria-hidden />}
                 onClick={() => forkAsDraft(plan.id)}
@@ -157,34 +159,61 @@ export function CompareView() {
         }
       />
 
-      <Panel className="mb-5 p-4">
-        <div className="flex flex-wrap items-end gap-3">
-          <Field label="Baseline" className="min-w-[12rem] flex-1">
-            <Select
-              value={other?.id ?? null}
-              placeholder="Choose a plan to compare against"
-              onChange={(id) => setCompare(id)}
-              options={plans
-                .filter((entry) => entry.id !== plan.id)
-                .map((entry) => ({ value: entry.id, label: entry.name }))}
-            />
-          </Field>
-          <ArrowRight className="mb-2 size-4 text-faint" aria-hidden />
-          <div className="min-w-[12rem] flex-1">
-            <p className="label mb-1.5">This plan</p>
-            <p className="flex h-[2.1rem] items-center text-sm font-medium text-strong">
-              {plan.name}
-              {plan.kind === 'draft' ? <span className="chip ml-2">draft</span> : null}
-            </p>
+      {plans.length < 2 ? (
+        /* With one plan there is nothing to choose, so no chooser: the two
+           ways to make a second one, and what this page will do with it. */
+        <section aria-labelledby="nothing-to-compare" className="max-w-[44rem]">
+          <h2 id="nothing-to-compare" className="display text-[1.5rem] leading-tight text-strong">
+            Nothing to compare against yet
+          </h2>
+          <p className="mt-2 text-[0.9375rem] leading-relaxed text-muted">
+            Try an idea in a draft and come back. This page shows which findings it closes, which it
+            opens, what changes in every situation, and the errands it would mean. A tool that makes
+            you overwrite the plan you run to try an idea is a tool you stop trying ideas in.
+          </p>
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            <ImproveButton plan={plan} />
+            <Button
+              icon={<GitFork className="size-3.5" aria-hidden />}
+              onClick={() => forkAsDraft(plan.id)}
+            >
+              Change a copy by hand
+            </Button>
           </div>
-        </div>
-      </Panel>
+          <p className="mt-3 text-xs leading-relaxed text-faint">
+            &ldquo;Fix all in a draft&rdquo; makes every change it can prove helps, in a copy, and
+            opens the comparison. The plan you run is not touched until you choose to use the copy.
+          </p>
+        </section>
+      ) : (
+        <Panel className="mb-5 p-4">
+          <div className="flex flex-wrap items-end gap-3">
+            <Field label="Baseline" className="min-w-[12rem] flex-1">
+              <Select
+                value={other?.id ?? null}
+                placeholder="Choose a plan to compare against"
+                onChange={(id) => setCompare(id)}
+                options={plans
+                  .filter((entry) => entry.id !== plan.id)
+                  .map((entry) => ({ value: entry.id, label: entry.name }))}
+              />
+            </Field>
+            <ArrowRight className="mb-2 size-4 text-faint" aria-hidden />
+            <div className="min-w-[12rem] flex-1">
+              <p className="label mb-1.5">This plan</p>
+              <p className="flex h-[2.1rem] items-center text-sm font-medium text-strong">
+                {plan.name}
+                {plan.kind === 'draft' ? <span className="chip ml-2">draft</span> : null}
+              </p>
+            </div>
+          </div>
+        </Panel>
+      )}
 
-      {!other ? (
-        <Callout title="Nothing to compare against yet">
-          Fork this plan as a draft, change one thing about it, and come back. Comparing candidates
-          is the main thing a planner is for, and a tool that makes you overwrite the current plan
-          to try an idea is a tool you stop trying ideas in.
+      {plans.length < 2 ? null : !other ? (
+        <Callout title="Choose a plan above">
+          The comparison reads from the one you choose to this one: what this one closes, what it
+          opens, and what somebody would have to go and do to get from there to here.
         </Callout>
       ) : !delta ? null : (
         <div className="space-y-5">

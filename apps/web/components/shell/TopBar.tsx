@@ -234,10 +234,10 @@ export function TopBar({
               </button>
               <a
                 href={href('file')}
-                className="chip hidden no-underline transition-colors hover:border-line-strong sm:inline-flex"
+                className="mr-1 hidden items-center gap-1.5 text-xs text-faint no-underline transition-colors hover:text-muted md:inline-flex"
                 title="Where this plan is stored"
               >
-                <HardDriveDownload className="size-3" aria-hidden />
+                <HardDriveDownload className="size-3.5" aria-hidden />
                 {persistence === 'local' ? 'in this browser' : 'in memory only'}
               </a>
               {/* On a phone there is no keyboard shortcut to fall back on, but

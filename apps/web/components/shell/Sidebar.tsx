@@ -131,13 +131,15 @@ export function Sidebar({
                       aria-hidden
                     />
                     <span className="flex-1 truncate">{item.label}</span>
+                    {/* A count, set as a number. Tinted pills made every
+                        count read as a notification to clear. */}
                     {item.badge ? (
                       <span
                         className={cn(
-                          'rounded-full px-1.5 text-xs font-medium tabular-nums',
+                          'text-xs tabular-nums',
                           item.badgeTone === 'critical'
-                            ? 'bg-critical/15 text-critical'
-                            : 'bg-[rgb(var(--tint)/0.07)] text-muted'
+                            ? 'font-semibold text-critical'
+                            : 'text-faint'
                         )}
                       >
                         {item.badge}

@@ -289,6 +289,21 @@ describe('the map and the findings agree', () => {
 })
 
 describe('drafts', () => {
+  it('offers a way to make something to compare when there is one plan', async () => {
+    reset()
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(await screen.findByRole('button', { name: /^Two of three, three sites/ }))
+    goto('#/compare')
+    const empty = await screen.findByRole('region', { name: /nothing to compare against yet/i })
+    // No chooser with nothing in it.
+    expect(screen.queryByText(/choose a plan to compare against/i)).not.toBeInTheDocument()
+    await user.click(within(empty).getByRole('button', { name: /change a copy by hand/i }))
+    // The copy is a draft, and with two plans the page compares them.
+    expect(useStore.getState().plans).toHaveLength(2)
+    expect(await screen.findByText(/the findings are identical/i)).toBeInTheDocument()
+  })
+
   it('forks a plan and compares the findings', async () => {
     reset()
     const user = userEvent.setup()
