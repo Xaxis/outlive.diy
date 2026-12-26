@@ -6,6 +6,7 @@ import { Landing } from './Landing.tsx'
 import { TermsView } from '@/components/views/TermsView.tsx'
 
 import { useStore } from '@/lib/store.ts'
+import { provenFixFor } from '@/lib/proven-fix.ts'
 import { analyze, exampleById, today } from '@outlive/core'
 
 const originalLocation = window.location
@@ -51,6 +52,23 @@ describe('the application', () => {
     // The promise the whole product rests on is stated before anything is typed.
     expect(screen.getByText(/it refuses key material/i)).toBeInTheDocument()
     expect(screen.getByText(/it sends your plan nowhere/i)).toBeInTheDocument()
+  })
+
+  it("shows the worked example's worst finding and the fix it tested", async () => {
+    reset()
+    const example = exampleById('two-of-three')!
+    const proof = provenFixFor(example)
+    render(<Landing proof={proof} />)
+    const section = await screen.findByRole('region', { name: /proves it first/i })
+    // The worst finding the engine reports, and its situation, before.
+    const worst = analyze(example).findings[0]!
+    expect(within(section).getByText(worst.title, { selector: 'p' })).toBeInTheDocument()
+    const before = within(section).getByRole('list', { name: /^each wallet, /i })
+    expect(before).toHaveTextContent(/Vault\s*unspendable/)
+    // A structural change that closes it, and the same situation afterwards.
+    expect(proof?.fix?.closes.map((closed) => closed.title)).toContain(worst.title)
+    const after = within(section).getByRole('list', { name: /each wallet afterwards/i })
+    expect(after).not.toHaveTextContent(/Vault\s*unspendable/)
   })
 
   it('lets the landing picture be asked a question before anything is stored', async () => {

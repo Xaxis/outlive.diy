@@ -6,6 +6,7 @@ import { Toast } from './Toast.tsx'
 import { Welcome } from '@/components/views/Welcome.tsx'
 import { useStore } from '@/lib/store.ts'
 import { sitePath } from '@/lib/site.ts'
+import type { ProvenFixData } from '@/lib/proven-fix.ts'
 
 /**
  * The landing page, which is the landing page every time.
@@ -19,7 +20,7 @@ import { sitePath } from '@/lib/site.ts'
  * a plan here without reading first would save a file holding only that one.
  * A link from before the split, `/#/findings`, still lands where it pointed.
  */
-export function Landing() {
+export function Landing({ proof = null }: { proof?: ProvenFixData | null }) {
   const hydrate = useStore((state) => state.hydrate)
 
   useEffect(() => {
@@ -38,7 +39,7 @@ export function Landing() {
   return (
     <>
       <TopBar landing />
-      <Welcome />
+      <Welcome proof={proof} />
       <Toast />
     </>
   )

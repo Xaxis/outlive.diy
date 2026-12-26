@@ -1,4 +1,6 @@
+import { exampleById } from '@outlive/core'
 import { Landing } from '@/components/shell/Landing.tsx'
+import { provenFixFor } from '@/lib/proven-fix.ts'
 
 /**
  * `/`, always the landing page. The app is a separate document at `/app/`, and
@@ -7,5 +9,7 @@ import { Landing } from '@/components/shell/Landing.tsx'
  * counter's endpoint and nothing else.
  */
 export default function Page() {
-  return <Landing />
+  // Found when the page is built, not in the visitor's browser: see provenFixFor.
+  const example = exampleById('two-of-three')
+  return <Landing proof={example ? provenFixFor(example) : null} />
 }

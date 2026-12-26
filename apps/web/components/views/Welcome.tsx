@@ -10,11 +10,13 @@ import {
   checksDue,
   createContext,
   enumerateScenarios,
+  evaluateWallet,
   EXAMPLES,
   exampleById,
   lettersFor,
   recoveryRoutes,
   runScenario,
+  verdictFor,
 } from '@outlive/core'
 import { Wordmark } from '@/components/brand/Logo.tsx'
 import { VERDICT } from '@/lib/verdict.ts'
@@ -26,6 +28,8 @@ import { useStore } from '@/lib/store.ts'
 import { href, navigateTo } from '@/lib/router.ts'
 import { OpenFileButton } from '@/components/file/OpenFileButton.tsx'
 import { OperatorNote } from '@/components/shell/OperatorNote.tsx'
+import { ProvenFix } from '@/components/landing/ProvenFix.tsx'
+import type { ProvenFixData } from '@/lib/proven-fix.ts'
 import { operator } from '@/lib/operator.ts'
 
 /**
@@ -38,7 +42,7 @@ import { operator } from '@/lib/operator.ts'
  * here from a worked example by the same functions a plan of your own goes
  * through, so nothing on this page is a claim the program does not make.
  */
-export function Welcome() {
+export function Welcome({ proof = null }: { proof?: ProvenFixData | null } = {}) {
   const startPlan = useStore((state) => state.startPlan)
   const plans = useStore((state) => state.plans)
   const activeId = useStore((state) => state.activeId)
@@ -77,6 +81,10 @@ export function Welcome() {
     ]
     return picked.map((scenario) => runScenario(ctx, scenario))
   }, [example])
+  const tried = useMemo(
+    () => (example ? enumerateScenarios(createContext(example)).length : 0),
+    [example]
+  )
   // What the program hands back, written from the same example: the first
   // steps of its runbook, its first recovery route and the start of its
   // letter. Real output in small type says more than a description of it.
@@ -108,6 +116,15 @@ export function Welcome() {
       ),
     []
   )
+  // Each wallet with nothing wrong, in the shape a situation's outcomes come in.
+  const today = useMemo(() => {
+    if (!example) return []
+    const world = baseWorld(example)
+    return example.wallets.map((wallet) => ({
+      walletId: wallet.id,
+      verdict: verdictFor('availability', evaluateWallet(example, wallet, world)),
+    }))
+  }, [example])
   const [worldId, setWorldId] = useState<string | null>(null)
   const current = worlds.find((result) => result.scenario.id === worldId) ?? null
   const preview = useMemo(
@@ -252,47 +269,111 @@ export function Welcome() {
         ) : null}
 
         {preview && example ? (
-          <figure className="mt-12 min-w-0">
-            <div className="overflow-hidden rounded-[1.25rem] border border-line bg-surface shadow-[var(--elev-3)]">
-              <PlanWorld
-                plan={example}
-                graph={preview}
-                verdicts={
-                  current
-                    ? new Map(current.wallets.map((outcome) => [outcome.walletId, outcome.verdict]))
-                    : undefined
-                }
-                height="min(68vh, 40rem, 80vw)"
-                label={`A worked example, two of three keys across three sites${current ? `: ${current.scenario.label}` : ', with nothing wrong'}.`}
-                fallback={<PlanDiagram graph={preview} />}
-              />
-            </div>
-            <div
-              role="group"
-              aria-label="What if"
-              className="mt-4 flex flex-wrap items-center gap-1.5"
-            >
-              <span className="mr-1 text-[0.8125rem] font-medium text-strong">What if:</span>
-              {[null, ...worlds].map((result) => {
-                const id = result?.scenario.id ?? null
-                const active = worldId === id
-                return (
-                  <button
-                    key={id ?? 'nothing'}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setWorldId(id)}
-                    className={cn(
-                      'rounded-[var(--radius-control)] border px-3 py-1 text-[0.8125rem] font-medium transition-colors',
-                      active
-                        ? 'border-strong bg-strong text-canvas'
-                        : 'border-line-strong text-body hover:border-strong hover:text-strong'
-                    )}
-                  >
-                    {result ? result.scenario.world.label : 'Nothing wrong'}
-                  </button>
-                )
-              })}
+          <figure className="mt-14 min-w-0">
+            {/* An instrument rather than a picture with buttons under it: the
+                situations down the side, each with what it does to every
+                wallet, and the answer over the drawing it changes. */}
+            <div className="panel overflow-clip lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
+              <div className="border-b border-line p-3 lg:border-b-0 lg:border-r">
+                <p className="px-2 pb-2 pt-1 text-[0.8125rem] font-medium text-strong">
+                  What if
+                  <span className="font-normal text-muted"> · take something away</span>
+                </p>
+                <div
+                  role="group"
+                  aria-label="What if"
+                  className="flex flex-wrap gap-1.5 lg:flex-col lg:gap-0.5"
+                >
+                  {[null, ...worlds].map((result) => {
+                    const id = result?.scenario.id ?? null
+                    const active = worldId === id
+                    return (
+                      <button
+                        key={id ?? 'nothing'}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setWorldId(id)}
+                        className={cn(
+                          'flex items-center gap-2.5 rounded-[var(--radius-control)] border px-2.5 py-1.5 text-left text-[0.875rem] transition-colors lg:w-full lg:border-transparent lg:py-2',
+                          active
+                            ? 'border-accent/40 bg-accent/[0.08] text-strong'
+                            : 'border-line text-body hover:bg-[rgb(var(--tint)/0.04)] hover:text-strong'
+                        )}
+                      >
+                        <span
+                          aria-hidden
+                          className={cn(
+                            'flex size-3.5 flex-none items-center justify-center rounded-full border',
+                            active ? 'border-accent' : 'border-line-strong'
+                          )}
+                        >
+                          {active ? <span className="size-1.5 rounded-full bg-accent" /> : null}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          {result ? result.scenario.world.label : 'Nothing wrong'}
+                        </span>
+                        {/* What it does to each wallet, as the verdict's glyph. */}
+                        <span aria-hidden className="hidden flex-none gap-0.5 lg:flex">
+                          {(result?.wallets ?? today).map((outcome) => {
+                            const Icon = VERDICT[outcome.verdict].icon
+                            return (
+                              <Icon
+                                key={outcome.walletId}
+                                className={cn('size-3.5', VERDICT[outcome.verdict].ink)}
+                                strokeWidth={2.5}
+                              />
+                            )
+                          })}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+                <p className="hidden px-2 pb-1 pt-4 text-xs leading-relaxed text-faint lg:block">
+                  {worlds.length} of the {tried} situations it tries on this plan. On yours it tries
+                  every one, and you can take away anything in it.
+                </p>
+              </div>
+
+              <div className="min-w-0">
+                <ul
+                  aria-label="Each wallet"
+                  aria-live="polite"
+                  className="flex flex-wrap items-center gap-x-6 gap-y-1.5 border-b border-line px-5 py-3"
+                >
+                  {(current?.wallets ?? today).map((outcome) => {
+                    const wallet = example.wallets.find((entry) => entry.id === outcome.walletId)
+                    const style = VERDICT[outcome.verdict]
+                    const Icon = style.icon
+                    return (
+                      <li
+                        key={outcome.walletId}
+                        className="flex items-center gap-1.5 text-[0.9375rem]"
+                      >
+                        <Icon className={cn('size-4', style.ink)} strokeWidth={2.5} aria-hidden />
+                        <span className="font-medium text-strong">
+                          {wallet?.label ?? 'A wallet'}
+                        </span>
+                        <span className={cn('font-medium', style.ink)}>{style.label}</span>
+                      </li>
+                    )
+                  })}
+                </ul>
+                <PlanWorld
+                  plan={example}
+                  graph={preview}
+                  verdicts={
+                    current
+                      ? new Map(
+                          current.wallets.map((outcome) => [outcome.walletId, outcome.verdict])
+                        )
+                      : undefined
+                  }
+                  height="min(64vh, 38rem, 80vw)"
+                  label={`A worked example, two of three keys across three sites${current ? `: ${current.scenario.label}` : ', with nothing wrong'}.`}
+                  fallback={<PlanDiagram graph={preview} />}
+                />
+              </div>
             </div>
             <figcaption
               className="mt-3 text-[0.8125rem] leading-relaxed text-muted"
@@ -301,28 +382,7 @@ export function Welcome() {
               {current ? (
                 <>
                   <span className="text-strong">{current.scenario.label}.</span>{' '}
-                  {current.wallets.map((outcome, position) => {
-                    const wallet = example.wallets.find((entry) => entry.id === outcome.walletId)
-                    return (
-                      <span key={outcome.walletId}>
-                        {position > 0 ? ', ' : ''}
-                        {wallet?.label ?? 'A wallet'}:{' '}
-                        <span
-                          className={cn(
-                            'font-semibold',
-                            outcome.verdict === 'safe'
-                              ? 'text-ok'
-                              : outcome.verdict === 'degraded'
-                                ? 'text-medium'
-                                : 'text-critical'
-                          )}
-                        >
-                          {VERDICT[outcome.verdict].label}
-                        </span>
-                      </span>
-                    )
-                  })}
-                  .
+                  {current.scenario.question}
                 </>
               ) : (
                 'Two of three keys, each a device and a steel plate, each in a place. Pick something to take away.'
@@ -331,6 +391,8 @@ export function Welcome() {
           </figure>
         ) : null}
       </section>
+
+      {proof ? <ProvenFix proof={proof} /> : null}
 
       {documents ? (
         <section className="bg-[var(--c-band)] text-[var(--c-band-muted)]">
