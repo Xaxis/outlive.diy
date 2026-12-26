@@ -54,6 +54,19 @@ describe('the application', () => {
     expect(screen.getByText(/it sends your plan nowhere/i)).toBeInTheDocument()
   })
 
+  it('lets the guard be tried on the landing page', async () => {
+    reset()
+    const user = userEvent.setup()
+    render(<Landing />)
+    const demo = await screen.findByRole('region', { name: /try to give it a seed phrase/i })
+    await user.click(within(demo).getByRole('button', { name: /a made-up seed phrase/i }))
+    expect(within(demo).getByText('Refused.')).toBeInTheDocument()
+    // The clean example is clean: accepted, not kept with a warning.
+    await user.click(within(demo).getByRole('button', { name: /^a description$/i }))
+    expect(within(demo).getByText('Accepted.')).toBeInTheDocument()
+    expect(useStore.getState().plans).toHaveLength(0)
+  })
+
   it("shows the worked example's worst finding and the fix it tested", async () => {
     reset()
     const example = exampleById('two-of-three')!

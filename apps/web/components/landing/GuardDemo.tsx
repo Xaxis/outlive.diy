@@ -20,8 +20,11 @@ function madeUpKey(): string {
   return `xpub6${Array.from({ length: 106 }, () => BASE58[Math.floor(Math.random() * 58)]).join('')}`
 }
 
+// Every word here is checked: "a hardware wallet" and "a bank safe" run three
+// BIP-39 words together and earn a warning, which is not what an example of a
+// clean description should show. The landing test holds it to no warning.
 const DESCRIPTION =
-  'Two of three: a hardware wallet at home with its steel plate, one at a relative’s house, one in a bank box.'
+  'Two of three. Signer A at home with its steel plate, Signer B at a relative’s house, Signer C in a bank box.'
 
 /**
  * The guard every field on this site runs, as a field to try it on.
