@@ -159,10 +159,26 @@ export function MapView() {
     [groups]
   )
   const total = lens.groups.reduce((sum, group) => sum + group.scenarios.length, 0)
+  // On a narrow screen the list and the toggles sit below the world, a
+  // scroll away from what they change, and a choice made there changed
+  // nothing the reader could see. When none of the answer is on screen, it
+  // is brought there.
+  const answer = useRef<HTMLDivElement>(null)
+  const showAnswer = () =>
+    requestAnimationFrame(() => {
+      const card = answer.current
+      if (!card || window.matchMedia?.('(min-width: 64rem)').matches) return
+      const top = card.getBoundingClientRect().top
+      if (top >= 56 && top < window.innerHeight - 160) return
+      const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      card.scrollIntoView?.({ block: 'start', behavior: still ? 'auto' : 'smooth' })
+    })
+
   const pickWorld = (id: string) => {
     setComposed(null)
     setKnocked([])
     setLens(id)
+    showAnswer()
   }
 
   const step = useCallback(
@@ -311,6 +327,7 @@ export function MapView() {
         ? current.filter((entry) => entry.id !== thing.id)
         : [...current, thing]
     )
+    showAnswer()
   }
   const things: Knockout[] = [
     ...plan.locations.map((entry) => ({
@@ -516,7 +533,10 @@ export function MapView() {
             {/* The answer, above the picture: which situation this is, then
                 what it took, what it does to each wallet and what to do,
                 told in that order each time the situation changes. */}
-            <div className="story-frame mb-3 rounded-[var(--radius-card)] border border-line bg-surface px-4 py-3 shadow-[var(--elev-1)]">
+            <div
+              ref={answer}
+              className="story-frame mb-3 scroll-mt-[calc(var(--header-h)+0.75rem)] rounded-[var(--radius-card)] border border-line bg-surface px-4 py-3 shadow-[var(--elev-1)]"
+            >
               <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
                 <div className="min-w-[12rem] flex-1">
                   <p className="text-[0.75rem] text-muted">{kicker}</p>
@@ -594,7 +614,15 @@ export function MapView() {
             </div>
 
             {graph ? (
-              <div className={cn(full && 'min-h-0 flex-1')}>
+              <div
+                className={cn(
+                  // A frame no taller than a plan is deep for its width: a
+                  // plan is wide, and a taller frame is sky above and below
+                  // it that pushes the bottom of it off the screen.
+                  '[container-type:inline-size] [--world-h:min(70vh,46rem,115cqw)] lg:[--world-h:min(70vh,46rem,72cqw)]',
+                  full && 'min-h-0 flex-1'
+                )}
+              >
                 <PlanWorld
                   plan={plan}
                   graph={worldGraph ?? graph}
@@ -603,9 +631,7 @@ export function MapView() {
                   selectedId={mode === 'inspect' ? selectedId : null}
                   onSelectNode={onNode}
                   wheel={full ? 'zoom' : 'page'}
-                  // No taller than the plan is deep for the width it has: a phone's
-                  // column is tall and narrow, and the plan is wide.
-                  height={full ? 'calc(100dvh - 8rem)' : 'min(70vh, 46rem, 115vw)'}
+                  height={full ? 'calc(100dvh - 8rem)' : 'var(--world-h)'}
                   label={`The plan as a world: ${caption}`}
                   fallback={
                     <PlanDiagram

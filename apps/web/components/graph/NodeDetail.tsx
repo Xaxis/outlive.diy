@@ -13,7 +13,7 @@ import {
   type Ref,
 } from '@outlive/core'
 import { Button } from '@/components/ui/Button.tsx'
-import { SeverityDot } from '@/components/ui/Severity.tsx'
+import { SeverityDot, SeverityWord } from '@/components/ui/Severity.tsx'
 import { QuorumBar } from './QuorumBar.tsx'
 import type { Lens } from './Lens.tsx'
 import { cn } from '@/lib/cn.ts'
@@ -246,6 +246,7 @@ export function NodeDetail({
                   <SeverityDot severity={finding.severity} className="mt-[0.4rem]" />
                   <span className="min-w-0 text-[0.8125rem] leading-snug text-body">
                     {finding.title}
+                    <SeverityWord severity={finding.severity} />
                   </span>
                 </li>
               ))}

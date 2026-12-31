@@ -11,8 +11,24 @@ export const SEVERITY_LABEL: Record<Severity, string> = {
   info: 'Note',
 }
 
+/** A dot in the severity's colour. Never on its own: a SeverityWord says what it means. */
 export function SeverityDot({ severity, className }: { severity: Severity; className?: string }) {
   return <span data-sev={severity} className={cn('sev-dot', className)} aria-hidden />
+}
+
+/**
+ * The severity in words, set after a finding's title as a tag, so that a list
+ * of dots is never a list of colours a reader has to decode.
+ */
+export function SeverityWord({ severity, className }: { severity: Severity; className?: string }) {
+  return (
+    <span
+      data-sev={severity}
+      className={cn('sev-text ml-1.5 whitespace-nowrap text-xs font-medium', className)}
+    >
+      {SEVERITY_LABEL[severity]}
+    </span>
+  )
 }
 
 /**

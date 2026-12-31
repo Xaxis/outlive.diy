@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import { LockOpen, TriangleAlert, X } from 'lucide-react'
-import { describeDuration, describeTolerance, type RecoveryRoute } from '@outlive/core'
+import { describeDuration, type RecoveryRoute } from '@outlive/core'
 import { cn } from '@/lib/cn.ts'
 
 /**
@@ -88,6 +88,7 @@ export function RecoveryChart({
   const max = longest * 1.08
   const at = (days: number) => `${(days / max) * 100}%`
   const toleranceShown = toleranceDays > 0
+  const limit = asLength(toleranceDays)
 
   const ticks = useMemo(() => {
     const step = niceStep(max)
@@ -108,8 +109,8 @@ export function RecoveryChart({
           {noRoute > 0 ? `${noRoute} with no route. ` : ''}
           {toleranceShown
             ? overCount === 0
-              ? `None past ${describeTolerance(toleranceDays)}, which is what you said you could wait.`
-              : `${overCount} past ${describeTolerance(toleranceDays)}, which is what you said you could wait.`
+              ? `None takes longer than ${limit}, which is what you said you could wait.`
+              : `${overCount} ${overCount === 1 ? 'takes' : 'take'} longer than ${limit}, which is what you said you could wait.`
             : 'You said a recovery has to happen the same day.'}
         </span>
       </figcaption>
@@ -117,14 +118,19 @@ export function RecoveryChart({
       {/* On a phone each label sits above its bar at full width, because an
           eight-rem column cut every route's name off where it said what
           happened. */}
-      <div className="grid grid-cols-[minmax(0,13rem)_minmax(0,1fr)] gap-x-3 max-sm:grid-cols-[minmax(0,1fr)]">
+      {/* As wide as the longest name needs, to a limit: the bars rarely use
+          the whole scale, and a name cut off is a route the reader cannot
+          tell from the next. */}
+      <div className="grid grid-cols-[fit-content(18rem)_minmax(0,1fr)] gap-x-3 max-sm:grid-cols-[minmax(0,1fr)]">
         {/* The axis, above the bars so it is read before them. */}
         <span className="max-sm:hidden" />
         <div className="relative mb-1 mt-4 h-4 text-[0.625rem] text-faint" aria-hidden>
           {ticks.map((tick) => (
             <span
               key={tick}
-              className="mono absolute -translate-x-1/2 tabular-nums first:translate-x-0"
+              // Sans, not mono: the mono face slashes its zero, and at this
+              // size a slashed 0 reads as an 8.
+              className="absolute -translate-x-1/2 tabular-nums first:translate-x-0"
               style={{ left: at(tick) }}
             >
               {tick === 0 ? '0' : `${tick}d`}
@@ -140,8 +146,16 @@ export function RecoveryChart({
               )}
               style={{ left: at(toleranceDays) }}
             >
-              you: {describeTolerance(toleranceDays).replace(/^within /, '')}
+              you: {limit}
             </span>
+          ) : null}
+          {/* The line itself runs up to its name, so the name is read as
+              the line's and not as the tick's beside it. */}
+          {toleranceShown ? (
+            <span
+              className="absolute -bottom-1 -top-1 w-0 border-l border-dashed border-strong/60"
+              style={{ left: at(toleranceDays) }}
+            />
           ) : null}
         </div>
 
@@ -267,7 +281,15 @@ export function RecoveryChart({
       <p className="mt-2 min-h-[1.25rem] text-xs text-faint" aria-live="polite">
         {hovered
           ? `${hovered.route.title}: ${label(hovered)}. Click to open the route.`
-          : 'Point at a route for what it says. Click one to open it below.'}
+          : // A touch screen has nothing to point with.
+            [
+              <span key="pointer" className="[@media(hover:none)]:hidden">
+                Point at a route for what it says. Click one to open it below.
+              </span>,
+              <span key="touch" className="hidden [@media(hover:none)]:inline">
+                Press a route to open it below.
+              </span>,
+            ]}
       </p>
     </figure>
   )
@@ -298,4 +320,13 @@ function niceStep(max: number): number {
   const power = 10 ** Math.floor(Math.log10(rough))
   const scaled = rough / power
   return (scaled <= 1 ? 1 : scaled <= 2 ? 2 : scaled <= 5 ? 5 : 10) * power
+}
+
+/** A tolerance as a length of time, for "longer than ..." and the line's name. */
+function asLength(days: number): string {
+  if (days <= 1) return 'a day'
+  if (days <= 7) return `${days} days`
+  if (days <= 31) return 'about a month'
+  if (days <= 120) return 'a few months'
+  return days >= 360 ? 'a year' : `${Math.round(days / 30)} months`
 }

@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 import { Check, LoaderCircle } from 'lucide-react'
 import { fixesFor, SEVERITY_ORDER, type Plan, type RankedFix } from '@outlive/core'
 import { Button } from '@/components/ui/Button.tsx'
-import { SeverityDot } from '@/components/ui/Severity.tsx'
+import { SeverityDot, SeverityWord } from '@/components/ui/Severity.tsx'
 import { useStore } from '@/lib/store.ts'
 
 /**
@@ -94,7 +94,10 @@ export function FixList({
                     {result.opens.slice(0, 2).map((finding) => (
                       <span key={finding.id} className="flex items-center gap-1">
                         <SeverityDot severity={finding.severity} />
-                        opens: {finding.title}
+                        <span>
+                          opens: {finding.title}
+                          <SeverityWord severity={finding.severity} />
+                        </span>
                       </span>
                     ))}
                     {result.opens.length > 2 ? (

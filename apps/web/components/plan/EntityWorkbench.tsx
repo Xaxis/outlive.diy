@@ -20,7 +20,7 @@ import {
 import { Button } from '@/components/ui/Button.tsx'
 import { cn } from '@/lib/cn.ts'
 import { EmptyState } from '@/components/ui/Surface.tsx'
-import { SeverityDot } from '@/components/ui/Severity.tsx'
+import { SeverityDot, SeverityWord } from '@/components/ui/Severity.tsx'
 import { LocationInspector } from './LocationInspector.tsx'
 import { PersonInspector } from './PersonInspector.tsx'
 import { DeviceInspector } from './DeviceInspector.tsx'
@@ -165,6 +165,9 @@ export function EntityWorkbench({
                       {labelOf(kind, entity)}
                     </span>
                     <span className="mt-0.5 block truncate text-xs text-muted">
+                      {severity ? (
+                        <SeverityWord severity={severity} className="ml-0 mr-1.5" />
+                      ) : null}
                       {summarise(plan, kind, entity)}
                     </span>
                   </span>
@@ -262,6 +265,7 @@ function RelatedFindings({
               <SeverityDot severity={finding.severity} className="mt-[0.4rem]" />
               <span className="text-[0.8125rem] leading-snug text-muted hover:text-body">
                 {finding.title}
+                <SeverityWord severity={finding.severity} />
               </span>
             </button>
           </li>

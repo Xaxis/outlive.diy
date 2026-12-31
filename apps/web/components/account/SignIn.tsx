@@ -22,6 +22,12 @@ export function SignIn({ onSignedIn }: { onSignedIn?: () => void }) {
 
   async function askForCode(event?: FormEvent) {
     event?.preventDefault()
+    // Said when pressed rather than a button greyed out until then, which
+    // read as broken and never said why.
+    if (!email.includes('@')) {
+      setProblem('Type the address the code should go to.')
+      return
+    }
     setBusy(true)
     setProblem(null)
     try {
@@ -82,7 +88,7 @@ export function SignIn({ onSignedIn }: { onSignedIn?: () => void }) {
       <Button
         type="submit"
         variant="primary"
-        disabled={busy || !email.includes('@')}
+        disabled={busy}
         icon={<Mail className="size-3.5" aria-hidden />}
       >
         {busy ? 'Sending…' : 'Send me a code'}

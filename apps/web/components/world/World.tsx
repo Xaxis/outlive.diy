@@ -42,6 +42,12 @@ export interface WorldProps {
   wheel?: 'zoom' | 'page'
   /** Light moving along what holds. Off for reduced motion. */
   flow?: boolean
+  /**
+   * Pixels at the top and bottom of the canvas that something laid over it
+   * covers, so the plan is framed in the part that can be seen rather than
+   * behind a card.
+   */
+  inset?: { top: number; bottom: number }
   className?: string
   label: string
 }
@@ -83,6 +89,7 @@ export default function World({
   onSelectNode,
   wheel = 'page',
   flow = true,
+  inset,
   className,
   label,
 }: WorldProps) {
@@ -242,7 +249,12 @@ export default function World({
       >
         <color attach="background" args={[palette.canvas]} />
         <SceneLight palette={palette} layout={layout} />
-        <Rig layout={layout} haze={palette.canvas} />
+        <Rig
+          layout={layout}
+          haze={palette.canvas}
+          insetTop={inset?.top ?? 0}
+          insetBottom={inset?.bottom ?? 0}
+        />
         <Ground
           palette={palette}
           size={Math.max(60, (layout.bounds.maxX - layout.bounds.minX) * 3)}
@@ -445,7 +457,9 @@ function AnchorText({
           {place.node.label}
         </span>
         {place.node.detail ? (
-          <span className="world-tag block text-[0.6875rem] text-muted">{place.node.detail}</span>
+          <span className="world-tag world-detail block text-[0.6875rem] text-muted">
+            {place.node.detail}
+          </span>
         ) : null}
       </span>
     )
@@ -478,12 +492,12 @@ function AnchorText({
         </span>
         <span
           className={cn(
-            'world-tag mt-0.5 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[0.6875rem] font-medium text-strong',
+            'world-tag world-chip mt-0.5 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[0.6875rem] font-medium text-strong',
             style.cell
           )}
         >
           <Icon className={cn('size-3', style.ink)} strokeWidth={2.5} />
-          {style.label}
+          <span className="world-verdict">{style.label}</span>
         </span>
       </span>
     )
@@ -499,6 +513,49 @@ function AnchorText({
 }
 
 /** Projects every label's anchor to the screen, each frame, without React. */
+// Which name gives way when two land on each other: a wallet's name and
+// verdict are the answer, a place's name is where things are, and the rest
+// name themselves when pointed at.
+const RANK: Record<Anchor['kind'], number> = {
+  wallet: 0,
+  place: 1,
+  key: 2,
+  person: 3,
+  region: 4,
+  thing: 5,
+}
+
+interface Box {
+  left: number
+  right: number
+  top: number
+  bottom: number
+}
+
+/**
+ * Where a name's words are, in the world's own pixels, with its anchor at
+ * (x, y): every piece of text in it, together. Measured from the name's own
+ * corner, so the answer does not wait on the browser applying the position
+ * just given to it.
+ */
+function boxOf(element: HTMLElement, x: number, y: number): Box {
+  const origin = element.getBoundingClientRect()
+  const box = { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity }
+  for (const tag of element.querySelectorAll('.world-tag')) {
+    const rect = tag.getBoundingClientRect()
+    // A line let go of measures nothing.
+    if (rect.width === 0 && rect.height === 0) continue
+    box.left = Math.min(box.left, x + rect.left - origin.left)
+    box.right = Math.max(box.right, x + rect.right - origin.left)
+    box.top = Math.min(box.top, y + rect.top - origin.top)
+    box.bottom = Math.max(box.bottom, y + rect.bottom - origin.top)
+  }
+  return box
+}
+
+const overlaps = (a: Box, b: Box, drop: number) =>
+  a.left < b.right && a.right > b.left && a.top + drop < b.bottom && a.bottom + drop > b.top
+
 function Labels({
   anchors,
   elements,
@@ -509,6 +566,7 @@ function Labels({
   const { camera, size } = useThree()
   const point = useMemo(() => new THREE.Vector3(), [])
   useFrame(() => {
+    const shown: { anchor: Anchor; element: HTMLElement; x: number; y: number }[] = []
     for (const anchor of anchors) {
       const element = elements.current.get(anchor.id)
       if (!element) continue
@@ -520,7 +578,51 @@ function Labels({
       const x = ((point.x + 1) / 2) * size.width
       const y = ((1 - point.y) / 2) * size.height
       element.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`
+      shown.push({ anchor, element, x, y })
+    }
+    // Wallets close together keep their names and say their verdicts as
+    // the glyph alone, which is a shape and not only a colour.
+    const wallets = shown.filter((entry) => entry.anchor.kind === 'wallet')
+    for (const wallet of wallets) wallet.element.classList.remove('tight')
+    const full = wallets.map((wallet) => boxOf(wallet.element, wallet.x, wallet.y))
+    const crowded = full.some((a, i) => full.some((b, j) => j > i && overlaps(a, b, 0)))
+    for (const wallet of wallets) wallet.element.classList.toggle('tight', crowded)
+
+    // Then any name that lands on one already placed. A place first lets go
+    // of its second line, how far away it is, and stays by its plinth; a
+    // wallet's or a place's name that still lands on one steps down until
+    // it clears, since both are needed; any other stays hidden until the
+    // camera moves it clear.
+    shown.sort((a, b) => RANK[a.anchor.kind] - RANK[b.anchor.kind] || a.x - b.x)
+    const placed: Box[] = []
+    for (const { anchor, element, x, y } of shown) {
+      if (anchor.kind === 'place') element.classList.remove('brief')
+      let box = boxOf(element, x, y)
+      let drop = 0
+      let hidden = false
+      for (let pass = 0; pass < 4; pass++) {
+        const hit = placed.find((other) => overlaps(box, other, drop))
+        if (!hit) break
+        if (RANK[anchor.kind] > RANK.place) {
+          hidden = true
+          break
+        }
+        if (anchor.kind === 'place' && !element.classList.contains('brief')) {
+          element.classList.add('brief')
+          box = boxOf(element, x, y)
+          continue
+        }
+        drop = hit.bottom - box.top + 2
+      }
+      if (hidden) {
+        element.style.visibility = 'hidden'
+        continue
+      }
+      if (drop) {
+        element.style.transform = `translate3d(${x.toFixed(1)}px, ${(y + drop).toFixed(1)}px, 0)`
+      }
       element.style.visibility = 'visible'
+      placed.push({ ...box, top: box.top + drop, bottom: box.bottom + drop })
     }
   })
   return null
@@ -593,7 +695,17 @@ const FILL = 0.9
  * The camera: framed on the whole plan from the front and above, turned with a
  * drag, panned with a right drag, zoomed with a pinch or a modified wheel.
  */
-function Rig({ layout, haze }: { layout: WorldLayout; haze: string }) {
+function Rig({
+  layout,
+  haze,
+  insetTop,
+  insetBottom,
+}: {
+  layout: WorldLayout
+  haze: string
+  insetTop: number
+  insetBottom: number
+}) {
   const { camera, gl, scene, size, invalidate } = useThree()
   const controls = useRef<OrbitControls | null>(null)
 
@@ -637,9 +749,24 @@ function Rig({ layout, haze }: { layout: WorldLayout; haze: string }) {
       ]),
       ...layout.people.map((p) => new THREE.Vector3(p.x, 1.7, p.z)),
     ]
+    // The part of the canvas nothing covers, in the projection's terms (-1 at
+    // the bottom, 1 at the top), with the same margin inside it as the whole
+    // canvas would have had. A band too thin to read a plan in is ignored:
+    // behind a card beats a plan too small to see.
+    const height = Math.max(1, size.height)
+    const usable = (height - insetTop - insetBottom) / height > 0.2
+    const ceiling = usable ? 1 - (2 * insetTop) / height : 1
+    const floor = usable ? -1 + (2 * insetBottom) / height : -1
+    const margin = (1 - FILL) * ((ceiling - floor) / 2)
+    // The wallets' names and verdicts hang below their safes as page text,
+    // outside every corner measured here, so the bottom keeps room for them.
+    const below = Math.max(margin, (2 * 44) / height)
+    const middle = (ceiling + floor) / 2
     // A tall, narrow frame looks further down, so the plan's depth uses the
-    // height it has instead of leaving it empty above and below.
-    const portrait = camera.aspect < 1
+    // height it has instead of leaving it empty above and below. The frame
+    // is the band the plan is fitted into, so a tall canvas whose middle is
+    // all that shows is looked at as the short, wide strip it is.
+    const portrait = (size.width / Math.max(1, size.height)) * (2 / (ceiling - floor)) < 1
     const direction = new THREE.Vector3().setFromSphericalCoords(
       1,
       portrait ? 0.62 : POLAR,
@@ -664,27 +791,43 @@ function Rig({ layout, haze }: { layout: WorldLayout; haze: string }) {
       }
       return { left, right, bottom, top }
     }
-    let distance = 20
-    for (let pass = 0; pass < 2; pass++) {
-      let near = 2
-      let far = 400
-      for (let step = 0; step < 30; step++) {
-        const mid = (near + far) / 2
-        const box = extent(mid)
-        const fits = box.left > -FILL && box.right < FILL && box.bottom > -FILL && box.top < FILL
-        if (fits) far = mid
-        else near = mid
-      }
-      distance = far
-      // Centre what was fitted: move the target by the box's offset on screen.
-      const box = extent(distance)
+    // Where the camera looks, so the plan sits centred across and at the
+    // middle of the band up and down at this distance. The camera always
+    // looks at the middle of the canvas, so a band above or below it is
+    // reached by looking past the plan; each step corrects for the last,
+    // since moving what it looks at changes the perspective a little.
+    const centre = new THREE.Vector3((minX + maxX) / 2, 0.9, (minZ + maxZ) / 2)
+    const right = new THREE.Vector3()
+    const up = new THREE.Vector3()
+    const place = (distance: number) => {
+      target.copy(centre)
       const halfH = distance * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))
       const halfW = halfH * camera.aspect
-      const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0)
-      const up = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1)
-      target.addScaledVector(right, ((box.left + box.right) / 2) * halfW)
-      target.addScaledVector(up, ((box.bottom + box.top) / 2) * halfH)
+      let box = extent(distance)
+      for (let step = 0; step < 3; step++) {
+        right.setFromMatrixColumn(camera.matrixWorld, 0)
+        up.setFromMatrixColumn(camera.matrixWorld, 1)
+        target.addScaledVector(right, ((box.left + box.right) / 2) * halfW)
+        target.addScaledVector(up, ((box.bottom + box.top) / 2 - middle) * halfH)
+        box = extent(distance)
+      }
+      return box
     }
+    let near = 2
+    let far = 400
+    for (let step = 0; step < 30; step++) {
+      const mid = (near + far) / 2
+      const box = place(mid)
+      const fits =
+        box.left > -FILL &&
+        box.right < FILL &&
+        box.bottom > floor + below &&
+        box.top < ceiling - margin
+      if (fits) far = mid
+      else near = mid
+    }
+    const distance = far
+    place(distance)
     camera.position.copy(target).addScaledVector(direction, distance)
     orbit.target.copy(target)
     // The floor fades out past the plan, measured from where the camera
@@ -694,7 +837,21 @@ function Rig({ layout, haze }: { layout: WorldLayout; haze: string }) {
     orbit.maxDistance = distance * 2.2
     orbit.update()
     invalidate()
-  }, [camera, scene, haze, layout, minX, maxX, minZ, maxZ, size.width, size.height, invalidate])
+  }, [
+    camera,
+    scene,
+    haze,
+    layout,
+    minX,
+    maxX,
+    minZ,
+    maxZ,
+    size.width,
+    size.height,
+    insetTop,
+    insetBottom,
+    invalidate,
+  ])
 
   useFrame(() => {
     if (controls.current?.update()) invalidate()

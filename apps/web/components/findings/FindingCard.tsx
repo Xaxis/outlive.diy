@@ -43,12 +43,9 @@ export function FindingSummary({ finding, compact }: { finding: Finding; compact
               </span>
               <span aria-hidden>·</span>
               <span>{CATEGORY_LABEL[finding.category]}</span>
-              {finding.world ? (
-                <>
-                  <span aria-hidden>·</span>
-                  <span className="truncate">{finding.world}</span>
-                </>
-              ) : null}
+              {/* Its own line: as one more item it wrapped wherever the
+                  width ran out and left a dot hanging at the end of a line. */}
+              {finding.world ? <span className="basis-full truncate">{finding.world}</span> : null}
             </>
           )}
         </span>

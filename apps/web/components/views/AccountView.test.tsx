@@ -66,9 +66,13 @@ describe('the account', () => {
   it('offers sign-in and says, in the checked words, everything an account keeps', async () => {
     reset()
     withPlan()
+    const fetchSpy = vi.spyOn(globalThis, 'fetch')
     render(<App />)
     goto('#/account')
-    expect(await screen.findByRole('button', { name: 'Send me a code' })).toBeDisabled()
+    // Pressed with no address, it says what it needs and asks the service nothing.
+    await userEvent.click(await screen.findByRole('button', { name: 'Send me a code' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Type the address the code should go to.')
+    expect(fetchSpy).not.toHaveBeenCalled()
     for (const holding of HOLDINGS) expect(screen.getByText(holding.what)).toBeInTheDocument()
     expect(
       screen.getByText(/the address is used to send that code and is not kept/i)

@@ -96,7 +96,7 @@ export function Beside({
               {heads ? (
                 <p
                   className={cn(
-                    'flex items-baseline gap-2 bg-sunken/60 px-4 pb-1.5 pt-2.5 text-xs',
+                    'flex items-center gap-2 bg-sunken/60 px-4 pb-1.5 pt-2.5 text-xs',
                     at > 0 && 'border-t border-line'
                   )}
                 >

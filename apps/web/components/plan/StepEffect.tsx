@@ -4,7 +4,7 @@ import { useMemo } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { disasterGroups, type AnalysisReport, type Finding, type Plan } from '@outlive/core'
 import { Info, Section } from '@/components/ui/Surface.tsx'
-import { SeverityDot } from '@/components/ui/Severity.tsx'
+import { SeverityDot, SeverityWord } from '@/components/ui/Severity.tsx'
 import { navigateTo } from '@/lib/router.ts'
 import { useStore, type EntityKind } from '@/lib/store.ts'
 
@@ -166,9 +166,7 @@ export function StepEffect({
                 <SeverityDot severity={finding.severity} className="mt-[0.4rem]" />
                 <span className="min-w-0 text-[0.8125rem] leading-snug">
                   <span className="text-body">{finding.title}</span>
-                  <span data-sev={finding.severity} className="sev-text ml-1.5 text-xs">
-                    {finding.severity}
-                  </span>
+                  <SeverityWord severity={finding.severity} />
                 </span>
               </li>
             ))}

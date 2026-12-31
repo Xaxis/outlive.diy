@@ -29,7 +29,7 @@ import { PlanWorld } from '@/components/world/PlanWorld.tsx'
 import { ImproveButton } from '@/components/findings/ImproveButton.tsx'
 import { AskClaude } from '@/components/ai/AskClaude.tsx'
 import { NextMove } from '@/components/findings/NextMove.tsx'
-import { SeverityBar, SeverityDot } from '@/components/ui/Severity.tsx'
+import { SeverityBar, SeverityDot, SeverityWord } from '@/components/ui/Severity.tsx'
 import { Button } from '@/components/ui/Button.tsx'
 import { useActivePlan, useStore } from '@/lib/store.ts'
 import { useReport, useRunbook, useScenarioResults } from '@/lib/analysis.ts'
@@ -336,6 +336,7 @@ export function OverviewView() {
                       <SeverityDot severity={finding.severity} className="mt-[0.45rem]" />
                       <span className="min-w-0 text-[0.9375rem] leading-snug text-body hover:text-strong">
                         {finding.title}
+                        <SeverityWord severity={finding.severity} />
                       </span>
                     </button>
                   </li>

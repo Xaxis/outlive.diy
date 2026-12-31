@@ -10,7 +10,7 @@ import {
   type FindingCategory,
 } from '@outlive/core'
 import { MEASURE, Panel, ViewHeader } from '@/components/ui/Surface.tsx'
-import { SeverityDot } from '@/components/ui/Severity.tsx'
+import { SeverityDot, SeverityWord } from '@/components/ui/Severity.tsx'
 import { cn } from '@/lib/cn.ts'
 import { Disclosure } from '@/components/ui/Disclosure.tsx'
 
@@ -174,6 +174,7 @@ export function ReasoningView() {
                           <SeverityDot severity={rule.baseSeverity} />
                           <span className="text-[0.875rem] font-medium text-strong">
                             {rule.looksFor}
+                            <SeverityWord severity={rule.baseSeverity} />
                           </span>
                         </span>
                         <span className="mt-1 block text-[0.8125rem] leading-relaxed text-muted">

@@ -29,7 +29,7 @@ import { Button } from '@/components/ui/Button.tsx'
 import { ImproveButton } from '@/components/findings/ImproveButton.tsx'
 import { MEASURE, Callout, Panel, SectionHeading, ViewHeader } from '@/components/ui/Surface.tsx'
 import { Field, Select } from '@/components/ui/Field.tsx'
-import { SeverityDot } from '@/components/ui/Severity.tsx'
+import { SeverityDot, SeverityWord } from '@/components/ui/Severity.tsx'
 import { PlanDiagram } from '@/components/graph/PlanDiagram.tsx'
 import { PlanWorld, useWorldAvailable } from '@/components/world/PlanWorld.tsx'
 import { useActivePlan, useComparePlan, useStore } from '@/lib/store.ts'
@@ -343,6 +343,7 @@ export function CompareView() {
                     <span className="min-w-0">
                       <span className="block text-[0.8125rem] leading-snug text-body">
                         {finding.title}
+                        <SeverityWord severity={finding.severity} />
                       </span>
                       <span className="mono text-xs text-faint">{finding.rule}</span>
                     </span>

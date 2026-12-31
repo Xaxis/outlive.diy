@@ -2,7 +2,7 @@
 
 import { TriangleAlert } from 'lucide-react'
 import type { AnalysisReport, Plan } from '@outlive/core'
-import { SeverityDot } from '@/components/ui/Severity.tsx'
+import { SeverityDot, SeverityWord } from '@/components/ui/Severity.tsx'
 import { cn } from '@/lib/cn.ts'
 
 /** The rules that are about who made the devices, rather than where they are. */
@@ -58,7 +58,10 @@ export function DeviceShelf({ plan, report }: { plan: Plan; report: AnalysisRepo
             {findings.map((finding) => (
               <li key={finding.id} className="flex items-start gap-2 text-[0.8125rem] text-body">
                 <SeverityDot severity={finding.severity} className="mt-[0.45rem]" />
-                {finding.title}
+                <span>
+                  {finding.title}
+                  <SeverityWord severity={finding.severity} />
+                </span>
               </li>
             ))}
           </ul>

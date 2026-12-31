@@ -88,7 +88,7 @@ export function StoryBeats({
           <div data-sev={worst.severity}>
             {near ? (
               <p className="mb-1 text-[0.8125rem] leading-snug text-muted">
-                No finding comes from this situation alone. The nearest, about what{' '}
+                No finding of its own. The nearest, about what{' '}
                 {adversary ? 'they can reach' : 'it took'}:
               </p>
             ) : null}
@@ -98,7 +98,7 @@ export function StoryBeats({
               </span>
               <span className="font-medium text-strong">{worst.title}</span>
             </p>
-            <p className="mt-0.5 line-clamp-2 text-[0.8125rem] leading-snug text-muted">
+            <p className="story-remedy mt-0.5 line-clamp-2 text-[0.8125rem] leading-snug text-muted">
               {worst.remediation}
             </p>
             {todoAction || story.todo.length > 1 ? (

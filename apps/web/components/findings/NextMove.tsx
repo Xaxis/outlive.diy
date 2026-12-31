@@ -15,7 +15,7 @@ import {
 import { navigateTo } from '@/lib/router.ts'
 import { Disclosure } from '@/components/ui/Disclosure.tsx'
 import { Button } from '@/components/ui/Button.tsx'
-import { SeverityDot } from '@/components/ui/Severity.tsx'
+import { SeverityDot, SeverityWord } from '@/components/ui/Severity.tsx'
 import { baseName, useStore } from '@/lib/store.ts'
 
 /**
@@ -93,6 +93,7 @@ export function NextMove({ plan }: { plan: Plan }) {
             <SeverityDot severity={finding.severity} className="mt-[0.35rem]" />
             <span>
               <span className="text-ok">closes</span> {finding.title}
+              <SeverityWord severity={finding.severity} />
             </span>
           </li>
         ))}
@@ -113,6 +114,7 @@ export function NextMove({ plan }: { plan: Plan }) {
             <SeverityDot severity={finding.severity} className="mt-[0.35rem]" />
             <span>
               <span className="text-medium">opens</span> {finding.title}
+              <SeverityWord severity={finding.severity} />
             </span>
           </li>
         ))}
@@ -217,6 +219,7 @@ function Tradeoffs({ plan }: { plan: Plan }) {
                   <SeverityDot severity={finding.severity} className="mt-[0.3rem]" />
                   <span>
                     <span className="text-ok">closes</span> {finding.title}
+                    <SeverityWord severity={finding.severity} />
                   </span>
                 </li>
               ))}
@@ -236,6 +239,7 @@ function Tradeoffs({ plan }: { plan: Plan }) {
                   <SeverityDot severity={finding.severity} className="mt-[0.3rem]" />
                   <span>
                     <span className="text-medium">opens</span> {finding.title}
+                    <SeverityWord severity={finding.severity} />
                   </span>
                 </li>
               ))}

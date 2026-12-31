@@ -140,7 +140,9 @@ export function ItemList({
                 type="button"
                 onClick={() => toggle(item.id)}
                 aria-expanded={expanded}
-                className="flex min-w-0 flex-1 items-center gap-2.5 py-3 pl-3.5 pr-1 text-left transition-colors hover:bg-[rgb(var(--tint)/0.03)]"
+                // On a phone the badge goes under the words rather than beside
+                // them, where it took the width the title needed.
+                className="grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2.5 py-3 pl-3.5 pr-1 text-left transition-colors hover:bg-[rgb(var(--tint)/0.03)] sm:grid-cols-[auto_minmax(0,1fr)_auto]"
               >
                 <ChevronRight
                   className={cn(
@@ -159,8 +161,12 @@ export function ItemList({
                     {item.summary}
                   </span>
                 </span>
+                {item.badge ? (
+                  <span className="col-start-2 mt-1 sm:col-start-3 sm:mt-0 sm:pr-2.5">
+                    {item.badge}
+                  </span>
+                ) : null}
               </button>
-              {item.badge ? <span className="flex-none">{item.badge}</span> : null}
               {item.onRemove ? (
                 <Button
                   variant="ghost"

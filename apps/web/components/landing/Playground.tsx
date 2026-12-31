@@ -38,7 +38,8 @@ import {
   type Shape,
   type Verdict,
 } from '@outlive/core'
-import { PlanWorld } from '@/components/world/PlanWorld.tsx'
+import { PlanWorld, useWorldAvailable } from '@/components/world/PlanWorld.tsx'
+import { useCovered } from '@/components/world/useCovered.ts'
 import { PlanDiagram } from '@/components/graph/PlanDiagram.tsx'
 import { StoryBeats } from '@/components/scenarios/Story.tsx'
 import { Button, IconButton } from '@/components/ui/Button.tsx'
@@ -255,6 +256,13 @@ export function Playground({ promises }: { promises: React.ReactNode }) {
     observer.observe(node)
     return () => observer.disconnect()
   }, [])
+
+  // What the story card and the grid cover of the world, from the width
+  // where they are laid over it.
+  const { covered, world: stageRef, over: cardRef, under: dockRef } = useCovered()
+  // The flat drawing has no camera to frame it below a card, so in its place
+  // the card, the drawing and the grid stand one under another.
+  const flat = !useWorldAvailable()
 
   const touch = () => setPlaying(false)
   const change = (next: Partial<Setup>) => {
@@ -489,17 +497,24 @@ export function Playground({ promises }: { promises: React.ReactNode }) {
         onPointerDown={touch}
         className="order-2 min-w-0 border-y border-line lg:order-none lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:border-y-0 lg:border-l"
       >
-        <div className="relative flex flex-col lg:sticky lg:top-[var(--header-h)] lg:block lg:h-[calc(100dvh-var(--header-h))]">
+        <div
+          ref={stageRef}
+          className={cn(
+            'relative flex flex-col lg:sticky lg:top-[var(--header-h)] lg:h-[calc(100dvh-var(--header-h))]',
+            !flat && 'lg:block'
+          )}
+        >
           <PlanWorld
             plan={plan}
             graph={graph}
             verdicts={new Map(outcomes.map((outcome) => [outcome.walletId, outcome.verdict]))}
             height="var(--stage-h)"
+            inset={covered}
             className="rounded-none border-0 [--stage-h:min(60vh,26rem)] sm:[--stage-h:min(70vh,34rem)] lg:[--stage-h:100%]"
             label={`Your plan as a world${current.result ? `: ${current.result.scenario.label}` : ', with nothing wrong'}.`}
             fallback={
-              <div className="h-[min(60vh,26rem)] sm:h-[min(70vh,34rem)] lg:h-full">
-                <PlanDiagram graph={graph} height="100%" />
+              <div className="h-[min(60vh,26rem)] sm:h-[min(70vh,34rem)] lg:h-auto lg:min-h-0 lg:flex-1">
+                <PlanDiagram graph={graph} height="100%" minHeight="100%" />
               </div>
             }
           />
@@ -507,7 +522,13 @@ export function Playground({ promises }: { promises: React.ReactNode }) {
           {/* What happened, what it did, and what to do about it, told in
               that order. Over the sky of the world on a wide screen; under
               the outcomes on a narrow one, where over it would cover it. */}
-          <div className="order-3 border-t border-line bg-surface p-4 sm:px-6 lg:absolute lg:left-5 lg:top-5 lg:w-[min(27rem,calc(100%-2.5rem))] lg:rounded-[var(--radius-card)] lg:border lg:bg-surface/92 lg:p-4 lg:shadow-[var(--elev-3)] lg:backdrop-blur xl:w-[29rem]">
+          <div
+            ref={cardRef}
+            className={cn(
+              'order-3 border-t border-line bg-surface p-4 sm:px-6 lg:absolute lg:left-5 lg:top-5 lg:w-[min(27rem,calc(100%-2.5rem))] lg:rounded-[var(--radius-card)] lg:border lg:bg-surface/92 lg:p-4 lg:shadow-[var(--elev-3)] lg:backdrop-blur xl:w-[29rem] short:w-[min(35rem,calc(100%-2.5rem))]',
+              flat && 'lg:static lg:order-first lg:m-5 lg:mb-3 lg:flex-none'
+            )}
+          >
             <div className="flex items-start gap-3">
               <span
                 aria-hidden
@@ -533,7 +554,9 @@ export function Playground({ promises }: { promises: React.ReactNode }) {
                   {current.result ? `${current.result.scenario.label}.` : 'With nothing wrong.'}
                 </p>
                 {current.result ? (
-                  <p className="text-[0.8125rem] text-muted">{current.result.scenario.question}</p>
+                  <p className="text-[0.8125rem] text-muted short:hidden lg:max-xl:hidden">
+                    {current.result.scenario.question}
+                  </p>
                 ) : null}
               </div>
               <div className="flex flex-none items-center gap-0.5">
@@ -568,7 +591,11 @@ export function Playground({ promises }: { promises: React.ReactNode }) {
               key={`${current.slot}:${situations.length}:${setup.where.join('')}:${setup.heir}`}
               story={story}
               listLabel="Each wallet"
-              className="mt-3 border-t border-line pt-3"
+              // Over a world only 528 pixels wide the card would hide most
+              // of it, so there the remedy is left to the finding it opens.
+              // On a short screen the card widens and names each beat beside
+              // it, which is the same words in fewer lines.
+              className="story-dense mt-3 border-t border-line pt-3 lg:max-xl:[&_.story-remedy]:hidden"
               idle={
                 current.result
                   ? undefined
@@ -598,7 +625,13 @@ export function Playground({ promises }: { promises: React.ReactNode }) {
 
           {/* Everything that can happen against every wallet, at once: the
               outcomes in one grid, and the way to choose one. */}
-          <div className="order-2 border-t border-line p-3 sm:px-6 lg:absolute lg:inset-x-3 lg:bottom-5 lg:flex lg:justify-center lg:border-0 lg:p-0 xl:inset-x-5">
+          <div
+            ref={dockRef}
+            className={cn(
+              'order-2 border-t border-line p-3 sm:px-6 lg:absolute lg:inset-x-3 lg:bottom-5 lg:flex lg:justify-center lg:border-0 lg:p-0 xl:inset-x-5',
+              flat && 'lg:static lg:order-last lg:mx-3 lg:mb-5 lg:mt-3 lg:flex-none xl:mx-5'
+            )}
+          >
             <OutcomeGrid
               situations={situations}
               wallets={plan.wallets.map((wallet) => ({ id: wallet.id, name: wallet.label }))}

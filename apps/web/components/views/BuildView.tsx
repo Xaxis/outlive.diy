@@ -35,7 +35,7 @@ import { MEASURE, Panel, ViewHeader } from '@/components/ui/Surface.tsx'
 import { PlanDiagram } from '@/components/graph/PlanDiagram.tsx'
 import { WhatBreaks } from '@/components/graph/WhatBreaks.tsx'
 import { PlanWorld } from '@/components/world/PlanWorld.tsx'
-import { SeverityBar, SeverityDot } from '@/components/ui/Severity.tsx'
+import { SeverityBar, SeverityDot, SeverityWord } from '@/components/ui/Severity.tsx'
 import { useStore } from '@/lib/store.ts'
 import { navigateTo } from '@/lib/router.ts'
 import { LOCATION_KIND } from '@/lib/describe.ts'
@@ -564,7 +564,10 @@ export function BuildView() {
                     className="flex items-start gap-2 text-[0.8125rem] text-body"
                   >
                     <SeverityDot severity={finding.severity} className="mt-[0.45rem]" />
-                    {finding.title}
+                    <span>
+                      {finding.title}
+                      <SeverityWord severity={finding.severity} />
+                    </span>
                   </li>
                 ))}
               </ul>

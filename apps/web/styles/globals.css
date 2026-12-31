@@ -1,5 +1,9 @@
 @import 'tailwindcss';
 
+/* A wide screen without the height to spare: a laptop. Where a card is laid
+   over a picture, every line it takes there is a line of the picture lost. */
+@custom-variant short (@media (min-width: 64rem) and (max-height: 60rem));
+
 /*
   outlive.diy visual language.
 
@@ -576,6 +580,12 @@ body {
       grid-auto-columns: minmax(0, 1fr);
       gap: 1.25rem;
     }
+    /* What to do carries a finding's title and its remedy, and what it took
+       is a line or two: even columns wrapped the one and left the other
+       half empty, and the tallest column sets the card's height. */
+    .story.story-row:has(> .beat:nth-child(3)) {
+      grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.1fr) minmax(0, 1.3fr);
+    }
     .story-row > .beat {
       padding-left: 0;
       padding-top: 1.125rem;
@@ -597,6 +607,23 @@ body {
     font-weight: 500;
     color: var(--c-muted);
     margin-bottom: 0.125rem;
+  }
+  /* Laid over the world on a short screen, every line the card takes is a
+     line of the plan hidden or shrunk, so each beat's name moves beside it
+     instead of above it. The rail and the order stay. */
+  @variant short {
+    .story.story-dense {
+      gap: 0.5rem;
+    }
+    .story-dense > .beat {
+      display: grid;
+      grid-template-columns: 5.75rem minmax(0, 1fr);
+      column-gap: 0.625rem;
+      align-items: baseline;
+    }
+    .story-dense > .beat > .beat-head {
+      margin: 0;
+    }
   }
 
   /* Long-form generated text: the letter, the runbook, the rule catalogue. */
@@ -651,6 +678,17 @@ body {
     0 0 3px var(--c-canvas),
     0 0 6px var(--c-canvas),
     0 1px 2px var(--c-canvas);
+}
+/* Wallets crowded together in the world: each keeps its name and says its
+   verdict as the glyph alone. */
+.world-label.tight .world-verdict {
+  display: none;
+}
+.world-label.tight .world-chip {
+  padding-inline: 0.3rem;
+}
+.world-label.brief .world-detail {
+  display: none;
 }
 
 /* --- print -----------------------------------------------------------------

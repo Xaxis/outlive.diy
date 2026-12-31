@@ -1,5 +1,5 @@
 import { ArrowRight } from 'lucide-react'
-import { SeverityDot, SEVERITY_LABEL } from '@/components/ui/Severity.tsx'
+import { SeverityDot, SeverityWord, SEVERITY_LABEL } from '@/components/ui/Severity.tsx'
 import { VERDICT } from '@/lib/verdict.ts'
 import { cn } from '@/lib/cn.ts'
 import type { Outcome, ProvenFixData } from '@/lib/proven-fix.ts'
@@ -71,6 +71,7 @@ export function ProvenFix({ proof }: { proof: ProvenFixData }) {
                     <SeverityDot severity={closed.severity} className="mt-[0.45rem]" />
                     <span>
                       <span className="font-medium text-ok">closes</span> {closed.title}
+                      <SeverityWord severity={closed.severity} />
                     </span>
                   </li>
                 ))}
@@ -82,6 +83,7 @@ export function ProvenFix({ proof }: { proof: ProvenFixData }) {
                     <SeverityDot severity={opened.severity} className="mt-[0.45rem]" />
                     <span>
                       <span className="font-medium text-medium">opens</span> {opened.title}
+                      <SeverityWord severity={opened.severity} />
                     </span>
                   </li>
                 ))}
