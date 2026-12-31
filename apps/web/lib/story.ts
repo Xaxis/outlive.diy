@@ -4,6 +4,7 @@ import {
   evaluateWallet,
   verdictFor,
   type Finding,
+  type FindingCategory,
   type GraphNodeKind,
   type Plan,
   type PlanGraph,
@@ -30,6 +31,12 @@ export interface Story {
   wallets: StoryWallet[]
   /** The findings this situation raised, worst first. Empty when it raised none. */
   todo: Finding[]
+  /**
+   * When it raised none: the findings, worst first, about something it took
+   * (or put in somebody else's hands) and asking the same kind of question.
+   * Said as the nearest finding, never as this situation's own.
+   */
+  related: Finding[]
 }
 
 export interface StoryWallet {
@@ -102,6 +109,61 @@ function tookOf(plan: Plan, world: World, graph: PlanGraph): string {
   return `Out of reach: ${listed([...places, ...things])}.`
 }
 
+/** The kinds of node that are things somebody keeps, rather than a wallet or its route. */
+const THINGS = new Set<GraphNodeKind>(['place', 'key', 'device', 'backup', 'config', 'person'])
+
+/** Which findings ask the question this world asks, its own kind first. */
+const ASKS: Record<World['actor'], FindingCategory[]> = {
+  user: ['loss', 'structure', 'correlation'],
+  successor: ['succession', 'loss', 'structure'],
+  adversary: ['compromise', 'coercion', 'correlation'],
+}
+
+/**
+ * What this world took out of reach, or put in somebody else's hands, by the
+ * plan's own ids, and the wallets whose descriptor copies went with it.
+ */
+function touched(plan: Plan, world: World, graph: PlanGraph) {
+  const before =
+    world.actor === 'adversary'
+      ? null
+      : new Set(
+          buildGraph(plan, baseWorld(plan))
+            .nodes.filter((node) => node.available)
+            .map((node) => node.id)
+        )
+  const ids = new Set<string>()
+  const described = new Set<string>()
+  for (const node of graph.nodes) {
+    if (!THINGS.has(node.kind)) continue
+    const hit = before ? before.has(node.id) && !node.available : node.available
+    if (!hit) continue
+    if (node.ref) ids.add(node.ref.id)
+    if (node.kind === 'config') {
+      const copy = node.id.slice(node.id.indexOf(':') + 1)
+      const wallet = plan.wallets.find((entry) =>
+        entry.configBackups.some((backup) => backup.id === copy)
+      )
+      if (wallet) described.add(wallet.id)
+    }
+  }
+  return { ids, described }
+}
+
+/**
+ * Whether a finding is about something this world touched. A finding about
+ * things is matched on the things, not on the wallets it also names, or every
+ * finding about a wallet would match every loss that costs it. One that names
+ * only a wallet is about its configuration, and matches when a copy of that
+ * went: a descriptor has no reference of its own for a finding to name.
+ */
+function about(finding: Finding, hit: ReturnType<typeof touched>): boolean {
+  const things = finding.subjects.filter((subject) => subject.type !== 'wallet')
+  return things.length > 0
+    ? things.some((subject) => hit.ids.has(subject.id))
+    : finding.subjects.some((subject) => hit.described.has(subject.id))
+}
+
 function available(graph: PlanGraph, id: string): boolean {
   return graph.nodes.find((node) => node.id === id)?.available === true
 }
@@ -134,18 +196,33 @@ export function storyOf(
   graph: PlanGraph = buildGraph(plan, world)
 ): Story {
   const adversary = world.actor === 'adversary'
+  const wallets = plan.wallets.map((wallet) => {
+    const availability = evaluateWallet(plan, wallet, world)
+    return {
+      id: wallet.id,
+      name: wallet.label,
+      verdict: verdictFor(adversary ? 'adversary' : 'availability', availability) as Verdict,
+      why: whyOf(availability, adversary),
+    }
+  })
+  const todo = scenarioId ? findings.filter((finding) => finding.scenarioId === scenarioId) : []
+  // Only where it costs something: a situation every wallet survives has
+  // nothing to do, and the worst finding about one of its things would read
+  // as if it had.
+  let related: Finding[] = []
+  if (todo.length === 0 && wallets.some((wallet) => wallet.verdict !== 'safe')) {
+    const hit = touched(plan, world, graph)
+    const asks = ASKS[world.actor]
+    related = findings
+      .filter((finding) => asks.includes(finding.category) && about(finding, hit))
+      // Stable, so within a kind the analysis's own order, worst first, stands.
+      .sort((a, b) => asks.indexOf(a.category) - asks.indexOf(b.category))
+  }
   return {
     actor: world.actor,
     took: tookOf(plan, world, graph),
-    wallets: plan.wallets.map((wallet) => {
-      const availability = evaluateWallet(plan, wallet, world)
-      return {
-        id: wallet.id,
-        name: wallet.label,
-        verdict: verdictFor(adversary ? 'adversary' : 'availability', availability) as Verdict,
-        why: whyOf(availability, adversary),
-      }
-    }),
-    todo: scenarioId ? findings.filter((finding) => finding.scenarioId === scenarioId) : [],
+    wallets,
+    todo,
+    related,
   }
 }

@@ -44,7 +44,10 @@ export function StoryBeats({
   className?: string
 }) {
   const adversary = story.actor === 'adversary'
-  const worst = story.todo[0]
+  // This situation's own finding, or failing that the nearest about what it
+  // took, said as the nearest so it is never read as this one's own.
+  const worst = story.todo[0] ?? story.related[0]
+  const near = !story.todo[0] && worst !== undefined
   const costs = story.wallets.filter((wallet) => wallet.verdict !== 'safe')
   const thin = story.wallets.filter((wallet) => wallet.verdict === 'degraded')
 
@@ -83,6 +86,12 @@ export function StoryBeats({
         <p className="beat-head">What to do</p>
         {worst ? (
           <div data-sev={worst.severity}>
+            {near ? (
+              <p className="mb-1 text-[0.8125rem] leading-snug text-muted">
+                No finding comes from this situation alone. The nearest, about what{' '}
+                {adversary ? 'they can reach' : 'it took'}:
+              </p>
+            ) : null}
             <p className="flex flex-wrap items-baseline gap-x-2 text-[0.875rem] leading-snug">
               <span className="sev-text text-[0.75rem] font-semibold">
                 {SEVERITY_LABEL[worst.severity]}

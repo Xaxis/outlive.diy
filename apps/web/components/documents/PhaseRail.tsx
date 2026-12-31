@@ -6,6 +6,17 @@ import { PHASE_TITLE, type Runbook, type RunbookPhase, type RunbookStep } from '
 import { cn } from '@/lib/cn.ts'
 import { StepStrip } from '@/components/ui/StepStrip.tsx'
 
+/**
+ * The rail's own names for the two phases whose titles do not fit a segment
+ * two steps wide. Cut short with an ellipsis they read "Tell the p..." and
+ * "Set the m...", which names neither. The full title is the heading on the
+ * page and the button's name.
+ */
+const RAIL_NAME: Partial<Record<RunbookPhase, string>> = {
+  brief: 'Tell people',
+  schedule: 'Upkeep',
+}
+
 export const phaseAnchor = (phase: RunbookPhase) => `phase-${phase}`
 export const stepAnchor = (step: RunbookStep) => `step-${step.id}`
 
@@ -84,12 +95,12 @@ export function PhaseRail({
                 />
                 <span
                   className={cn(
-                    'mt-1.5 block truncate text-[0.6875rem] leading-tight transition-colors',
+                    'mt-1.5 block text-[0.6875rem] leading-tight transition-colors [overflow-wrap:anywhere]',
                     current ? 'font-medium text-strong' : complete ? 'text-muted' : 'text-faint',
                     'max-md:hidden'
                   )}
                 >
-                  {PHASE_TITLE[group.phase]}
+                  {RAIL_NAME[group.phase] ?? PHASE_TITLE[group.phase]}
                 </span>
                 <span
                   className={cn(

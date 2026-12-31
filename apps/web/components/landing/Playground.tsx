@@ -465,9 +465,15 @@ export function Playground({ promises }: { promises: React.ReactNode }) {
           >
             Describe one by hand
           </Button>
+        </div>
+        {/* How somebody comes back, so quieter than the two ways to start: as
+            a third bordered button it wrapped onto a row of its own. */}
+        <div className="mt-3 flex flex-wrap items-center gap-x-1.5 text-[0.8125rem] text-muted">
+          Kept one before?
           <OpenFileButton
-            className="min-h-11 px-4"
-            icon={<FileUp className="size-4" aria-hidden />}
+            variant="ghost"
+            className="min-h-0 gap-1 p-0 text-[0.8125rem] text-accent underline decoration-accent/40 underline-offset-2 hover:bg-transparent hover:text-accent hover:decoration-accent"
+            icon={<FileUp className="size-3.5" aria-hidden />}
           >
             Open a plan file
           </OpenFileButton>
