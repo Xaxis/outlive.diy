@@ -16,6 +16,7 @@ Build a plan by its shape in one screen, or describe it step by step with templa
 - editor: each listed step (places to checks) is one surface, the list down its side with "Add another" at its foot and the form beside it; on a phone the list is a row that scrolls sideways above the form. The purpose step is one form divided by rules. "What this told the analysis" and "What you said, against what you built" are ruled sections, not boxes.
 - quorum card: each spend path is one card, its keys as chips and a keys-needed stepper, with name, purpose and timelock folded inside it.
 - places and roles: tiles with icons; travel presets.
+- step footer (`nav "Previous and next step"`): a card back to the previous step ("Back: Places") and an accent card for the next ("Next: People", its step number, optional when it is, and the first sentence of its purpose); the last step's card is "Read the findings".
 
 ## How to reach it
 

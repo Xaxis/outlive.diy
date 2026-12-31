@@ -43,3 +43,31 @@ export function Button({
     </button>
   )
 }
+
+/**
+ * A round button that is only an icon: stepping, playing, full screen. Its
+ * name is said aloud and shown on hover, since the glyph alone says nothing
+ * to a screen reader and not always enough to a pointer.
+ */
+export function IconButton({
+  label,
+  children,
+  className,
+  title,
+  ...rest
+}: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={title ?? label}
+      className={cn(
+        'flex size-8 flex-none items-center justify-center rounded-full text-muted transition-colors hover:bg-[rgb(var(--tint)/0.07)] hover:text-strong',
+        className
+      )}
+      {...rest}
+    >
+      {children}
+    </button>
+  )
+}

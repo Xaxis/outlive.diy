@@ -1582,7 +1582,9 @@ describe('the diagram', () => {
     await user.click(await screen.findByRole('button', { name: /is opened by someone else/i }))
 
     // The list inverts with the actor: what they hold, not what they missed.
-    expect(await screen.findByText(/what they can reach/i)).toBeInTheDocument()
+    // The story over the world says it, and so does the summary under it.
+    expect((await screen.findAllByText(/what they can reach/i)).length).toBe(2)
+    expect(screen.getByText(/^In their hands: /)).toBeInTheDocument()
     // Said in the standing above the drawing and again beside the world in the
     // list, which is why this counts them rather than naming one.
     expect(screen.getAllByText(/they can spend it/i).length).toBeGreaterThan(0)

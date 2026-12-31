@@ -4,7 +4,6 @@ import { useDeferredValue } from 'react'
 import type { PresetStep } from '@outlive/core'
 import { ArrowLeft, ArrowRight, Check, Circle } from 'lucide-react'
 import { MEASURE, ViewHeader } from '@/components/ui/Surface.tsx'
-import { Button } from '@/components/ui/Button.tsx'
 import { ProfileEditor } from '@/components/plan/ProfileEditor.tsx'
 import { EntityWorkbench } from '@/components/plan/EntityWorkbench.tsx'
 import { StepEffect } from '@/components/plan/StepEffect.tsx'
@@ -174,31 +173,88 @@ export function DesignView() {
         </>
       )}
 
-      {/* One row at every width: back on the left, forward on the right, and
-          forward says where it goes. */}
-      <div className="mt-6 flex items-center justify-between gap-3 border-t border-line pt-4 no-print">
+      {/* Where you came from and where you go next, as two cards: the next
+          one says what it will ask, so moving on is a choice about the plan
+          and not only a button. */}
+      <nav
+        aria-label="Previous and next step"
+        className="mt-8 grid gap-3 border-t border-line pt-5 no-print sm:grid-cols-2"
+      >
         {index > 0 ? (
-          <Button onClick={() => go(index - 1)} icon={<ArrowLeft className="size-4" aria-hidden />}>
-            {SECTIONS[index - 1].label}
-          </Button>
+          <button
+            type="button"
+            onClick={() => go(index - 1)}
+            aria-label={`Back: ${SECTIONS[index - 1].label}`}
+            className="group flex items-center gap-3 rounded-[var(--radius-card)] border border-line bg-surface px-4 py-3 text-left transition-colors hover:border-line-strong"
+          >
+            <ArrowLeft
+              className="size-4 flex-none text-muted group-hover:text-strong"
+              aria-hidden
+            />
+            <span className="min-w-0">
+              <span className="block text-[0.75rem] text-muted">Step {index}</span>
+              <span className="block text-[0.9375rem] font-medium text-strong">
+                {SECTIONS[index - 1].label}
+              </span>
+            </span>
+          </button>
         ) : (
-          <span />
+          <span aria-hidden className="max-sm:hidden" />
         )}
-        <span className="hidden text-center text-xs text-faint md:block">
+        <StepCard
+          {...(index < SECTIONS.length - 1
+            ? {
+                label: `Next: ${SECTIONS[index + 1].label}`,
+                kicker: `Next, step ${index + 2}${SECTIONS[index + 1].optional ? ' · optional' : ''}`,
+                title: SECTIONS[index + 1].label,
+                // The first sentence of what that step is for, so where the
+                // button goes is said before it is pressed.
+                about: SECTIONS[index + 1].purpose.split(/(?<=\.)\s/)[0]!,
+                onClick: () => go(index + 1),
+              }
+            : {
+                label: 'Read the findings',
+                kicker: 'Then',
+                title: 'Read the findings',
+                about:
+                  'Everything the engine found in this plan, in the order your purpose puts them.',
+                onClick: () => navigate({ view: 'findings', section: null }),
+              })}
+        />
+        <p className="text-center text-xs text-faint sm:col-span-2">
           Saved as you type. Take the steps in any order.
-        </span>
-        {index < SECTIONS.length - 1 ? (
-          <Button variant="primary" onClick={() => go(index + 1)}>
-            Next: {SECTIONS[index + 1].label}
-            <ArrowRight className="size-4" aria-hidden />
-          </Button>
-        ) : (
-          <Button variant="primary" onClick={() => navigate({ view: 'findings', section: null })}>
-            Read the findings
-            <ArrowRight className="size-4" aria-hidden />
-          </Button>
-        )}
-      </div>
+        </p>
+      </nav>
     </div>
+  )
+}
+
+function StepCard({
+  label,
+  kicker,
+  title,
+  about,
+  onClick,
+}: {
+  label: string
+  kicker: string
+  title: string
+  about: string
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      className="group flex items-center gap-3 rounded-[var(--radius-card)] border border-accent/60 bg-accent/[0.06] px-4 py-3 text-left transition-colors hover:border-accent hover:bg-accent/10"
+    >
+      <span className="min-w-0 flex-1">
+        <span className="block text-[0.75rem] text-muted">{kicker}</span>
+        <span className="block text-[0.9375rem] font-semibold text-strong">{title}</span>
+        <span className="mt-0.5 block text-[0.8125rem] leading-snug text-muted">{about}</span>
+      </span>
+      <ArrowRight className="size-4 flex-none text-accent" aria-hidden />
+    </button>
   )
 }

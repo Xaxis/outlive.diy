@@ -1,8 +1,18 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Eraser, Maximize2, Minimize2, MousePointerClick, RotateCcw } from 'lucide-react'
 import {
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  Eraser,
+  Maximize2,
+  Minimize2,
+  MousePointerClick,
+  RotateCcw,
+} from 'lucide-react'
+import {
+  baseWorld,
   buildGraph,
   evaluateWallet,
   verdictFor,
@@ -26,12 +36,15 @@ import { NodeDetail } from '@/components/graph/NodeDetail.tsx'
 import { WalletStanding } from '@/components/graph/WalletStanding.tsx'
 import { CustomScenario } from '@/components/scenarios/CustomScenario.tsx'
 import { QuorumTable } from '@/components/map/QuorumTable.tsx'
+import { StoryBeats } from '@/components/scenarios/Story.tsx'
+import { IconButton } from '@/components/ui/Button.tsx'
 import { useActivePlan, useStore } from '@/lib/store.ts'
 import { useReport, useScenarioResults } from '@/lib/analysis.ts'
 import { NothingYet } from '@/components/shell/NothingYet.tsx'
 import { navigateTo, useRoute } from '@/lib/router.ts'
 import { SECTION_FOR } from '@/lib/sections.ts'
 import { VERDICT } from '@/lib/verdict.ts'
+import { storyOf } from '@/lib/story.ts'
 import { cn } from '@/lib/cn.ts'
 import { AGENT_KNOCKOUT, takeAgentKnockouts } from '@/lib/agent/tools.ts'
 
@@ -122,19 +135,48 @@ export function MapView() {
     () => new Map(results.map((result) => [result.scenario.id, result])),
     [results]
   )
-  const order = useMemo(
-    () => [TODAY, ...lens.groups.flatMap((group) => group.scenarios.map((entry) => entry.id))],
-    [lens.groups]
-  )
-
   const { id: lensId, set: setLens } = lens
+  // The list as the reader sees it: what breaks, or everything, and always
+  // the situation on screen. Stepping walks down this list, so Next is the
+  // line under the one that is lit.
+  const groups = useMemo(
+    () =>
+      lens.groups
+        .map((group) => ({
+          ...group,
+          scenarios: group.scenarios.filter(
+            (scenario) =>
+              filter === 'all' ||
+              scenario.id === lensId ||
+              byScenario.get(scenario.id)?.alarming === true
+          ),
+        }))
+        .filter((group) => group.scenarios.length > 0),
+    [lens.groups, filter, lensId, byScenario]
+  )
+  const order = useMemo(
+    () => [TODAY, ...groups.flatMap((group) => group.scenarios.map((entry) => entry.id))],
+    [groups]
+  )
+  const total = lens.groups.reduce((sum, group) => sum + group.scenarios.length, 0)
   const pickWorld = (id: string) => {
     setComposed(null)
     setKnocked([])
     setLens(id)
   }
 
-  // [ and ] step through the worlds. Escape leaves full screen.
+  const step = useCallback(
+    (by: number) => {
+      const at = composed ? 0 : Math.max(0, order.indexOf(lensId))
+      setComposed(null)
+      setKnocked([])
+      setLens(order[(at + by + order.length) % order.length]!)
+    },
+    [order, lensId, setLens, composed]
+  )
+
+  // [ and ] step through the worlds, as the buttons over the world do. Escape
+  // leaves full screen.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setFull(false)
@@ -143,15 +185,11 @@ export function MapView() {
       const target = event.target as HTMLElement | null
       if (target && /^(input|textarea|select)$/i.test(target.tagName)) return
       event.preventDefault()
-      const at = composed ? 0 : Math.max(0, order.indexOf(lensId))
-      const next = (at + (event.key === ']' ? 1 : -1) + order.length) % order.length
-      setComposed(null)
-      setKnocked([])
-      setLens(order[next])
+      step(event.key === ']' ? 1 : -1)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [order, lensId, setLens, composed])
+  }, [step])
 
   // An assistant driving the page through WebMCP takes things away here the
   // way a reader would, one at a time, so the verdicts visibly change.
@@ -308,51 +346,40 @@ export function MapView() {
           .join(', ')}.`
       : lens.caption
 
-  const shown = (scenario: { id: string }) =>
-    filter === 'all' || scenario.id === lensId || byScenario.get(scenario.id)?.alarming === true
-  const groups = lens.groups
-    .map((group) => ({ ...group, scenarios: group.scenarios.filter(shown) }))
-    .filter((group) => group.scenarios.length > 0)
   const asItStands = !composed && knocked.length === 0 && lensId === TODAY
+  const today = baseWorld(plan)
+  const standing = plan.wallets.map((wallet) => ({
+    verdict: verdictFor('availability', evaluateWallet(plan, wallet, today)),
+    wallet: wallet.label,
+  }))
 
-  const verdictList = (
-    <ul
-      className="flex flex-wrap gap-1.5"
-      aria-live="polite"
-      aria-label="What happens to each wallet"
-    >
-      {verdicts.map(({ wallet, availability, verdict }) => {
-        const style = VERDICT[verdict]
-        const Icon = style.icon
-        const path =
-          availability.paths.find((entry) => entry.pathId === availability.viaPathId) ??
-          availability.paths[0]
-        return (
-          <li
-            key={wallet.id}
-            // The tint and the icon carry the verdict; the words are in the
-            // text ramp, because coloured text on its own tint falls under
-            // 4.5:1 in the light theme.
-            className={cn(
-              'flex items-center gap-2 rounded-[var(--radius-control)] border px-2.5 py-1.5 text-sm text-strong transition-colors duration-300',
-              style.cell
-            )}
-          >
-            <Icon className={cn('size-4', style.ink)} strokeWidth={2.5} aria-hidden />
-            <span className="font-medium">{wallet.label}</span>
-            <span className="font-medium">{style.label}</span>
-            {path ? (
-              // In words, because "1/2" reads as a score and not as one key
-              // in reach of the two it takes.
-              <span className="text-xs text-body">
-                {path.availableKeyIds.length} in reach, {path.threshold} needed
-              </span>
-            ) : null}
-          </li>
-        )
-      })}
-    </ul>
+  // What to do comes from the findings the engine raised for this world. A
+  // single thing taken away by hand is a world the engine also enumerated, so
+  // it is told with that world's findings; several at once are not, and say so.
+  const single = !composed && lensId === TODAY && knocked.length === 1 ? knocked[0]! : null
+  const scenarioId = composed
+    ? null
+    : knocked.length === 0
+      ? (lens.scenario?.id ?? null)
+      : single
+        ? (results.find(
+            (result) =>
+              result.scenario.world.actor === 'user' &&
+              result.scenario.kind.endsWith('-lost') &&
+              result.scenario.id.endsWith(`:${single.id}`)
+          )?.scenario.id ?? null)
+        : null
+  const story = world && graph ? storyOf(plan, world, report.findings, scenarioId, graph) : null
+  const groupOf = lens.groups.find((group) =>
+    group.scenarios.some((scenario) => scenario.id === lensId)
   )
+  const kicker = composed
+    ? 'Composed by hand'
+    : knocked.length > 0
+      ? 'Taken away by hand'
+      : lensId === TODAY
+        ? 'Before anything happens'
+        : `${Math.max(1, order.indexOf(lensId))} of ${order.length - 1}${groupOf ? ` · ${groupOf.label}` : ''}`
 
   return (
     <div className={MEASURE.wide}>
@@ -377,9 +404,25 @@ export function MapView() {
                 onChange={setFilter}
                 options={[
                   { value: 'bad', label: 'What breaks' },
-                  { value: 'all', label: `All ${order.length - 1}` },
+                  { value: 'all', label: `All ${total}` },
                 ]}
               />
+            </div>
+            {/* Which glyph is which wallet: the list is a grid of every
+                situation against every wallet, and this is its header. */}
+            <div
+              aria-hidden
+              className="sticky top-0 z-10 flex justify-end bg-canvas px-2 pb-1 pt-0.5"
+            >
+              {plan.wallets.slice(0, 5).map((wallet) => (
+                <span
+                  key={wallet.id}
+                  title={wallet.label}
+                  className="w-8 truncate text-center text-[0.6875rem] font-medium text-muted"
+                >
+                  {wallet.label}
+                </span>
+              ))}
             </div>
             <div
               ref={strip}
@@ -390,6 +433,7 @@ export function MapView() {
               <WorldChip
                 label="As it stands"
                 active={asItStands}
+                verdicts={standing}
                 onClick={() => pickWorld(TODAY)}
               />
               {groups.map((group) => (
@@ -415,7 +459,9 @@ export function MapView() {
           </section>
 
           <section aria-labelledby="take-away">
-            <div className="mb-2 flex items-center justify-between gap-2">
+            {/* Wraps rather than squeezes: the heading stays on one line and
+                the way back drops under it. */}
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
               <h2 id="take-away" className="display text-[1.2rem] leading-tight">
                 Take something away
               </h2>
@@ -467,34 +513,85 @@ export function MapView() {
               full ? 'fixed inset-0 z-50 flex flex-col overflow-hidden bg-canvas p-3' : 'relative'
             )}
           >
-            {/* The answer, above the picture, at a height that does not move
-                when the answer changes. */}
-            <div className="mb-2 flex min-h-[2.5rem] flex-wrap items-center gap-2">
-              <p className="min-w-[12rem] flex-1 text-sm text-body">{caption}</p>
-              <Segmented
-                value={mode}
-                onChange={setMode}
-                className="no-print"
-                options={[
-                  { value: 'remove', label: 'Take away' },
-                  { value: 'inspect', label: 'Explain' },
-                ]}
-              />
-              <button
-                type="button"
-                onClick={() => setFull((value) => !value)}
-                aria-label={full ? 'Leave full screen' : 'Full screen'}
-                title={full ? 'Leave full screen (Esc)' : 'Full screen'}
-                className="flex size-8 items-center justify-center rounded-[var(--radius-control)] border border-line text-muted no-print hover:border-line-strong hover:text-strong"
-              >
-                {full ? (
-                  <Minimize2 className="size-4" aria-hidden />
-                ) : (
-                  <Maximize2 className="size-4" aria-hidden />
-                )}
-              </button>
+            {/* The answer, above the picture: which situation this is, then
+                what it took, what it does to each wallet and what to do,
+                told in that order each time the situation changes. */}
+            <div className="story-frame mb-3 rounded-[var(--radius-card)] border border-line bg-surface px-4 py-3 shadow-[var(--elev-1)]">
+              <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
+                <div className="min-w-[12rem] flex-1">
+                  <p className="text-[0.75rem] text-muted">{kicker}</p>
+                  <p
+                    className="text-[0.9375rem] font-semibold leading-snug text-strong"
+                    aria-live="polite"
+                  >
+                    {caption}
+                  </p>
+                </div>
+                <div className="flex items-center gap-1 no-print">
+                  <IconButton
+                    label="Previous situation"
+                    title="Previous situation ([)"
+                    onClick={() => step(-1)}
+                  >
+                    <ChevronLeft className="size-4" aria-hidden />
+                  </IconButton>
+                  <IconButton
+                    label="Next situation"
+                    title="Next situation (])"
+                    onClick={() => step(1)}
+                  >
+                    <ChevronRight className="size-4" aria-hidden />
+                  </IconButton>
+                  <span aria-hidden className="mx-1 h-5 w-px bg-line" />
+                  <Segmented
+                    value={mode}
+                    onChange={setMode}
+                    options={[
+                      { value: 'remove', label: 'Take away' },
+                      { value: 'inspect', label: 'Explain' },
+                    ]}
+                  />
+                  <IconButton
+                    label={full ? 'Leave full screen' : 'Full screen'}
+                    title={full ? 'Leave full screen (Esc)' : 'Full screen'}
+                    onClick={() => setFull((value) => !value)}
+                  >
+                    {full ? (
+                      <Minimize2 className="size-4" aria-hidden />
+                    ) : (
+                      <Maximize2 className="size-4" aria-hidden />
+                    )}
+                  </IconButton>
+                </div>
+              </div>
+              {story ? (
+                <StoryBeats
+                  // A new situation is news and is told beat by beat; a thing
+                  // taken away changes the words in place, since the world
+                  // under it already moves to show what went.
+                  key={`${lensId}:${composed ? 'composed' : ''}`}
+                  story={story}
+                  layout="row"
+                  listLabel="What happens to each wallet"
+                  className="mt-3 border-t border-line pt-3"
+                  idle={
+                    asItStands
+                      ? 'Choose a situation, or click anything in the world to take it away, and it is told here.'
+                      : undefined
+                  }
+                  todoAction={(finding) => (
+                    <button
+                      type="button"
+                      onClick={() => navigateTo('findings', finding.id)}
+                      className="inline-flex items-center gap-1 text-[0.8125rem] font-medium text-accent hover:underline no-print"
+                    >
+                      Open the finding
+                      <ArrowRight className="size-3.5" aria-hidden />
+                    </button>
+                  )}
+                />
+              ) : null}
             </div>
-            <div className="mb-2">{verdictList}</div>
 
             {graph ? (
               <div className={cn(full && 'min-h-0 flex-1')}>
@@ -613,7 +710,7 @@ function WorldChip({
       className={cn(
         'flex w-full items-center gap-2 rounded-[var(--radius-control)] px-2 py-1.5 text-left text-[0.8125rem] leading-snug transition-colors',
         active
-          ? 'bg-accent/12 font-medium text-strong ring-1 ring-inset ring-accent/50'
+          ? 'bg-accent/10 font-medium text-strong ring-1 ring-inset ring-accent/60'
           : 'text-body hover:bg-[rgb(var(--tint)/0.05)] hover:text-strong'
       )}
     >
@@ -622,15 +719,13 @@ function WorldChip({
           verdict table: squares of colour alone said nothing to a reader
           who had not learned the key. */}
       {verdicts ? (
-        <span className="flex flex-none items-center gap-0.5" aria-hidden>
+        <span className="flex flex-none items-center" aria-hidden>
           {verdicts.slice(0, 5).map((entry, index) => {
             const Glyph = VERDICT[entry.verdict].icon
             return (
-              <Glyph
-                key={index}
-                className={cn('size-3.5', VERDICT[entry.verdict].ink)}
-                strokeWidth={2.5}
-              />
+              <span key={index} className="flex w-8 justify-center">
+                <Glyph className={cn('size-3.5', VERDICT[entry.verdict].ink)} strokeWidth={2.5} />
+              </span>
             )
           })}
         </span>

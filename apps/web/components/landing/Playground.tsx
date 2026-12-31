@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import {
   ArrowRight,
+  ChevronLeft,
+  ChevronRight,
   CloudLightning,
   DoorOpen,
   FileUp,
@@ -38,10 +40,12 @@ import {
 } from '@outlive/core'
 import { PlanWorld } from '@/components/world/PlanWorld.tsx'
 import { PlanDiagram } from '@/components/graph/PlanDiagram.tsx'
-import { Button } from '@/components/ui/Button.tsx'
+import { StoryBeats } from '@/components/scenarios/Story.tsx'
+import { Button, IconButton } from '@/components/ui/Button.tsx'
 import { OpenFileButton } from '@/components/file/OpenFileButton.tsx'
 import { SEVERITY_LABEL } from '@/components/ui/Severity.tsx'
-import { VERDICT } from '@/lib/verdict.ts'
+import { VERDICT, VERDICT_ORDER } from '@/lib/verdict.ts'
+import { storyOf } from '@/lib/story.ts'
 import { useStore } from '@/lib/store.ts'
 import { href, navigateTo } from '@/lib/router.ts'
 import { cn } from '@/lib/cn.ts'
@@ -60,11 +64,11 @@ import { cn } from '@/lib/cn.ts'
  */
 
 /** The places a key can be kept, as columns. Roles, never addresses. */
-const PLACES: { kind: LocationKind; label: string }[] = [
-  { kind: 'home', label: 'Home' },
-  { kind: 'trusted-person', label: "Relative's house" },
-  { kind: 'bank-vault', label: 'Bank box' },
-  { kind: 'second-home', label: 'Second home' },
+const PLACES: { kind: LocationKind; label: string; short: string }[] = [
+  { kind: 'home', label: 'Home', short: 'Home' },
+  { kind: 'trusted-person', label: "Relative's house", short: 'Relative' },
+  { kind: 'bank-vault', label: 'Bank box', short: 'Bank' },
+  { kind: 'second-home', label: 'Second home', short: '2nd home' },
 ]
 
 const SETUPS = [
@@ -119,7 +123,20 @@ interface Situation {
   slot: string
   result: ScenarioResult | null
   icon: LucideIcon
+  /** The world's own name for it, which is also the button's. */
   label: string
+  /** What the grid's column says under its group: the place, or the event. */
+  short: string
+  /** The kind of thing that happens, as the grid groups them. */
+  group: string | null
+}
+
+const GROUP: Partial<Record<ScenarioKind, string>> = {
+  'location-lost': 'Lost',
+  'disaster-group-lost': 'Lost',
+  'location-compromised': 'Broken into',
+  'user-death': 'After you',
+  coercion: 'Forced',
 }
 
 function situationsOf(plan: Plan, setup: Setup): Situation[] {
@@ -137,16 +154,38 @@ function situationsOf(plan: Plan, setup: Setup): Situation[] {
     ...results.filter((r) => r.scenario.kind === 'user-death').slice(0, 1),
     ...results.filter((r) => r.scenario.kind === 'coercion').slice(0, 1),
   ]
+  const shortOf = (result: ScenarioResult) => {
+    const kind = result.scenario.kind
+    if (kind === 'location-lost' || kind === 'location-compromised')
+      return PLACES[placeOf(result)]?.short ?? 'A place'
+    if (kind === 'disaster-group-lost') return 'Whole area'
+    if (kind === 'user-death') return 'Your death'
+    // The engine's own figure: "Under compulsion, within 8h".
+    const within = /within (\S+)$/i.exec(result.scenario.world.label)
+    return within ? `Within ${within[1]}` : 'Compelled'
+  }
   return [
-    { slot: 'today', result: null, icon: ShieldCheck, label: 'Nothing wrong' },
+    {
+      slot: 'today',
+      result: null,
+      icon: ShieldCheck,
+      label: 'Nothing wrong',
+      short: 'Now',
+      group: null,
+    },
     ...picked.map((result) => ({
       slot: `${result.scenario.kind}:${placeOf(result)}`,
       result,
       icon: ICON[result.scenario.kind] ?? Flame,
       label: result.scenario.world.label,
+      short: shortOf(result),
+      group: GROUP[result.scenario.kind] ?? null,
     })),
   ]
 }
+
+/** How long each situation stays before the next, while it plays: three beats and a read. */
+const DWELL = 6500
 
 const subscribeNone = () => () => {}
 /** Whether to keep still: asked for, or nothing to ask (the server, a test). */
@@ -172,8 +211,12 @@ export function Playground({ promises }: { promises: React.ReactNode }) {
 
   const plan = useMemo(() => planOf(setup), [setup])
   const situations = useMemo(() => situationsOf(plan, setup), [plan, setup])
-  const counts = useMemo(() => analyze(plan, { includeScenarios: false }).counts, [plan])
-  const current = situations.find((entry) => entry.slot === slot) ?? situations[0]!
+  const report = useMemo(() => analyze(plan, { includeScenarios: false }), [plan])
+  const index = Math.max(
+    0,
+    situations.findIndex((entry) => entry.slot === slot)
+  )
+  const current = situations[index]!
   const today = useMemo(() => {
     const world = baseWorld(plan)
     return plan.wallets.map((wallet) => ({
@@ -182,12 +225,11 @@ export function Playground({ promises }: { promises: React.ReactNode }) {
     }))
   }, [plan])
   const outcomes = current.result?.wallets ?? today
-  const graph = useMemo(
-    () =>
-      buildGraph(plan, current.result?.scenario.world ?? baseWorld(plan), {
-        includePeople: true,
-      }),
-    [plan, current]
+  const world = useMemo(() => current.result?.scenario.world ?? baseWorld(plan), [plan, current])
+  const graph = useMemo(() => buildGraph(plan, world, { includePeople: true }), [plan, world])
+  const story = useMemo(
+    () => storyOf(plan, world, report.findings, current.result?.scenario.id ?? null),
+    [plan, world, report, current]
   )
 
   // Stepping through the situations, while nobody has touched anything, the
@@ -201,7 +243,7 @@ export function Playground({ promises }: { promises: React.ReactNode }) {
         const index = situations.findIndex((entry) => entry.slot === at)
         return situations[(index + 1) % situations.length]!.slot
       })
-    }, 3200)
+    }, DWELL)
     return () => window.clearInterval(timer)
   }, [auto, situations])
   useEffect(() => {
@@ -219,8 +261,11 @@ export function Playground({ promises }: { promises: React.ReactNode }) {
     touch()
     setSetup((value) => ({ ...value, ...next }))
   }
-  const walletName = (id: string) =>
-    plan.wallets.find((wallet) => wallet.id === id)?.label ?? 'A wallet'
+  const step = (by: number) => {
+    touch()
+    setSlot(situations[(index + by + situations.length) % situations.length]!.slot)
+  }
+  const Icon = current.icon
 
   return (
     <section
@@ -438,7 +483,7 @@ export function Playground({ promises }: { promises: React.ReactNode }) {
         onPointerDown={touch}
         className="order-2 min-w-0 border-y border-line lg:order-none lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:border-y-0 lg:border-l"
       >
-        <div className="relative lg:sticky lg:top-[var(--header-h)] lg:h-[calc(100dvh-var(--header-h))]">
+        <div className="relative flex flex-col lg:sticky lg:top-[var(--header-h)] lg:block lg:h-[calc(100dvh-var(--header-h))]">
           <PlanWorld
             plan={plan}
             graph={graph}
@@ -453,120 +498,277 @@ export function Playground({ promises }: { promises: React.ReactNode }) {
             }
           />
 
-          {/* What happened, and what each wallet can still do. */}
-          <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-3 p-3 sm:p-5">
-            <div className="max-w-[30rem] rounded-[var(--radius-card)] border border-line bg-surface/90 px-4 py-3 shadow-[var(--elev-2)] backdrop-blur">
-              <p className="text-[0.8125rem] leading-snug text-muted" aria-live="polite">
-                {current.result ? (
-                  <>
-                    <span className="font-medium text-strong">
-                      {current.result.scenario.label}.
-                    </span>{' '}
-                    {current.result.scenario.question}
-                  </>
-                ) : (
-                  <span className="font-medium text-strong">With nothing wrong.</span>
-                )}
-              </p>
-              <ul aria-label="Each wallet" className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1">
-                {outcomes.map((outcome) => {
-                  const style = VERDICT[outcome.verdict]
-                  const Icon = style.icon
-                  return (
-                    <li
-                      key={outcome.walletId}
-                      className="flex items-center gap-1.5 text-[1.0625rem]"
-                    >
-                      <Icon
-                        className={cn('size-[1.1rem]', style.ink)}
-                        strokeWidth={2.5}
-                        aria-hidden
-                      />
-                      <span className="font-semibold text-strong">
-                        {walletName(outcome.walletId)}
-                      </span>
-                      <span className={cn('font-semibold', style.ink)}>{style.label}</span>
-                    </li>
-                  )
-                })}
-              </ul>
-            </div>
-            <div className="pointer-events-auto flex items-start gap-2">
-              <Counts counts={counts} />
-              {still ? null : (
-                <button
-                  type="button"
-                  onClick={() => setPlaying((value) => !value)}
-                  aria-label={
-                    playing ? 'Stop stepping through the situations' : 'Step through the situations'
-                  }
-                  className="flex size-9 items-center justify-center rounded-full border border-line bg-surface/90 text-muted shadow-[var(--elev-2)] backdrop-blur transition-colors hover:text-strong"
-                >
-                  {playing ? (
-                    <Pause className="size-4" aria-hidden />
-                  ) : (
-                    <Play className="size-4" aria-hidden />
-                  )}
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Things that happen in a life, as buttons. Under the world on a
-              phone, where over it they would cover it. */}
-          <div className="border-t border-line p-2 sm:pointer-events-none sm:absolute sm:inset-x-0 sm:bottom-0 sm:flex sm:justify-center sm:border-0 sm:p-5">
-            <div className="flex items-stretch gap-1 overflow-x-auto sm:pointer-events-auto sm:flex-wrap sm:justify-center sm:overflow-visible sm:max-w-full sm:rounded-[var(--radius-card)] sm:border sm:border-line sm:bg-surface/92 sm:p-1.5 sm:shadow-[var(--elev-3)] sm:backdrop-blur">
-              <div
-                role="group"
-                aria-label="What if"
-                className="flex items-stretch gap-1 sm:flex-wrap sm:justify-center"
+          {/* What happened, what it did, and what to do about it, told in
+              that order. Over the sky of the world on a wide screen; under
+              the outcomes on a narrow one, where over it would cover it. */}
+          <div className="order-3 border-t border-line bg-surface p-4 sm:px-6 lg:absolute lg:left-5 lg:top-5 lg:w-[min(27rem,calc(100%-2.5rem))] lg:rounded-[var(--radius-card)] lg:border lg:bg-surface/92 lg:p-4 lg:shadow-[var(--elev-3)] lg:backdrop-blur xl:w-[29rem]">
+            <div className="flex items-start gap-3">
+              <span
+                aria-hidden
+                className="flex size-9 flex-none items-center justify-center rounded-full bg-accent/10 text-accent"
               >
-                {situations.map((entry) => {
-                  const active = entry.slot === current.slot
-                  const Icon = entry.icon
-                  return (
-                    <button
-                      key={entry.slot}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => {
-                        touch()
-                        setSlot(entry.slot)
-                      }}
-                      className={cn(
-                        'flex min-w-[4.75rem] max-w-[6.75rem] flex-none flex-col items-center gap-1 rounded-[var(--radius-control)] px-2 py-2 text-[0.75rem] font-medium leading-tight transition-colors lg:max-xl:min-w-[4rem] lg:max-xl:py-1.5 lg:max-xl:text-[0.6875rem]',
-                        active
-                          ? 'bg-strong text-canvas'
-                          : 'text-body hover:bg-[rgb(var(--tint)/0.06)] hover:text-strong'
-                      )}
-                    >
-                      <Icon className="size-5 lg:max-xl:size-4" aria-hidden />
-                      <span className="text-center">{entry.label}</span>
-                      {/* What it does to each wallet, as each verdict's glyph. */}
-                      <span aria-hidden className="flex gap-0.5">
-                        {(entry.result?.wallets ?? today).map((outcome) => {
-                          const Glyph = VERDICT[outcome.verdict].icon
-                          return (
-                            <Glyph
-                              key={outcome.walletId}
-                              className={cn(
-                                'size-3',
-                                active ? 'text-canvas' : VERDICT[outcome.verdict].ink
-                              )}
-                              strokeWidth={3}
-                            />
-                          )
-                        })}
-                      </span>
-                    </button>
-                  )
-                })}
+                <Icon className="size-[1.125rem]" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-[0.75rem] text-muted">
+                  {current.result ? (
+                    <>
+                      {index} of {situations.length - 1}
+                      {current.group ? ` · ${current.group}` : null}
+                    </>
+                  ) : (
+                    'Before anything happens'
+                  )}
+                </p>
+                <p
+                  className="text-[1rem] font-semibold leading-snug text-strong"
+                  aria-live="polite"
+                >
+                  {current.result ? `${current.result.scenario.label}.` : 'With nothing wrong.'}
+                </p>
+                {current.result ? (
+                  <p className="text-[0.8125rem] text-muted">{current.result.scenario.question}</p>
+                ) : null}
+              </div>
+              <div className="flex flex-none items-center gap-0.5">
+                <IconButton label="Previous situation" onClick={() => step(-1)}>
+                  <ChevronLeft className="size-4" aria-hidden />
+                </IconButton>
+                <IconButton label="Next situation" onClick={() => step(1)}>
+                  <ChevronRight className="size-4" aria-hidden />
+                </IconButton>
+                {still ? null : (
+                  <IconButton
+                    label={
+                      playing
+                        ? 'Stop stepping through the situations'
+                        : 'Step through the situations'
+                    }
+                    onClick={() => setPlaying((value) => !value)}
+                    // The stage stops playing on any touch, which would stop
+                    // it before this could start it again.
+                    onPointerDown={(event) => event.stopPropagation()}
+                  >
+                    {playing ? (
+                      <Pause className="size-4" aria-hidden />
+                    ) : (
+                      <Play className="size-4" aria-hidden />
+                    )}
+                  </IconButton>
+                )}
               </div>
             </div>
+            <StoryBeats
+              key={`${current.slot}:${situations.length}:${setup.where.join('')}:${setup.heir}`}
+              story={story}
+              listLabel="Each wallet"
+              className="mt-3 border-t border-line pt-3"
+              idle={
+                current.result
+                  ? undefined
+                  : still
+                    ? 'Choose something that could happen, below, and watch what it does.'
+                    : 'Watch it work through what could happen, or choose one below.'
+              }
+              todoAction={(finding) => (
+                <button
+                  type="button"
+                  onClick={() => {
+                    addPlan(plan)
+                    navigateTo('findings', finding.id)
+                  }}
+                  className="inline-flex items-center gap-1 text-[0.8125rem] font-medium text-accent hover:underline"
+                >
+                  Open this plan at this finding
+                  <ArrowRight className="size-3.5" aria-hidden />
+                </button>
+              )}
+            />
+          </div>
+
+          <div className="pointer-events-none absolute right-5 top-5 hidden xl:block">
+            <Counts counts={report.counts} />
+          </div>
+
+          {/* Everything that can happen against every wallet, at once: the
+              outcomes in one grid, and the way to choose one. */}
+          <div className="order-2 border-t border-line p-3 sm:px-6 lg:absolute lg:inset-x-3 lg:bottom-5 lg:flex lg:justify-center lg:border-0 lg:p-0 xl:inset-x-5">
+            <OutcomeGrid
+              situations={situations}
+              wallets={plan.wallets.map((wallet) => ({ id: wallet.id, name: wallet.label }))}
+              today={today}
+              current={current.slot}
+              dwell={auto ? DWELL : null}
+              onPick={(slot) => {
+                touch()
+                setSlot(slot)
+              }}
+            />
           </div>
         </div>
       </div>
     </section>
+  )
+}
+
+/**
+ * Every situation against every wallet, as one grid: a column per situation,
+ * grouped by what kind of thing happens, and a row per wallet. Each column is
+ * the button that draws it, so choosing a situation and reading what it does
+ * are the same glance. Each cell is the verdict's glyph on the verdict's tint,
+ * never the colour alone, and the words are in the key underneath.
+ */
+function OutcomeGrid({
+  situations,
+  wallets,
+  today,
+  current,
+  dwell,
+  onPick,
+}: {
+  situations: Situation[]
+  wallets: { id: string; name: string }[]
+  today: { walletId: string; verdict: Verdict }[]
+  current: string
+  /** How long the chosen column stays, while it plays; null while it does not. */
+  dwell: number | null
+  onPick: (slot: string) => void
+}) {
+  const groups: { label: string | null; items: Situation[] }[] = []
+  for (const entry of situations) {
+    const last = groups[groups.length - 1]
+    if (last && last.label === entry.group) last.items.push(entry)
+    else groups.push({ label: entry.group, items: [entry] })
+  }
+  const seen = new Set(
+    situations.flatMap((entry) =>
+      (entry.result?.wallets ?? today).map((outcome) => outcome.verdict)
+    )
+  )
+
+  return (
+    <div className="min-w-0 max-w-full overflow-x-auto lg:rounded-[var(--radius-card)] lg:border lg:border-line lg:bg-surface lg:px-2.5 lg:pb-2.5 lg:pt-2 lg:shadow-[var(--elev-3)]">
+      {/* Shrinks to the stage before it scrolls, so a label takes two lines
+          rather than pushing a column out of sight. */}
+      <div role="group" aria-label="What if" className="flex min-w-full items-stretch">
+        {/* The wallets, as row names, level with their cells. */}
+        <div aria-hidden className="sticky left-0 z-10 flex flex-none flex-col bg-surface pr-2">
+          <span className="h-5" />
+          <span className="h-12" />
+          {wallets.map((wallet) => (
+            <span
+              key={wallet.id}
+              className="flex h-7 max-w-[5.5rem] items-center truncate text-[0.75rem] font-medium text-strong"
+            >
+              {wallet.name}
+            </span>
+          ))}
+        </div>
+        {groups.map((group, at) => (
+          <div
+            key={group.label ?? 'now'}
+            className={cn('flex flex-col xl:px-1', at > 0 && 'border-l border-line')}
+            style={{ flexGrow: group.items.length }}
+          >
+            <span className="flex h-5 items-center justify-center whitespace-nowrap px-1 text-[0.6875rem] font-medium text-muted">
+              {group.label ?? ''}
+            </span>
+            <div className="flex">
+              {group.items.map((entry) => {
+                const active = entry.slot === current
+                const Icon = entry.icon
+                return (
+                  <button
+                    key={entry.slot}
+                    type="button"
+                    aria-pressed={active}
+                    aria-label={entry.label}
+                    // What it does to each wallet, in words, for a pointer
+                    // resting on it and for a screen reader, which hears the
+                    // glyphs as nothing.
+                    title={`${entry.result?.scenario.label ?? 'The plan as it stands'}. ${(
+                      entry.result?.wallets ?? today
+                    )
+                      .map(
+                        (outcome) =>
+                          `${wallets.find((wallet) => wallet.id === outcome.walletId)?.name ?? 'A wallet'} ${VERDICT[outcome.verdict].label}`
+                      )
+                      .join(', ')}.`}
+                    onClick={() => onPick(entry.slot)}
+                    className={cn(
+                      'group/col relative flex min-w-[2.75rem] flex-1 flex-col items-stretch rounded-[var(--radius-control)] px-0.5 pb-1 transition-colors xl:min-w-[3.25rem] xl:px-1',
+                      active
+                        ? 'bg-accent/10 ring-1 ring-inset ring-accent/60'
+                        : 'hover:bg-[rgb(var(--tint)/0.05)]'
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        'relative flex h-12 flex-col items-center gap-0.5 pt-1',
+                        active ? 'text-accent' : 'text-muted group-hover/col:text-strong'
+                      )}
+                    >
+                      <Icon className="size-4" aria-hidden />
+                      <span
+                        className={cn(
+                          // Two words may take two lines where the stage is narrow.
+                          'text-center text-[0.6875rem] leading-[1.1] xl:whitespace-nowrap',
+                          active ? 'font-semibold text-strong' : 'font-medium'
+                        )}
+                      >
+                        {entry.short}
+                      </span>
+                      {active && dwell ? (
+                        <span
+                          aria-hidden
+                          key={entry.slot}
+                          className="dwell absolute inset-x-1 bottom-0 h-0.5 rounded-full bg-accent"
+                          style={{ animationDuration: `${dwell}ms` }}
+                        />
+                      ) : null}
+                    </span>
+                    {(entry.result?.wallets ?? today).map((outcome) => {
+                      const style = VERDICT[outcome.verdict]
+                      const Glyph = style.icon
+                      return (
+                        <span
+                          key={outcome.walletId}
+                          className="flex h-7 items-center justify-center"
+                        >
+                          <span
+                            className={cn(
+                              'flex h-6 w-full max-w-[2.75rem] items-center justify-center rounded-[5px] border',
+                              style.cell
+                            )}
+                          >
+                            <Glyph className="size-3.5" strokeWidth={3} aria-hidden />
+                          </span>
+                        </span>
+                      )
+                    })}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+      {/* The words for the glyphs, only those the grid uses. */}
+      <p
+        aria-hidden
+        className="mt-1.5 flex flex-wrap justify-center gap-x-3.5 gap-y-1 text-[0.6875rem] text-muted"
+      >
+        {VERDICT_ORDER.filter((verdict) => seen.has(verdict)).map((verdict) => {
+          const Glyph = VERDICT[verdict].icon
+          return (
+            <span key={verdict} className="inline-flex items-center gap-1">
+              <Glyph className={cn('size-3', VERDICT[verdict].ink)} strokeWidth={3} aria-hidden />
+              {VERDICT[verdict].label}
+            </span>
+          )
+        })}
+      </p>
+    </div>
   )
 }
 
